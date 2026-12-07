@@ -640,9 +640,8 @@
     }
   }
 
-  function sealSpokenVow(vowText) {
-    const crisisRe = /(suicide|kill myself|end my life|self-harm|want to die)/i;
-    if (crisisRe.test(vowText || '')) {
+  function sealSpokenVow(vowText, isCircuitBreak) {
+    if (isCircuitBreak) {
       state.isCrisis = true;
       syncSanctuaryUI();
       return;
