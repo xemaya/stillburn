@@ -1,0 +1,164 @@
+{
+  "version": "1.0.0",
+  "art_style_prompt_base": "Classical Eastern woodblock print engraving and ancient ink-rubbing relief carved in fine ivory-white and silver-grey mineral lines against a pure pitch-black obsidian urushi lacquer background (#0B0C0E), ornate Song-dynasty temple shrine arch framing, restrained museum-grade printmaking aesthetic, no brass gears, no neon glow, clean composition, text-free, no watermarks, 3:4 aspect ratio",
+  "zodiac_branch_mapping": {
+    "Rat": "sahasrabhuja",
+    "Ox": "akasagarbha",
+    "Tiger": "akasagarbha",
+    "Rabbit": "manjushri",
+    "Dragon": "samantabhadra",
+    "Snake": "samantabhadra",
+    "Horse": "mahasthamaprapta",
+    "Goat": "vairocana",
+    "Monkey": "vairocana",
+    "Rooster": "acala",
+    "Dog": "amitabha",
+    "Pig": "amitabha"
+  },
+  "guardians": [
+    {
+      "key": "sahasrabhuja",
+      "asset": "assets/guardians/sahasrabhuja.jpg",
+      "zodiac_signs": ["Rat"],
+      "meta_header": "NATAL GUARDIAN · RAT",
+      "front_devanagari": "ॐ सहस्रभुज",
+      "bija_devanagari": "ह्रीः",
+      "bija_iast": "hrīḥ",
+      "name": "Sahasrabhuja",
+      "epithet": "Watcher of a Thousand Reachings",
+      "psychological_mirror": "You read every shift in the room before speaking, quietly carrying tensions that were never yours to mend. Sahasrabhuja steadies wide perception so empathy stops costing you your own center.",
+      "heart_mantra": "oṃ maṇi padme hūṃ hrīḥ",
+      "sample_vows": [
+        "I will listen without carrying what is not mine to mend.",
+        "I soften my grip on outcomes I cannot force."
+      ],
+      "iconography": "Thousand-Armed Avalokitesvara with primary hands in prayer mudra at chest and symmetrical lotus-petal halo of radiating arms holding lotus, dharma wheel, and rosary."
+    },
+    {
+      "key": "akasagarbha",
+      "asset": "assets/guardians/akasagarbha.jpg",
+      "zodiac_signs": ["Ox", "Tiger"],
+      "meta_header": "NATAL GUARDIAN · OX & TIGER",
+      "front_devanagari": "ॐ आकाशगर्भ",
+      "bija_devanagari": "त्राः",
+      "bija_iast": "trāḥ",
+      "name": "Ākāśagarbha",
+      "epithet": "Keeper of the Unshaken Vault",
+      "psychological_mirror": "Beneath your composed surface sits a habit of over-rehearsing against failure before taking a single step. Ākāśagarbha widens the space around your chest, trading rigid control for quiet, decisive motion.",
+      "heart_mantra": "oṃ ākāśagarbhāya svāhā",
+      "sample_vows": [
+        "I release perfection and begin with what is in my hands.",
+        "I let today be enough without rehearsing tomorrow."
+      ],
+      "iconography": "Serene five-buddha crowned Bodhisattva seated on lotus throne in cosmic vault meditation mudra."
+    },
+    {
+      "key": "manjushri",
+      "asset": "assets/guardians/manjushri.jpg",
+      "zodiac_signs": ["Rabbit"],
+      "meta_header": "NATAL GUARDIAN · RABBIT",
+      "front_devanagari": "ॐ मञ्जुश्री",
+      "bija_devanagari": "धीः",
+      "bija_iast": "dhīḥ",
+      "name": "Mañjuśrī",
+      "epithet": "Bearer of the Lucid Blade",
+      "psychological_mirror": "Your mind builds intricate labyrinths of hesitation to delay the discomfort of choosing cleanly. Mañjuśrī severs circular overthinking in a single stroke, leaving only the priority you already know.",
+      "heart_mantra": "oṃ a ra pa ca na dhīḥ",
+      "sample_vows": [
+        "I cut the noise and finish the one task that matters.",
+        "I choose clear truth over comfortable hesitation."
+      ],
+      "iconography": "Bodhisattva holding upright flaming sword of discernment in right hand and lotus scripture scroll in left hand, seated atop a guardian lion."
+    },
+    {
+      "key": "samantabhadra",
+      "asset": "assets/guardians/samantabhadra.jpg",
+      "zodiac_signs": ["Dragon", "Snake"],
+      "meta_header": "NATAL GUARDIAN · DRAGON & SNAKE",
+      "front_devanagari": "ॐ समन्तभद्र",
+      "bija_devanagari": "अं",
+      "bija_iast": "aṃ",
+      "name": "Samantabhadra",
+      "epithet": "Steward of Grounded Vow",
+      "psychological_mirror": "You hold uncompromising standards for your trajectory, yet stall when daily reality feels ordinary and slow. Samantabhadra binds grand vision to patient, repeatable craft—one unhurried hour at a time.",
+      "heart_mantra": "oṃ samantabhadrāya svāhā",
+      "sample_vows": [
+        "I honor thirty quiet minutes of steady craft today.",
+        "I walk one deliberate step without demanding arrival."
+      ],
+      "iconography": "Five-crowned Bodhisattva with hands in Anjali prayer mudra holding lotus stem, seated atop a solemn six-tusked sacred elephant."
+    },
+    {
+      "key": "mahasthamaprapta",
+      "asset": "assets/guardians/mahasthamaprapta.jpg",
+      "zodiac_signs": ["Horse"],
+      "meta_header": "NATAL GUARDIAN · HORSE",
+      "front_devanagari": "ॐ महास्थामप्राप्त",
+      "bija_devanagari": "सः",
+      "bija_iast": "saḥ",
+      "name": "Mahāsthāmaprāpta",
+      "epithet": "Gatherer of Quiet Force",
+      "psychological_mirror": "Restless urgency pulls your attention across ten horizons until momentum scatters into burnout. Mahāsthāmaprāpta draws raw fire back into the spine, turning scattered speed into poised weight.",
+      "heart_mantra": "oṃ mahāsthāmaprāptāya svāhā",
+      "sample_vows": [
+        "I guard my energy and speak one clean boundary today.",
+        "I channel restless heat into calm, undivided focus."
+      ],
+      "iconography": "Bodhisattva wearing ornate crown with central treasure vase (kalasha), holding an unopened long-stemmed lotus bud."
+    },
+    {
+      "key": "vairocana",
+      "asset": "assets/guardians/vairocana.jpg",
+      "zodiac_signs": ["Goat", "Monkey"],
+      "meta_header": "NATAL GUARDIAN · GOAT & MONKEY",
+      "front_devanagari": "ॐ वैरोचन",
+      "bija_devanagari": "वं",
+      "bija_iast": "vaṃ",
+      "name": "Vairocana",
+      "epithet": "Still Axis of the Sun",
+      "psychological_mirror": "Quick to adapt to every room, you quietly lose track of where others’ expectations end and your own desire begins. Vairocana holds the unmoving meridian—illuminating without borrowing light.",
+      "heart_mantra": "oṃ vairocana māla svāhā",
+      "sample_vows": [
+        "I measure this day by my own rhythm, never another’s.",
+        "I return to my center before answering the world."
+      ],
+      "iconography": "Cosmic Buddha holding hands at chest in Wisdom-Fist Mudra (Jnana Mudra), backed by a concentric solar ray mandala."
+    },
+    {
+      "key": "acala",
+      "asset": "assets/guardians/acala.jpg",
+      "zodiac_signs": ["Rooster"],
+      "meta_header": "NATAL GUARDIAN · ROOSTER",
+      "front_devanagari": "ॐ अचलनाथ",
+      "bija_devanagari": "हं",
+      "bija_iast": "hāṃ",
+      "name": "Acala",
+      "epithet": "The Immovable Threshold",
+      "psychological_mirror": "Sharp-eyed toward every flaw, you burn strength fighting friction instead of standing still inside it. Acala plants bare feet on cold stone, turning inner resistance into unblinking resolve.",
+      "heart_mantra": "namaḥ samanta vajrāṇāṃ hāṃ",
+      "sample_vows": [
+        "I sit through three breaths of discomfort without fleeing.",
+        "I keep my word to myself when resistance rises."
+      ],
+      "iconography": "Fiercely resolute Wisdom King holding upright vajra sword in right hand and coiled dharma lasso in left, seated on craggy stone rock backed by woodcut flames."
+    },
+    {
+      "key": "amitabha",
+      "asset": "assets/guardians/amitabha.jpg",
+      "zodiac_signs": ["Dog", "Pig"],
+      "meta_header": "NATAL GUARDIAN · DOG & PIG",
+      "front_devanagari": "ॐ अमिताभ",
+      "bija_devanagari": "ह्रीः",
+      "bija_iast": "hrīḥ",
+      "name": "Amitābha",
+      "epithet": "Measureless Still Light",
+      "psychological_mirror": "Loyal to a fault, you stand watch long after danger has passed and judge yourself for growing tired. Amitābha loosens clenched vigilance, granting clean permission to set the weight down at dusk.",
+      "heart_mantra": "oṃ amitābha hrīḥ",
+      "sample_vows": [
+        "I forgive unfinished things at dusk and rest cleanly.",
+        "I meet my own fatigue with quiet mercy tonight."
+      ],
+      "iconography": "Unadorned Buddha head with spiral curls and ushnisha, simple monastic robes, hands in Dhyana meditation mudra holding lotus bowl on blooming lotus throne."
+    }
+  ]
+}
