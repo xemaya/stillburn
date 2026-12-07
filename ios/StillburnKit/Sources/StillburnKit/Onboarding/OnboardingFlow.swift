@@ -53,7 +53,7 @@ private struct BirthStep: View {
             Text("The day you arrived").metaStyle()
             Text("When were you born?").font(SBFont.display(32)).foregroundStyle(Palette.paper).padding(.top, 16)
                 .minimumScaleFactor(0.8).lineLimit(1)
-            Text("Your birth date places you under one of eight Guardians. Nothing else is asked of it.")
+            Text("Your birth date gives you a sign among the moon’s twenty-seven mansions, and one of eight Guardians. Nothing else is asked of it.")
                 .font(SBFont.body(13)).lineSpacing(7).foregroundStyle(Palette.paper.opacity(0.78)).padding(.top, 16)
                 .fixedSize(horizontal: false, vertical: true)
             picker.padding(.top, 22)
@@ -148,7 +148,7 @@ private struct RevealStep: View {
     }
 
     private var hint: String {
-        if !cleared { return "Clear the dust" }
+        if !cleared { return "Wipe the dust away" }
         return hasRead ? "" : "Turn the card"
     }
 }
@@ -161,7 +161,7 @@ private struct PaywallStep: View {
     @State private var yearly = true
 
     private let offers: [(String, String, String)] = [
-        ("I", "The Compass", "Each day, read for your sign."),
+        ("I", "The Compass", "Your sign in the old sky, and each day read for it."),
         ("II", "The Ward", "Write what clings to you. Hold it to the flame."),
         ("III", "The Sanctuary", "One vow, kept each evening with your Guardian.")
     ]
@@ -169,7 +169,7 @@ private struct PaywallStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer(minLength: 0)
-            Text("\(store.guardian.name) · \(store.guardian.signsLabel)").metaStyle()
+            Text("\(store.mansion.name) · \(store.guardian.name)").metaStyle()
                 .lineLimit(1).minimumScaleFactor(0.7)
             Text("Keep what you have found").font(SBFont.display(32)).foregroundStyle(Palette.paper)
                 .lineLimit(1).minimumScaleFactor(0.75)

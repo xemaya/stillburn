@@ -13,33 +13,47 @@ import Foundation
         #expect(Almanac.natalBranch(for: CivilDate(year: 2007, month: 12, day: 31)) == .pig)
     }
 
-    @Test func dayBranchMatchesKnownDays() {
-        #expect(Almanac.dayBranch(for: CivilDate(year: 2000, month: 1, day: 1)) == .horse)
-        #expect(Almanac.dayBranch(for: CivilDate(year: 2024, month: 2, day: 10)) == .dragon)
-    }
-
-    @Test func lodgeIsLockedToTheWeekday() {
-        // Horn (index 0) always falls on a Thursday; 10 Dec 2026 is a Thursday.
-        let lodge = Almanac.dayLodge(for: CivilDate(year: 2026, month: 12, day: 10))
-        #expect(lodge % 7 == 0)
-    }
-
-    @Test func relationsCoverTheTraditionalPairs() {
-        #expect(Almanac.relation(natal: .tiger, day: .tiger) == .same)
-        #expect(Almanac.relation(natal: .tiger, day: .monkey) == .clash)
-        #expect(Almanac.relation(natal: .tiger, day: .pig) == .accord)
-        #expect(Almanac.relation(natal: .tiger, day: .horse) == .trine)
-        #expect(Almanac.relation(natal: .tiger, day: .dog) == .trine)
-        #expect(Almanac.relation(natal: .tiger, day: .snake) == .harm)
-        #expect(Almanac.relation(natal: .tiger, day: .rabbit) == .still)
-        // every branch has exactly one clash and one accord
-        for n in Branch.allCases {
-            let all = Branch.allCases.map { Almanac.relation(natal: n, day: $0) }
-            #expect(all.filter { $0 == .clash }.count == 1)
-            #expect(all.filter { $0 == .accord }.count == 1)
-            #expect(all.filter { $0 == .trine }.count == 2)
-            #expect(all.filter { $0 == .harm }.count == 1)
+    /// The table of month-openings checks itself: counted on from the first
+    /// of each lunar month, the fifteenth (the full moon) must fall in the
+    /// mansion that month is named for in the sutra's Indian calendar.
+    @Test func theFullMoonFallsInTheMonthsOwnMansion() {
+        let fullMoons: [Mansion] = [.wings, .horn, .root, .heart, .basket, .maiden,
+                                    .hall, .tether, .cluster, .beak, .ghost, .star]
+        #expect(Sukuyo.monthOpens.count == 12)
+        for (month, opens) in Sukuyo.monthOpens.enumerated() {
+            #expect(opens.advanced(by: 14) == fullMoons[month])
         }
+    }
+
+    /// Dates whose place in the old lunar calendar is well known.
+    @Test func mansionsFollowTheLunarCalendar() {
+        // Lunar New Year, the first of the first month: the Hall.
+        #expect(Sukuyo.mansion(on: CivilDate(year: 1998, month: 1, day: 28)) == .hall)
+        #expect(Sukuyo.mansion(on: CivilDate(year: 2024, month: 2, day: 10)) == .hall)
+        #expect(Sukuyo.mansion(on: CivilDate(year: 2026, month: 2, day: 17)) == .hall)
+        // The day after is the Wall; the last day of the old year is not.
+        #expect(Sukuyo.mansion(on: CivilDate(year: 2024, month: 2, day: 11)) == .wall)
+        // Mid-Autumn, the fifteenth of the eighth month: the Tether.
+        #expect(Sukuyo.mansion(on: CivilDate(year: 2024, month: 9, day: 17)) == .tether)
+        #expect(Sukuyo.mansion(on: CivilDate(year: 2026, month: 9, day: 25)) == .tether)
+        // A day from a published almanac: 8 December 2026, the thirtieth of the
+        // tenth month, is given as the Basket.
+        #expect(Sukuyo.mansion(on: CivilDate(year: 2026, month: 12, day: 8)) == .basket)
+    }
+
+    /// The three nines: a day of one's own opens each round of nine, and the
+    /// same eight follow it each time.
+    @Test func theRoadIsCountedInThreeNines() {
+        #expect(Sukuyo.kind(steps: 0) == .origin)
+        #expect(Sukuyo.kind(steps: 9) == .echo)
+        #expect(Sukuyo.kind(steps: 18) == .seed)
+        let eight: [DayKind] = [.bloom, .ebb, .ease, .edge, .ripen, .breaking, .friend, .kin]
+        for round in 0..<3 {
+            for (i, kind) in eight.enumerated() { #expect(Sukuyo.kind(steps: round * 9 + i + 1) == kind) }
+        }
+        #expect(Sukuyo.steps(from: .granary, to: .cluster) == 1)
+        #expect(Sukuyo.steps(from: .cluster, to: .granary) == 26)
+        #expect(Mansion.granary.advanced(by: 1) == .cluster)
     }
 }
 
@@ -77,7 +91,7 @@ import Foundation
 
         now.addTimeInterval(26 * 3600)
         #expect(!store.keptTonight)
-        #expect(store.dustAmount > 0.5)
+        #expect(store.dustAmount == 0)                              // one night away leaves no dust
 
         store.keepVow(spoken: "Said no to the extra project.")
         #expect(store.vow == "I begin with what is in my hands.")   // words never alter the vow
@@ -109,6 +123,44 @@ import Foundation
         let box = Box(start)
         store.clock = { box.now }
         return (store, { hoursFromStart in box.now = start.addingTimeInterval(hoursFromStart * 3600) })
+    }
+
+    @Test func theBookOpensOnlyForItsKeeper() {
+        let (store, defaults) = makeStore()
+        #expect(!store.signedIn)
+        store.signIn(id: "keeper-a", name: " Maya ")
+        #expect(store.signedIn && store.keeperName == "Maya")
+        // Signed in survives a relaunch.
+        #expect(AppStore(defaults: defaults).signedIn)
+
+        // Closing the book keeps what is in it for the same person.
+        store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
+        store.sealVow("I will begin with what is in my hands.")
+        store.signOut()
+        #expect(!store.signedIn && !AppStore(defaults: defaults).signedIn)
+        store.signIn(id: "keeper-a")
+        #expect(store.hasVow && store.birth != nil && store.keeperName == "Maya")
+    }
+
+    @Test func aDifferentKeeperStartsFromABlankBook() {
+        let (store, _) = makeStore()
+        store.signIn(id: "keeper-a")
+        store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
+        store.sealVow("I will begin with what is in my hands.")
+        store.finishOnboarding()
+        store.signOut()
+        store.signIn(id: "keeper-b")
+        #expect(!store.hasVow && store.birth == nil && !store.onboarded)
+    }
+
+    @Test func erasingLeavesNothingBehind() {
+        let (store, defaults) = makeStore()
+        store.signIn(id: "keeper-a", name: "Maya")
+        store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
+        store.sealVow("I will begin with what is in my hands.")
+        store.eraseEverything()
+        let again = AppStore(defaults: defaults)
+        #expect(!again.signedIn && again.keeperName.isEmpty && !again.hasVow && again.birth == nil)
     }
 
     @Test func aPaperBurnsOnceAndOnlyForward() {
@@ -172,8 +224,7 @@ import Foundation
 
         at(7.25)                                // 04:15: a new ritual day
         #expect(!store.keptTonight)
-        #expect(!store.dustCleared)
-        #expect(store.dustAmount > 0)
+        #expect(store.dustCleared)              // the vow waits again; the card is still clean
 
         at(17)                                  // 14:00 the next afternoon
         #expect(!store.isEvening)
@@ -187,16 +238,57 @@ import Foundation
         #expect(store.dustAmount == 0)
     }
 
-    @Test func dustStaysWipedForTheNightOnly() {
+    @Test func dustSettlesOnlyAfterDaysAway() {
         let (store, at) = makeNightStore()
-        #expect(!store.dustCleared)
-        store.markDustCleared()
+        #expect(store.dustAmount == 0)          // never dusty before the first visit
+        store.visitSanctuary()
+
+        at(24)                                  // the next night
         #expect(store.dustCleared)
-        #expect(!store.keptTonight)
-        at(5)                                   // 02:00
+        at(48)                                  // a night was missed
         #expect(store.dustCleared)
-        at(8)                                   // 05:00
+        store.visitSanctuary()                  // looking in counts as tending
+
+        at(48 + 72)                             // three days after that visit
+        #expect(store.daysAway == 3)
         #expect(!store.dustCleared)
+        let light = store.dustAmount
+        #expect(light > 0 && light < 0.5)
+        store.visitSanctuary()                  // looking at a dusty card does not clean it
+        #expect(!store.dustCleared)
+
+        at(48 + 24 * 6)
+        #expect(store.dustAmount > light)       // it deepens with the days
+        at(48 + 24 * 60)
+        #expect(store.dustAmount <= 0.8)        // and never hides the Guardian entirely
+
+        store.markDustCleared()                 // one wipe sets it right
+        #expect(store.dustCleared)
+        at(48 + 24 * 61)
+        #expect(store.dustCleared)
+    }
+
+    @Test func tendingIsRememberedAcrossLaunches() {
+        let (store, defaults) = makeStore()
+        var now = Date(timeIntervalSince1970: 1_800_000_000)
+        store.clock = { now }
+        store.visitSanctuary()
+        now.addTimeInterval(5 * 86400)
+        let reopened = AppStore(defaults: defaults)
+        reopened.clock = { now }
+        #expect(!reopened.dustCleared)
+    }
+
+    @Test func aSealedVowCanBeReworded() {
+        let (store, defaults) = makeStore()
+        store.sealVow("I begin with what is in my hands.")
+        #expect(store.keptTonight)
+        store.reviseVow("  I begin with what is in my hands, gently.  ")
+        #expect(store.vow == "I begin with what is in my hands, gently.")
+        #expect(store.keptTonight)              // rewording does not undo tonight
+        #expect(AppStore(defaults: defaults).vow == store.vow)
+        store.reviseVow("   ")
+        #expect(store.vow == "I begin with what is in my hands, gently.")   // an empty rewording changes nothing
     }
 
     @Test func lettingAVowGoLeavesTheCardClean() {
@@ -322,25 +414,64 @@ import Foundation
 }
 
 @Suite struct CompassTests {
-    /// The reading is written for someone who knows their sign and nothing
-    /// else: no almanac vocabulary may reach the screen.
-    @Test func readingsSpeakOfSignsNotMechanics() {
-        let jargon = ["branch", "stem", "lodge", "ben ming", "natal", "tai sui"]
-        for natal in Branch.allCases {
-            for day in Branch.allCases {
-                let today = DayReading(natal: natal, day: day, lodge: 0, relation: Almanac.relation(natal: natal, day: day))
+    private static let animals = Set(Branch.allCases.map { $0.name.lowercased() })
+
+    /// True if the text names one of the twelve zodiac animals.
+    private func namesAnAnimal(_ text: String) -> Bool {
+        !Self.animals.isDisjoint(with: text.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init))
+    }
+
+    /// The reading is written for someone who knows they have a sign and
+    /// nothing else: no almanac vocabulary and no zodiac animal may reach the
+    /// screen. It speaks to "you" of "your" mansion, which the chart shows.
+    @Test func readingsSpeakOfMansionsNotMechanics() {
+        let jargon = ["branch", "stem", "lodge", "ben ming", "natal", "tai sui", "sukuy"]
+        for natal in Mansion.allCases {
+            for steps in 0..<27 {
+                let today = DayReading(natal: natal, day: natal.advanced(by: steps), steps: steps, kind: Sukuyo.kind(steps: steps))
                 let reading = today.reading
-                #expect(!reading.title.isEmpty && reading.text.count > 40)
+                #expect(!reading.title.isEmpty && reading.text.count > 60)
+                #expect(reading.text.contains("moon") && reading.text.lowercased().contains("your"))
                 #expect(today.wardQuestion.hasSuffix("?") && today.wardQuestion.count < 48)
-                #expect(!jargon.contains { today.wardQuestion.lowercased().contains($0) })
-                #expect(!jargon.contains { reading.text.lowercased().contains($0) })
-                if today.relation != .still { #expect(reading.text.contains(natal.name)) }
+                for text in [reading.title, reading.text, today.wardQuestion] {
+                    #expect(!jargon.contains { text.lowercased().contains($0) })
+                    #expect(!namesAnAnimal(text))
+                }
+                if steps > 0 { #expect(reading.text.contains(today.day.plainName)) }
             }
         }
     }
 
-    @Test func everySignHasItsRubbing() {
-        for branch in Branch.allCases { #expect(CompassArt.roundel(branch) != nil) }
+    @Test func everyMansionHasItsPortraitAndItsStars() {
+        #expect(Mansion.allCases.count == 27)
+        #expect(Set(Mansion.allCases.map(\.mark)).count == 27)
+        #expect(Set(Mansion.allCases.map(\.name)).count == 27)
+        for mansion in Mansion.allCases {
+            #expect(mansion.name.hasPrefix("The ") && mansion.plainName.hasPrefix("the "))
+            // The mark is Sanskrit. No Chinese character is drawn anywhere.
+            #expect(!mansion.mark.isEmpty && mansion.mark.unicodeScalars.allSatisfy { (0x0900...0x097F).contains($0.value) })
+            #expect(!mansion.essence.isEmpty && mansion.essence.count <= 30)
+            #expect(mansion.portrait.count > 80 && mansion.portrait.count < 170)
+            for text in [mansion.name, mansion.stars, mansion.essence, mansion.portrait] { #expect(!namesAnAnimal(text)) }
+            let portrait = DayReading(natal: mansion, day: mansion, steps: 0, kind: .origin).portrait
+            #expect(portrait.title == mansion.name && portrait.text.contains(mansion.stars))
+            // its figure: at least two stars, all inside the slot
+            let stars = MansionFigure.strokes(mansion).flatMap { $0 }
+            #expect(stars.count >= 2)
+            #expect(stars.allSatisfy { abs($0.x) <= 1 && abs($0.y) <= 1 })
+        }
         #expect(CompassArt.disc != nil && CompassArt.band != nil)
+    }
+
+    @Test func theSignIsShownFirstOnlyOnce() {
+        let name = "sb.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = AppStore(defaults: defaults)
+        #expect(!store.metSign)
+        store.meetSign()
+        #expect(AppStore(defaults: defaults).metSign)
+        store.resetEverything()
+        #expect(!AppStore(defaults: defaults).metSign)
     }
 }

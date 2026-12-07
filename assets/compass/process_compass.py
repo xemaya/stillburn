@@ -43,15 +43,8 @@ def save(alpha, name, levels=40):
 def tone(v, lo=14, hi=215, gamma=0.9):
     return np.clip((v - lo) / (hi - lo), 0, 1) ** gamma
 
-# Twelve roundels: crop to the roundel, keep its rim.
-for b in 'rat ox tiger rabbit dragon snake horse goat monkey rooster dog pig'.split():
-    a = lum('zodiac-' + b)
-    cx, cy, ro = circle(a)
-    n = 340
-    r, th = polar(n)
-    v = sample(a, cx + r * ro * np.cos(th), cy + r * ro * np.sin(th))
-    alpha = tone(v) * np.clip((1.0 - r) * n / 2, 0, 1)
-    save(alpha, 'zodiac-' + b)
+# The twelve zodiac roundels in raw/ are no longer cut or shipped: the app never
+# shows a zodiac animal. The chart's mansions are drawn in code.
 
 # Star disc: drop its own rim, the band's inner rim is the edge.
 a = lum(sys.argv[3] if len(sys.argv) > 3 else 'star-disc-1')

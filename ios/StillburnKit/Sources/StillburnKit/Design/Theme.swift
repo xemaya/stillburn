@@ -29,6 +29,13 @@ public enum Palette {
     public static let cinnabarDeep = Color(hex: 0xB32821)
     public static let ember = Color(hex: 0xD96B27)
     public static let ash = Color(hex: 0x2A2A2E)
+    /// Gold leaf: the book's tooling, page edges and folios.
+    public static let gilt = Color(hex: 0xC9A45C)
+    public static let giltLight = Color(hex: 0xF0DFA8)
+    public static let giltDeep = Color(hex: 0x8A6A2F)
+    /// Foil catches the light from the upper left.
+    public static let foil = LinearGradient(colors: [giltLight, gilt, giltDeep, gilt],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// Typography. Each role names the brand face first and falls back to a system
@@ -83,6 +90,12 @@ public enum SBFont {
     public static func mono(_ size: CGFloat) -> Font {
         has("JetBrainsMono-Regular") ? face("JetBrainsMono-Regular", size)
             : .system(size: size, weight: .regular, design: .monospaced)
+    }
+
+    /// The same face as `deva`, for syllables drawn through Core Text.
+    public static func devaFont(_ size: CGFloat) -> CTFont {
+        let name = has("NotoSerifDevanagari-Regular") ? "NotoSerifDevanagari-Regular" : "DevanagariSangamMN"
+        return CTFontCreateWithName(name as CFString, size, nil)
     }
 
     /// Noto Serif Devanagari — Bīja syllables and Sanskrit lines.

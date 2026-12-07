@@ -1,7 +1,13 @@
 import SwiftUI
 
-/// III · Sanctuary. Two gestures: wipe the dust, then hold the seal to keep the
-/// one vow. Smoke rises as a consequence; nothing here is tapped to "light".
+/// III · Sanctuary. Why someone turns to this page: to be with their Guardian
+/// for a moment, read the one sentence they promised themselves, and close the
+/// day by holding the seal. So the page holds exactly that: the Guardian, the
+/// vow, one quiet line saying where things stand, and the seal.
+///
+/// Dust is not part of the nightly ritual. It settles only when the page has
+/// been left for days, and a wipe sets it right. Smoke rises as a consequence;
+/// nothing here is tapped to "light".
 ///
 /// Anything that must outlive a change of screen (the cleared dust, an unsealed
 /// draft, words typed for tonight) lives in the store, not in view state.
@@ -10,15 +16,11 @@ public struct SanctuaryScreen: View {
 
     enum Phase { case dust, noVow, draft, ready, kept }
 
-    enum Editor: String, Identifiable {
-        case vow, tonight
-        var id: String { rawValue }
-    }
-
     @State private var dustAmount: Double
     @State private var dustEpoch = 0
     @State private var flipped: Bool
-    @State private var editor: Editor?
+    /// The sheet for writing the vow, or rewording the one already sealed.
+    @State private var writing = false
     @State private var holding = false
     @State private var holdStart = Date()
     /// The finger slid off the seal; ignore the rest of this touch.
@@ -26,6 +28,8 @@ public struct SanctuaryScreen: View {
     /// Released after speaking; the recogniser is handing over its last words.
     @State private var settling = false
     @State private var nudge = false
+    /// A finger is on the seal after tonight's keeping: it gives, but does nothing more.
+    @State private var restingPress = false
     @State private var shortened = false
     @State private var askingVoice = false
     @State private var stampLanded: Bool
@@ -35,9 +39,19 @@ public struct SanctuaryScreen: View {
     @GestureState private var touching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Height kept for everything that is not the card: the date line (36),
-    /// the censer (26), the vow and its choices (146) and the seal (74).
-    private static let chrome: CGFloat = 36 + 26 + 146 + 74
+    /// Height kept under the card for the vow and the seal. Everything else
+    /// is the Guardian's.
+    private static let below: CGFloat = 175
+    /// A censer stands at each lower corner of the card, clear of the name.
+    private static let censerWidth: CGFloat = 50
+    private static let censerInset: CGFloat = 9
+    /// How far the censers' feet come down past the card's edge.
+    private static let censerHang: CGFloat = 6
+    /// Smoke may drift this far past the card's sides.
+    private static let smokeMargin: CGFloat = 40
+    /// Incense burns on for as long as anyone is likely to stay on the page.
+    private static let burnTime: TimeInterval = 180
+    private static let sealRowHeight: CGFloat = 68
 
     /// Hold needed before a release counts as sealing.
     private static let sealHold: TimeInterval = 0.9
@@ -66,157 +80,178 @@ public struct SanctuaryScreen: View {
 
     public var body: some View {
         GeometryReader { geo in
-            // The Guardian is the screen: the card takes everything the words
-            // and the seal do not strictly need, up to the full width.
-            let cardH = min((geo.size.width - 32) / 0.75, max(248, geo.size.height - Self.chrome))
-            let card = CGSize(width: cardH * 0.75, height: cardH)
+            // The Guardian is the page: the plate takes two thirds of the
+            // screen and nearly its whole width; nothing sits above it.
+            let cardH = max(248, min(geo.size.height - Self.below, (geo.size.width - 16) / 0.6))
+            let card = CGSize(width: min(geo.size.width - 16, cardH * 0.75), height: cardH)
+            // What is left for the words once the seal has its row. It is
+            // fixed, so long words can never push the Guardian up under the
+            // status bar.
+            let wordsH = max(40, geo.size.height - cardH - Self.sealRowHeight)
             VStack(spacing: 0) {
-                MetaRow(left: stillburnDateLine(store.clock()), right: store.guardian.signsLabel)
-                    .frame(height: 36)
                 shrine(card: card)
-                vowArea
-                sealRow
+                if askingVoice {
+                    voicePrompt.padding(.horizontal, 30)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: wordsH + Self.sealRowHeight, alignment: .top)
+                } else {
+                    vowArea.frame(height: wordsH, alignment: .top)
+                    sealRow
+                }
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
         }
         .onAppear {
-            if store.keptTonight { smoke.rise(for: 9, sparks: false) }
+            store.visitSanctuary()
+            if store.keptTonight { smoke.rise(for: Self.burnTime, sparks: false) }
         }
         .onDisappear { speech.cancel() }
         .onChange(of: store.revision) { _, _ in resync() }
         .onChange(of: touching) { _, now in
             // A touch the system took away (an alert, a call) never reports an end.
-            if !now { DispatchQueue.main.async { slidOff = false; if holding { abandonHold() } } }
+            if !now { DispatchQueue.main.async { slidOff = false; restingPress = false; if holding { abandonHold() } } }
         }
-        .sheet(item: $editor) { which in
-            WordsEditor(title: which == .vow ? "Your vow" : "Tonight",
-                        prompt: which == .vow ? "One sentence, in your own words" : "How did it go today?",
-                        limit: which == .vow ? AppStore.vowLimit : AppStore.spokenLimit,
-                        initial: which == .vow ? store.draft : store.spokenDraft,
-                        onDone: { text in editor = nil; accept(text, from: which) },
-                        onCancel: { editor = nil })
+        .sheet(isPresented: $writing) {
+            WordsEditor(title: "Your vow", prompt: "One sentence, in your own words", limit: AppStore.vowLimit,
+                        initial: store.hasVow ? store.vow : store.draft,
+                        onDone: { text in writing = false; accept(text) },
+                        onCancel: { writing = false })
         }
         .groundingCover(isPresented: $grounding)
     }
 
-    /// The day turned, or the app came forward: let the dust settle again and
-    /// drop anything that belonged to last night.
+    /// The day turned, or the app came forward: after days away the dust has
+    /// settled, and anything that belonged to last night is dropped.
     private func resync() {
         if !store.dustCleared {
             dustAmount = store.dustAmount
             dustEpoch += 1
             flipped = false
         }
+        store.visitSanctuary()
         stampLanded = store.keptTonight
         if !store.keptTonight { smoke.stop() }
     }
 
-    // MARK: Card, censer, smoke
+    // MARK: Card, censers, smoke
 
     private func shrine(card: CGSize) -> some View {
-        VStack(spacing: 4) {
-            ShrineCard(guardian: store.guardian, index: GuardianLibrary.shared.index(of: store.guardian), size: card,
-                       dustAmount: dustAmount, dustEpoch: dustEpoch, cleared: cleared, flipped: $flipped,
-                       vow: store.vow, lastSpoken: store.lastSpoken) {
-                store.releaseVow()
-                stampLanded = false
-                smoke.stop()
-                flipped = false
-            }
-            Censer().stroke(Palette.ivory.opacity(0.62), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-                .frame(width: 54, height: 22)
-                .accessibilityHidden(true)
-        }
+        let lit = store.keptTonight || holding
+        // The tips of the two sticks, in the smoke's own coordinates.
+        let tipY = card.height + Self.censerHang - Self.censerWidth / ShrineArt.censerAspect + 1
+        let tipX = Self.censerInset + Self.censerWidth / 2
+        let tips = [CGPoint(x: Self.smokeMargin + tipX, y: tipY),
+                    CGPoint(x: Self.smokeMargin + card.width - tipX, y: tipY)]
+        return ShrineCard(guardian: store.guardian, index: GuardianLibrary.shared.index(of: store.guardian), size: card,
+                          dustAmount: dustAmount, dustEpoch: dustEpoch, cleared: cleared, flipped: $flipped)
         .overlay(alignment: .bottom) {
-            // Smoke would drift across the words on the back of the card.
-            SmokeView(system: smoke).frame(width: card.width + 78, height: card.height + 90)
-                .opacity(flipped ? 0 : 1)
-                .animation(.easeInOut(duration: 0.5), value: flipped)
-                .accessibilityHidden(true)
+            // Turning the card turns only the card: the censers stand where
+            // they are, and the back keeps its lower corners free for them.
+            ZStack(alignment: .bottom) {
+                HStack(spacing: 0) {
+                    CenserView(width: Self.censerWidth, lit: lit)
+                    Spacer(minLength: 0)
+                    CenserView(width: Self.censerWidth, lit: lit)
+                }
+                .padding(.horizontal, Self.censerInset)
+                .frame(width: card.width)
+                .offset(y: Self.censerHang)
+                SmokeView(system: smoke, origins: tips)
+                    .frame(width: card.width + Self.smokeMargin * 2, height: card.height)
+            }
+            .frame(width: card.width, height: card.height, alignment: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 
     // MARK: Vow
 
+    /// Under the card, in one voice: the vow in italic, and at most one
+    /// quieter line saying where things stand or what the seal will do. If both
+    /// do not fit, the vow stays. Nothing here moves when the card is turned.
     private var vowArea: some View {
+        ViewThatFits(in: .vertical) {
+            words(hint: true)
+            words(hint: false)
+        }
+        .padding(.horizontal, 30)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .animation(.easeInOut(duration: 0.4), value: phase)
+    }
+
+    /// The seal is taking down spoken words right now.
+    private var hearing: Bool { listening && (holding || settling) }
+
+    /// The vow can be reworded at any time by touching it.
+    private var vowIsEditable: Bool { phase == .draft || phase == .ready || phase == .kept }
+
+    private func words(hint: Bool) -> some View {
         VStack(spacing: 0) {
-            if askingVoice {
-                voicePrompt
-            } else {
-                Text(label).metaStyle(9.5, color: Palette.pearl.opacity(0.7)).frame(height: 14).padding(.top, 8)
+            // With no vow yet, the suggestions speak for themselves; the line
+            // appears only to show what is being heard.
+            if !mainLine.isEmpty {
                 Text(mainLine)
                     .font(SBFont.display(quiet ? 17 : 19, italic: true))
-                    .foregroundStyle(Palette.paper.opacity(quiet ? 0.74 : 0.94))
+                    .foregroundStyle(Palette.paper.opacity(quiet ? 0.8 : 0.94))
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
                     .opacity(phase == .dust ? 0.5 : 1)
-                    .padding(.top, 5)
-                    .onTapGesture { if phase == .draft { editor = .vow } }
-                    .accessibilityAddTraits(phase == .draft ? .isButton : [])
-                    .accessibilityHint(phase == .draft ? "Changes the words" : "")
-                if !subLine.isEmpty {
-                    Text(subLine).font(SBFont.body(12)).foregroundStyle(Palette.paper.opacity(0.7))
-                        .multilineTextAlignment(.center).lineLimit(3).padding(.top, 6)
-                }
-                if !holding && !settling { choices }
+                    .contentTransition(.opacity)
+                    .contentShape(Rectangle())
+                    .onTapGesture { if vowIsEditable { writing = true } }
+                    .accessibilityAddTraits(vowIsEditable ? .isButton : [])
+                    .accessibilityHint(vowIsEditable ? "Changes the words" : "")
             }
-            Spacer(minLength: 0)
+            if hint, !subLine.isEmpty {
+                quietText(subLine).contentTransition(.opacity)
+            }
+            if phase == .noVow, !hearing { choices.transition(.opacity) }
         }
-        .padding(.horizontal, 30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, 8)
     }
 
-    @ViewBuilder private var choices: some View {
-        switch phase {
-        case .noVow:
-            VStack(spacing: 0) {
-                ForEach(store.guardian.sampleVows, id: \.self) { suggestion in
-                    Button { propose(suggestion) } label: {
-                        Text(suggestion).font(SBFont.display(15.5, italic: true))
-                            .foregroundStyle(Palette.paper.opacity(0.74))
-                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
-                            .frame(maxWidth: .infinity, minHeight: 28).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+    private func quietText(_ text: String) -> some View { QuietLine(text) }
+
+    /// With no vow yet: two the Guardian suggests, or the user's own.
+    private var choices: some View {
+        VStack(spacing: 0) {
+            ForEach(store.guardian.sampleVows, id: \.self) { suggestion in
+                Button { propose(suggestion) } label: {
+                    Text(suggestion).font(SBFont.display(15.5, italic: true))
+                        .foregroundStyle(Palette.paper.opacity(0.84))
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, minHeight: 26).contentShape(Rectangle())
                 }
-                HStack(spacing: 22) {
-                    textLink("Write it instead") { editor = .vow }
-                    if speech.access == .unknown { textLink("Speak it instead") { askingVoice = true } }
-                }
+                .buttonStyle(.plain)
             }
-            .padding(.top, 4)
-        case .ready:
-            HStack(spacing: 22) {
-                textLink(store.spokenDraft.isEmpty ? "Add a few words" : "Change the words") { editor = .tonight }
-                if speech.access == .unknown { textLink("Speak them instead") { askingVoice = true } }
+            HStack(spacing: 18) {
+                if listening { quietText("Hold the seal to say it") }
+                textLink("Write your own") { writing = true }
+                if speech.access == .unknown { textLink("Say it aloud") { askingVoice = true } }
             }
-            .padding(.top, 2)
-        default:
-            EmptyView()
         }
+        .padding(.top, 4)
     }
 
     private func textLink(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(SBFont.display(15, italic: true))
-                .foregroundStyle(Palette.pearl.opacity(0.82))
-                .frame(minHeight: 34).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        TextLink(title, action: action)
     }
 
     /// Shown only when the user asks to speak. The system's own prompts follow
     /// "Allow listening"; nothing is asked for before this.
     private var voicePrompt: some View {
         VStack(spacing: 0) {
-            Text("Speak instead of writing").metaStyle(9.5, color: Palette.pearl.opacity(0.7)).frame(height: 14).padding(.top, 8)
+            Text("Speak instead of writing").font(SBFont.display(19, italic: true)).foregroundStyle(Palette.paper.opacity(0.94))
+                .padding(.top, 8)
             Text("While you hold the seal, your voice becomes words on this phone. Nothing is recorded and nothing leaves it.")
-                .font(SBFont.body(12.5)).lineSpacing(4).foregroundStyle(Palette.paper.opacity(0.78))
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                .font(SBFont.display(16, italic: true)).lineSpacing(2).foregroundStyle(Palette.paper.opacity(0.84))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 5)
             HStack(spacing: 30) {
                 Button { askingVoice = false; speech.requestAccess() } label: {
-                    Text("Allow listening").font(SBFont.display(17)).foregroundStyle(Palette.paper)
+                    Text("Allow listening").font(SBFont.display(17, italic: true)).foregroundStyle(Palette.paper)
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 Button { askingVoice = false } label: {
@@ -229,42 +264,35 @@ public struct SanctuaryScreen: View {
         }
     }
 
-    private var quiet: Bool { phase == .noVow || (phase == .dust && !store.hasVow) }
-
-    private var label: String {
-        switch phase {
-        case .dust: return store.hasVow ? "Clear the dust" : ""
-        case .noVow: return "No vow yet"
-        case .draft: return shortened ? "Shortened to fit · tap to change" : "Unsealed · tap the words to change them"
-        case .ready: return "Your vow"
-        case .kept: return store.isEvening ? "Kept tonight" : "Kept today"
-        }
-    }
+    private var quiet: Bool { phase == .noVow }
 
     private var heardLine: String { speech.transcript.isEmpty ? "Listening…" : speech.transcript }
 
+    /// The first line is always the user's own sentence: the vow, the one
+    /// being drafted, or (with no vow yet) what the seal is hearing.
     private var mainLine: String {
         switch phase {
-        case .dust: return store.hasVow ? "“\(store.vow)”" : "Clear the dust"
-        case .noVow:
-            guard listening else { return "Choose a vow, or write your own" }
-            return holding || settling ? heardLine : "Hold the seal and speak your vow"
+        case .dust: return store.hasVow ? "“\(store.vow)”" : ""
+        case .noVow: return hearing ? heardLine : ""
         case .draft: return "“\(store.draft)”"
         case .ready, .kept: return "“\(store.vow)”"
         }
     }
 
+    /// The second line says one thing: where things stand, or what the seal
+    /// will do next.
     private var subLine: String {
         switch phase {
+        case .dust: return "Wipe the dust away"
+        case .noVow: return ""
         case .draft:
-            return nudge ? "Keep holding a little longer" : "Hold the seal to bind it"
-        case .ready:
-            if listening && (holding || settling) { return heardLine }
             if nudge { return "Keep holding a little longer" }
-            if !store.spokenDraft.isEmpty { return store.spokenDraft }
-            return listening ? "Hold the seal and say how it went today" : "Hold the seal to keep it"
-        case .kept: return store.spokenTonight
-        default: return ""
+            return shortened ? "Shortened to fit. Hold the seal to make it yours" : "Hold the seal to make it yours"
+        case .ready:
+            if hearing { return heardLine }
+            if nudge { return "Keep holding a little longer" }
+            return listening ? "Hold the seal and say how today went" : "Hold the seal to keep your vow tonight"
+        case .kept: return store.isEvening ? "Kept tonight. The seal rests until tomorrow" : "Kept today. The seal rests until tomorrow"
         }
     }
 
@@ -277,14 +305,23 @@ public struct SanctuaryScreen: View {
         store.draft = fitted.text
     }
 
-    private func accept(_ text: String, from which: Editor) {
+    /// Words came back from the writing sheet.
+    private func accept(_ text: String) {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch which {
-        case .vow:
+        guard store.hasVow else {
             if words.isEmpty { store.draft = "" } else { propose(words) }
-        case .tonight:
-            if SafetyCheck.flags(words) { grounding = true; return }
-            store.spokenDraft = String(words.prefix(AppStore.spokenLimit))
+            return
+        }
+        // Rewording the sealed vow. Emptied on purpose, it is let go and the
+        // page returns to choosing one.
+        if words.isEmpty {
+            store.releaseVow()
+            stampLanded = false
+            smoke.stop()
+        } else if SafetyCheck.flags(words) {
+            grounding = true
+        } else {
+            store.reviseVow(words)
         }
     }
 
@@ -294,43 +331,44 @@ public struct SanctuaryScreen: View {
     private var seals: Bool { phase == .draft || phase == .ready }
 
     private var sealRow: some View {
-        let off = phase == .dust || phase == .kept
+        let kept = phase == .kept
+        let off = phase == .dust || kept
         return ZStack {
-            ZStack {
-                if holding && !reduceMotion {
-                    Ripple(delay: 0)
-                    Ripple(delay: 0.8)
-                }
-                Circle().fill(Palette.cinnabar.opacity(holding ? 0.16 : 0))
-                Circle().stroke(Palette.cinnabar.opacity(seals ? 0.55 : 1), lineWidth: 1.5)
-                if seals {
-                    Circle().trim(from: 0, to: holding ? 1 : 0)
-                        .stroke(Palette.cinnabar, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .animation(holding ? .linear(duration: Self.sealHold) : .easeOut(duration: 0.2), value: holding)
-                }
-                if phase != .kept {
-                    Text(store.guardian.bijaDevanagari).font(SBFont.deva(21)).foregroundStyle(Palette.cinnabar.opacity(0.8)).offset(y: 1)
-                }
+            if holding && !reduceMotion {
+                Ripple(delay: 0)
+                Ripple(delay: 0.8)
             }
-            .frame(width: 62, height: 62)
-            .scaleEffect(holding ? 0.93 : 1)
-            .opacity(off ? 0.3 : 1)
+            // The seal itself: carved cinnabar with the Guardian's syllable.
+            // Kept, it has been pressed: it lands a little askew and stays.
+            ZStack {
+                if let seal = ShrineArt.seal {
+                    Image(decorative: seal, scale: 1).resizable()
+                } else {
+                    Circle().fill(Palette.cinnabarDeep)
+                }
+                CentredGlyph(text: store.guardian.bijaDevanagari, size: 21, opacity: 0.92)
+            }
+            .frame(width: 56, height: 56)
+            .shadow(color: .black.opacity(0.5), radius: 5, y: 3)
+            .rotationEffect(.degrees(kept ? -7 : 0))
+            .scaleEffect(kept ? (stampLanded ? (restingPress ? 0.93 : 1) : 1.7) : (holding ? 0.92 : 1))
+            .opacity(kept ? (stampLanded ? 1 : 0) : (phase == .dust ? 0.35 : 1))
             .animation(.easeOut(duration: 0.25), value: holding)
+            .animation(.easeOut(duration: 0.2), value: restingPress)
 
-            if phase == .kept {
-                // The seal, pressed: it lands inside the ring it was held in.
-                Text(store.guardian.bijaDevanagari)
-                    .font(SBFont.deva(18))
-                    .foregroundStyle(Palette.paper)
-                    .frame(width: 40, height: 40)
-                    .background(Palette.cinnabarDeep, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .rotationEffect(.degrees(-7))
-                    .scaleEffect(stampLanded ? 1 : 1.9)
+            if kept {
+                // Pressed and done: the ring the hold drew stays closed.
+                GiltRim(weight: 1.2, gap: 2.5)
                     .opacity(stampLanded ? 1 : 0)
             }
+            if seals {
+                Circle().trim(from: 0, to: holding ? 1 : 0)
+                    .stroke(Palette.gilt, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(holding ? .linear(duration: Self.sealHold) : .easeOut(duration: 0.2), value: holding)
+            }
         }
-        .frame(width: 62, height: 62)
+        .frame(width: 64, height: 64)
         .contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0)
             .updating($touching) { _, state, _ in state = true }
@@ -338,12 +376,13 @@ public struct SanctuaryScreen: View {
                 guard !slidOff else { return }
                 if !holding {
                     press()
-                } else if hypot(value.location.x - 31, value.location.y - 31) > 74 {
+                } else if hypot(value.location.x - 32, value.location.y - 32) > 74 {
                     slidOff = true
                     abandonHold()
                 }
             }
             .onEnded { _ in
+                restingPress = false
                 if slidOff { slidOff = false } else { release() }
             })
         .accessibilityElement()
@@ -352,7 +391,7 @@ public struct SanctuaryScreen: View {
         .accessibilityAddTraits(off ? [] : .isButton)
         .accessibilityAction { sealWithoutHolding() }
         .frame(maxWidth: .infinity)
-        .frame(height: 74, alignment: .top)
+        .frame(height: Self.sealRowHeight, alignment: .top)
     }
 
     private var sealLabel: String {
@@ -367,16 +406,25 @@ public struct SanctuaryScreen: View {
 
     private var sealHint: String {
         switch phase {
-        case .dust: return "Clear the dust first"
+        case .dust: return "Wipe the dust away first"
         case .noVow: return "Opens a field to write your vow"
         case .draft: return "Binds the vow"
         case .ready: return "Keeps the vow for tonight"
-        case .kept: return ""
+        case .kept: return "Rests until tomorrow"
         }
     }
 
     private func press() {
-        guard phase != .dust, phase != .kept, !askingVoice, !settling else { return }
+        if phase == .kept {
+            // Already kept: the seal answers the touch and the incense is
+            // tended, but there is nothing left to do until tomorrow.
+            guard !restingPress else { return }
+            restingPress = true
+            Haptics.tap()
+            smoke.rise(for: Self.burnTime, sparks: false)
+            return
+        }
+        guard phase != .dust, !askingVoice, !settling else { return }
         holding = true
         holdStart = Date()
         nudge = false
@@ -406,7 +454,7 @@ public struct SanctuaryScreen: View {
             settling = true
             speech.finish { heard in
                 settling = false
-                if heard.isEmpty { editor = .vow } else { propose(heard) }
+                if heard.isEmpty { writing = true } else { propose(heard) }
             }
         case .draft:
             speech.cancel()
@@ -421,7 +469,7 @@ public struct SanctuaryScreen: View {
             settling = true
             speech.finish { heard in
                 settling = false
-                keep(saying: heard.isEmpty ? store.spokenDraft : heard)
+                keep(saying: heard)
             }
         default:
             speech.cancel()
@@ -437,11 +485,11 @@ public struct SanctuaryScreen: View {
     /// The same outcomes for someone who cannot press and hold.
     private func sealWithoutHolding() {
         switch phase {
-        case .noVow: editor = .vow
+        case .noVow: writing = true
         case .draft:
             store.sealVow(store.draft)
             land()
-        case .ready: keep(saying: store.spokenDraft)
+        case .ready: keep(saying: "")
         default: break
         }
     }
@@ -456,7 +504,7 @@ public struct SanctuaryScreen: View {
         nudge = false
         stampLanded = false
         withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .timingCurve(0.2, 0.9, 0.3, 1, duration: 0.7)) { stampLanded = true }
-        smoke.rise(for: 26, sparks: !reduceMotion)
+        smoke.rise(for: Self.burnTime, sparks: !reduceMotion)
     }
 }
 
@@ -465,7 +513,7 @@ private struct Ripple: View {
     @State private var out = false
 
     var body: some View {
-        Circle().stroke(Palette.cinnabar, lineWidth: 1)
+        Circle().stroke(Palette.cinnabar, lineWidth: 1)   // checker: a ripple, not a frame
             .scaleEffect(out ? 2.3 : 1)
             .opacity(out ? 0 : 0.7)
             .onAppear {
@@ -516,7 +564,7 @@ private struct WordsEditor: View {
             }
             .buttonStyle(.plain)
 
-            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Palette.paper.opacity(0.4)), axis: .vertical)
+            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Palette.paper.opacity(0.4)), axis: .vertical)   // checker: placeholder
                 .lineLimit(2...6)
                 .font(SBFont.display(21, italic: true))
                 .foregroundStyle(Palette.paper)
@@ -583,7 +631,7 @@ public struct GroundingView: View {
                 .font(SBFont.body(14)).lineSpacing(6).multilineTextAlignment(.center)
                 .foregroundStyle(Palette.ink.opacity(0.78))
             VStack(spacing: 4) {
-                Text("In the United States").metaStyle(9, color: Palette.ink.opacity(0.62))
+                Text("In the United States").metaStyle(9, color: Palette.ink.opacity(0.74))
                 HStack(spacing: 14) {
                     reach("Call 988", "tel:988")
                     reach("Text 988", "sms:988")

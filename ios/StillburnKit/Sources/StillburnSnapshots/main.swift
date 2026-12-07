@@ -50,8 +50,50 @@ func run() {
     let dir = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "snapshots")
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
-    let dusty = makeStore { _ in }
-    render(AppShell(store: dusty, start: .sanctuary), "sanctuary-1-dust", into: dir)
+    // The page as an iPhone 17 Pro gives it: 402 wide, 778 between the status
+    // bar and the home indicator.
+    let page = CGSize(width: 402, height: 778)
+
+    // The book: closed and unsigned, part-way open, and the keeper's page.
+    let stranger = makeStore { _ in }
+    render(BookPreview(store: stranger), "book-1-closed", into: dir)
+    render(BookPreview(store: stranger), "small-book-1-closed", into: dir, size: small)
+    let keeper = makeStore { $0.signIn(id: "snapshot", name: "Maya") }
+    render(BookPreview(store: keeper, lift: 0.5), "book-2-lifting", into: dir)
+    render(BookPreview(store: keeper, lift: 1, swing: 0.35), "book-3a-opening", into: dir)
+    render(BookPreview(store: keeper, lift: 1, swing: 0.7), "book-3b-opening", into: dir)
+    render(AppShell(store: keeper, start: .keeper), "keeper-named", into: dir, size: page)
+    render(AppShell(store: stranger, start: .keeper), "small-keeper-unnamed", into: dir, size: small)
+
+    // Dust is a mark of absence: three days away it is a light veil, after
+    // ten it is as deep as it gets, and the Guardian still shows through.
+    func away(_ days: Double) -> AppStore {
+        makeStore {
+            $0.clock = { evening.addingTimeInterval(-days * 86400) }
+            $0.sealVow("I release perfection and begin with what is in my hands.")
+            $0.clock = { evening }
+        }
+    }
+    render(AppShell(store: away(3), start: .sanctuary), "page-sanctuary-1-dust-3-days", into: dir,
+           size: CGSize(width: 402, height: 778))
+    render(AppShell(store: away(10), start: .sanctuary), "page-sanctuary-1-dust-10-days", into: dir,
+           size: CGSize(width: 402, height: 778))
+
+    // The page as an iPhone 17 Pro gives it: 402 wide, 778 between the status
+    // bar and the home indicator. The Guardian must take two thirds of 874.
+    let pageFresh = makeStore { $0.markDustCleared() }
+    render(AppShell(store: pageFresh, start: .sanctuary), "page-sanctuary-2-no-vow", into: dir, size: page)
+    let pageDraft = makeStore { $0.markDustCleared(); $0.draft = "I release perfection and begin with what is in my hands." }
+    render(AppShell(store: pageDraft, start: .sanctuary), "page-sanctuary-3-draft", into: dir, size: page)
+    let pageReady = makeStore {
+        $0.clock = { evening.addingTimeInterval(-86400) }
+        $0.sealVow("I release perfection and begin with what is in my hands.")
+        $0.clock = { evening }
+        $0.markDustCleared()
+    }
+    render(AppShell(store: pageReady, start: .sanctuary), "page-sanctuary-4-ready", into: dir, size: page)
+    let pageKept = makeStore { $0.sealVow(longVow) }
+    render(AppShell(store: pageKept, start: .sanctuary), "page-sanctuary-5-kept-long", into: dir, size: page)
 
     let fresh = makeStore { $0.markDustCleared() }
     render(AppShell(store: fresh, start: .sanctuary), "sanctuary-2-no-vow", into: dir)
@@ -68,15 +110,13 @@ func run() {
         $0.markDustCleared()
     }
     render(AppShell(store: ready, start: .sanctuary), "sanctuary-4-ready", into: dir)
-    ready.spokenDraft = "Said no to the extra project."
-    render(AppShell(store: ready, start: .sanctuary), "sanctuary-4b-ready-words", into: dir)
 
     let kept = makeStore {
         $0.sealVow("I release perfection and begin with what is in my hands.")
         $0.keepVow(spoken: "Said no to the extra project. It was easier than the week I spent dreading it.")
     }
     render(AppShell(store: kept, start: .sanctuary), "sanctuary-5-kept", into: dir)
-    render(SanctuaryScreen(store: kept, startFlipped: true), "sanctuary-6-card-back", into: dir)
+    render(SanctuaryScreen(store: kept, startFlipped: true), "page-sanctuary-6-back", into: dir, size: page)
 
     let long = makeStore {
         $0.setBirth(CivilDate(year: 2002, month: 3, day: 15))
@@ -84,47 +124,53 @@ func run() {
         $0.keepVow(spoken: longWords)
     }
     render(AppShell(store: long, start: .sanctuary), "small-sanctuary-5-kept-long", into: dir, size: small)
-    render(SanctuaryScreen(store: long, startFlipped: true), "small-sanctuary-6-card-back-long", into: dir, size: small)
-    render(SanctuaryScreen(store: long, startFlipped: true), "sanctuary-6-card-back-long", into: dir)
-    let blank = makeStore { $0.markDustCleared() }
-    render(SanctuaryScreen(store: blank, startFlipped: true), "small-sanctuary-6-card-back-no-vow", into: dir, size: small)
+    render(SanctuaryScreen(store: long, startFlipped: true), "small-sanctuary-6-back", into: dir, size: small)
 
-    // The Compass on the first day that shows each of the six relations.
-    var seen: Set<Relation> = []
-    for offset in 0..<12 {
+    // The Compass. First the reader's own sign, which is what a new keeper
+    // is shown; then the first day that falls on each of the eleven kinds.
+    render(AppShell(store: makeStore { _ in }, start: .compass), "compass-0-sign", into: dir, size: page)
+    render(AppShell(store: makeStore { _ in }, start: .compass), "small-compass-0-sign", into: dir, size: small)
+    for (year, month, day) in [(2002, 3, 15), (1995, 11, 2), (2000, 7, 30)] {
+        let other = makeStore { $0.setBirth(CivilDate(year: year, month: month, day: day)) }
+        render(AppShell(store: other, start: .compass), "compass-0-sign-\(year)", into: dir, size: page)
+    }
+    var seen: Set<DayKind> = []
+    for offset in 0..<60 {
         let moment = evening.addingTimeInterval(Double(offset) * 86400)
-        let store = makeStore { $0.clock = { moment } }
-        let relation = store.reading.relation
-        guard seen.insert(relation).inserted else { continue }
-        render(AppShell(store: store, start: .compass), "compass-\(relation.rawValue)", into: dir)
-        if relation == .clash || relation == .same {
-            render(AppShell(store: store, start: .compass), "small-compass-\(relation.rawValue)", into: dir, size: small)
+        let store = makeStore { $0.clock = { moment }; $0.meetSign() }
+        let kind = store.reading.kind
+        guard seen.insert(kind).inserted else { continue }
+        render(AppShell(store: store, start: .compass), "compass-\(kind.rawValue)", into: dir, size: page)
+        if kind == .origin || kind == .bloom {
+            render(AppShell(store: store, start: .compass), "small-compass-\(kind.rawValue)", into: dir, size: small)
         }
     }
-    // The Ward: blank, written, part burned, and set down.
+    // Midday, so the key reads "Today".
+    let noon = makeStore { $0.clock = { evening.addingTimeInterval(-9 * 3600) }; $0.meetSign() }
+    render(AppShell(store: noon, start: .compass), "compass-midday", into: dir, size: page)
+
+    // The Ward, as it lies over the Compass: blank, written, part burned, and set down.
     let wardBlank = makeStore { _ in }
-    render(AppShell(store: wardBlank, start: .ward), "ward-1-blank", into: dir)
-    render(AppShell(store: wardBlank, start: .ward), "small-ward-1-blank", into: dir, size: small)
+    render(WardScreen(store: wardBlank), "ward-1-blank", into: dir, size: page)
+    render(WardScreen(store: wardBlank), "small-ward-1-blank", into: dir, size: small)
     let wardWritten = makeStore { $0.wardDraft = "The reply I keep rehearsing" }
-    render(AppShell(store: wardWritten, start: .ward), "ward-2-written", into: dir)
+    render(WardScreen(store: wardWritten), "ward-2-written", into: dir, size: page)
     let wardLong = makeStore { $0.wardDraft = "Someone else's mood that I carried all the way home and still have not put down" }
-    render(AppShell(store: wardLong, start: .ward), "small-ward-2-written-long", into: dir, size: small)
+    render(WardScreen(store: wardLong), "small-ward-2-written-long", into: dir, size: small)
     for (name, amount) in [("a", 0.18), ("b", 0.5), ("c", 0.82)] {
         let burning = makeStore { $0.wardDraft = "The reply I keep rehearsing"; $0.burnWard(to: amount) }
-        render(AppShell(store: burning, start: .ward), "ward-3\(name)-burning", into: dir)
+        render(WardScreen(store: burning), "ward-3\(name)-burning", into: dir, size: page)
     }
     let wardDone = makeStore { $0.wardDraft = "x"; $0.finishWard() }
-    render(AppShell(store: wardDone, start: .ward), "ward-4-set-down", into: dir)
+    render(WardScreen(store: wardDone), "ward-4-set-down", into: dir, size: page)
 
-    // Midday, so the label reads "Today".
-    let noon = makeStore { $0.clock = { evening.addingTimeInterval(-9 * 3600) } }
-    render(AppShell(store: noon, start: .compass), "compass-midday", into: dir)
-    render(OnboardingFlow(store: dusty), "onboarding-1-birth", into: dir)
-    render(OnboardingFlow.reveal(store: dusty), "onboarding-3-reveal", into: dir)
-    render(OnboardingFlow.reveal(store: dusty), "small-onboarding-3-reveal", into: dir, size: small)
-    render(OnboardingFlow(store: dusty), "small-onboarding-1-birth", into: dir, size: small)
-    render(OnboardingFlow.offer(store: dusty), "onboarding-4-offer", into: dir)
-    render(OnboardingFlow.offer(store: dusty), "small-onboarding-4-offer", into: dir, size: small)
+    let newcomer = makeStore { _ in }
+    render(OnboardingFlow(store: newcomer), "onboarding-1-birth", into: dir)
+    render(OnboardingFlow.reveal(store: newcomer), "onboarding-3-reveal", into: dir)
+    render(OnboardingFlow.reveal(store: newcomer), "small-onboarding-3-reveal", into: dir, size: small)
+    render(OnboardingFlow(store: newcomer), "small-onboarding-1-birth", into: dir, size: small)
+    render(OnboardingFlow.offer(store: newcomer), "onboarding-4-offer", into: dir)
+    render(OnboardingFlow.offer(store: newcomer), "small-onboarding-4-offer", into: dir, size: small)
     render(GroundingView {}, "grounding", into: dir)
     render(GroundingView {}, "small-grounding", into: dir, size: small)
     render(PlateSheet(), "plates-all", into: dir)

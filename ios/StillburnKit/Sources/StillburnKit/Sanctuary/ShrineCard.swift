@@ -42,8 +42,9 @@ private struct FlipButton: View {
     }
 }
 
-/// The shrine card. Front: the Guardian's plate under settled dust.
-/// Back: the five typographic layers, ending in the one current vow.
+/// The shrine card. Front: the Guardian's plate, under dust if it has been
+/// left for days. Back: who the Guardian is, and nothing else. The vow is the
+/// user's, and lives under the card, not on it.
 public struct ShrineCard: View {
     let guardian: Guardian
     let index: Int
@@ -53,16 +54,11 @@ public struct ShrineCard: View {
     let dustEpoch: Int
     @Binding var cleared: Bool
     @Binding var flipped: Bool
-    var vow: String = ""
-    var lastSpoken: String = ""
-    var onReleaseVow: (() -> Void)?
 
-    @State private var askingRelease = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(guardian: Guardian, index: Int, size: CGSize, dustAmount: Double, dustEpoch: Int = 0,
-                cleared: Binding<Bool>, flipped: Binding<Bool>,
-                vow: String = "", lastSpoken: String = "", onReleaseVow: (() -> Void)? = nil) {
+                cleared: Binding<Bool>, flipped: Binding<Bool>) {
         self.guardian = guardian
         self.index = index
         self.size = size
@@ -70,9 +66,6 @@ public struct ShrineCard: View {
         self.dustEpoch = dustEpoch
         _cleared = cleared
         _flipped = flipped
-        self.vow = vow
-        self.lastSpoken = lastSpoken
-        self.onReleaseVow = onReleaseVow
     }
 
     public var body: some View {
@@ -85,14 +78,17 @@ public struct ShrineCard: View {
         }
         .frame(width: size.width, height: size.height)
         .animation(reduceMotion ? .easeInOut(duration: 0.3) : .timingCurve(0.3, 0.7, 0.2, 1, duration: 1), value: flipped)
-        .onChange(of: flipped) { _, now in if !now { askingRelease = false } }
     }
 
     private var cardShape: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
 
-    /// Type on the back is composed for a 304 pt wide card and shrinks a little
-    /// on a narrower one.
+    /// Type on the front is composed for a 304 pt wide card and shrinks a
+    /// little on a narrower one.
     private var k: CGFloat { min(1, max(0.8, size.width / 304)) }
+
+    /// The back is all type, so it grows with the card: composed for 304 by
+    /// 470 pt, and scaled to whichever of the two the card has less of.
+    private var kb: CGFloat { min(1.25, max(0.8, min(size.width / 304, size.height / 470))) }
 
     // MARK: Front
 
@@ -110,8 +106,7 @@ public struct ShrineCard: View {
                 .frame(maxHeight: .infinity, alignment: .bottom)
             VStack(spacing: 2) {
                 Spacer()
-                Text(guardian.frontDevanagari).font(SBFont.deva(12 * k)).foregroundStyle(Palette.pearl.opacity(0.7))
-                    .accessibilityHidden(true)
+                Text("Your Guardian").metaStyle(8.5 * k, color: Palette.pearl.opacity(0.75))
                 Text(guardian.name).font(SBFont.display(23 * k)).foregroundStyle(Palette.paper)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -133,23 +128,20 @@ public struct ShrineCard: View {
         .onTapGesture { if cleared { flipped = true } }
     }
 
-    // MARK: Back — five layers
+    // MARK: Back — who the Guardian is
 
-    /// How much of the back is shown. The vow and the last words spoken come
-    /// first: when room runs short the medallion gives way, then the mirror,
-    /// then both.
-    private enum Density { case full, noMedallion, noMirror, bare }
+    /// When room runs short the medallion gives way, then the mirror.
+    private enum Density { case full, noMedallion, bare }
 
     private var back: some View {
         ViewThatFits(in: .vertical) {
             backLayers(.full)
             backLayers(.noMedallion)
-            backLayers(.noMirror)
             backLayers(.bare)
         }
-        .padding(.horizontal, 22 * k)
+        .padding(.horizontal, 22 * kb)
         .padding(.top, 8)
-        .padding(.bottom, 14 * k)
+        .padding(.bottom, 16 * kb)
         .frame(width: size.width, height: size.height)
         .background(Palette.urushiRaised)
         .clipShape(cardShape)
@@ -157,103 +149,48 @@ public struct ShrineCard: View {
         .overlay(alignment: .topTrailing) { FlipButton { flipped = false } }
         .shadow(color: .black.opacity(0.55), radius: 25, y: 18)
         .contentShape(Rectangle())
-        .onTapGesture { if !askingRelease { flipped = false } }
+        .onTapGesture { flipped = false }
     }
 
     private func backLayers(_ density: Density) -> some View {
-        let hasVow = !vow.isEmpty
-        return VStack(spacing: 0) {
-            // L1 · natal meta (the turn control sits in the corner beside it)
-            Text(guardian.metaHeader).metaStyle(9.5 * k)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, 26)
-                .frame(height: 30)
+        VStack(spacing: 0) {
+            // Clear of the turn control; the rest sits in the middle of the card.
+            Spacer(minLength: 30)
 
-            // L2 · bīja medallion
-            if density == .full || density == .noMirror {
-                let d: CGFloat = (hasVow ? 46 : 60) * k
-                Text(guardian.bijaDevanagari)
-                    .font(SBFont.deva((hasVow ? 20 : 26) * k))
-                    .foregroundStyle(Palette.paper.opacity(0.92))
-                    .frame(width: d, height: d)
-                    .overlay(Circle().stroke(Palette.pearl.opacity(0.3), lineWidth: 1))
-                    .padding(.top, hasVow ? 2 : 12)
-                    .padding(.bottom, hasVow ? 8 : 12)
-                    .accessibilityHidden(true)
+            // the Guardian's seed syllable
+            if density == .full {
+                BijaMedallion(syllable: guardian.bijaDevanagari, diameter: 72 * kb)
+                    .padding(.bottom, 14 * kb)
             }
 
-            // L3 · name and epithet
-            Text(guardian.name).font(SBFont.display((hasVow ? 24 : 27) * k)).foregroundStyle(Palette.paper)
+            // name and epithet
+            Text(guardian.name).font(SBFont.display(28 * kb)).foregroundStyle(Palette.paper)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, density == .noMedallion || density == .bare ? 6 : 0)
-            Text(guardian.epithet).font(SBFont.display((hasVow ? 14 : 15) * k, italic: true))
-                .foregroundStyle(Palette.pearl.opacity(0.75)).padding(.top, hasVow ? 2 : 4)
+            Text(guardian.epithet).font(SBFont.display(15.5 * kb, italic: true))
+                .foregroundStyle(Palette.pearl.opacity(0.78)).padding(.top, 4)
                 .lineLimit(1).minimumScaleFactor(0.7)
 
-            // L4 · mirror
-            if density == .full || density == .noMedallion {
+            // what this Guardian sees in you, and does about it
+            if density != .bare {
                 Text(guardian.psychologicalMirror)
-                    .font(SBFont.body((hasVow ? 12 : 12.5) * k))
-                    .lineSpacing(hasVow ? 4.5 : 6)
+                    .font(SBFont.body(12.5 * kb))
+                    .lineSpacing(6 * kb)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(Palette.paper.opacity(0.76))
+                    .foregroundStyle(Palette.paper.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, hasVow ? 8 : 12)
+                    .padding(.top, 14 * kb)
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 12)
 
-            // L5 · heart mantra and the one vow
-            Rectangle().fill(Palette.paper.opacity(0.1)).frame(height: 1)
-            Text("Heart Mantra").metaStyle(9 * k, color: Palette.paper.opacity(0.6)).padding(.top, hasVow ? 8 : 10)
-            Text(guardian.heartMantra).font(SBFont.display(14.5 * k, italic: true))
-                .foregroundStyle(Palette.paper.opacity(0.82)).padding(.top, 2)
+            // the Guardian's own words. The rule is short, so it stays clear of
+            // the censers that stand at the card's lower corners.
+            Rectangle().fill(Palette.paper.opacity(0.16)).frame(width: 44 * kb, height: 1)
+            Text("Heart Mantra").metaStyle(8.5 * kb, color: Palette.paper.opacity(0.75)).padding(.top, 12 * kb)
+            Text(guardian.heartMantra).font(SBFont.display(15 * kb, italic: true))
+                .foregroundStyle(Palette.paper.opacity(0.86)).padding(.top, 3)
                 .lineLimit(1).minimumScaleFactor(0.7)
-
-            if askingRelease {
-                releasePrompt
-            } else if hasVow {
-                VStack(spacing: 2) {
-                    Text("Sealed Vow").metaStyle(9 * k)
-                    Text("“\(vow)”").font(SBFont.display(15 * k, italic: true)).foregroundStyle(Palette.paper)
-                        .multilineTextAlignment(.center).lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !lastSpoken.isEmpty {
-                        Text("Last Spoken").metaStyle(9 * k, color: Palette.paper.opacity(0.6)).padding(.top, 5)
-                        Text(lastSpoken).font(SBFont.body(11.5 * k)).foregroundStyle(Palette.paper.opacity(0.7))
-                            .multilineTextAlignment(.center).lineLimit(density == .bare ? 2 : 3)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(.top, 6)
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-                .onLongPressGesture(minimumDuration: 0.65) { askingRelease = true }
-                .accessibilityElement(children: .combine)
-                .accessibilityAction(named: "Let this vow go") { askingRelease = true }
-            }
+                .padding(.horizontal, 44 * kb)
         }
-    }
-
-    /// Replacing the vow is deliberate and final, so the safe choice is the
-    /// prominent one and the two are kept well apart.
-    private var releasePrompt: some View {
-        VStack(spacing: 2) {
-            Text("Let this vow go?").font(SBFont.display(16 * k, italic: true)).foregroundStyle(Palette.paper)
-            Text("It will not come back.").font(SBFont.body(11.5 * k)).foregroundStyle(Palette.paper.opacity(0.7))
-            HStack(spacing: 30) {
-                Button { askingRelease = false } label: {
-                    Text("Keep it").font(SBFont.display(17 * k)).foregroundStyle(Palette.paper)
-                        .frame(minWidth: 72, minHeight: 44).contentShape(Rectangle())
-                }
-                Button { askingRelease = false; onReleaseVow?() } label: {
-                    Text("Let it go").font(SBFont.display(15 * k, italic: true)).foregroundStyle(Palette.pearl.opacity(0.7))
-                        .frame(minWidth: 72, minHeight: 44).contentShape(Rectangle())
-                }
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.top, 8)
     }
 }

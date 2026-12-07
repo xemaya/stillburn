@@ -99,12 +99,15 @@ final class BurnSparks {
     }
 }
 
-/// Screen II. One sheet of paper under the Guardian's seal: write the thing
-/// that will not leave you tonight, and hold the paper until it has burned.
-/// Nothing written here is stored anywhere.
+/// The Ward. It is one act, not a page: opened from the foot of the Compass,
+/// over it, and closed again. Why someone opens it: something from the day
+/// will not leave them, and they want it out of their head. It holds exactly
+/// that: one sheet of paper under the Guardian's seal, one question, and one
+/// quiet line that says what the next touch does. Write it, hold the paper,
+/// watch it burn. Nothing written here is stored anywhere, and it says so.
 public struct WardScreen: View {
     let store: AppStore
-    let onward: () -> Void
+    let onClose: () -> Void
 
     @State private var text: String
     @State private var editing = false
@@ -129,9 +132,16 @@ public struct WardScreen: View {
     /// A touch shorter than this is a tap: it opens the paper for writing.
     private static let holdDelay: TimeInterval = 0.3
 
-    public init(store: AppStore, onward: @escaping () -> Void) {
+    /// The quiet line, and how far under the paper it sits.
+    private static let lineHeight: CGFloat = 30
+    private static let lineGap: CGFloat = 12
+
+    /// The bar at the top with the way back.
+    private static let bar: CGFloat = 44
+
+    public init(store: AppStore, onClose: @escaping () -> Void = {}) {
         self.store = store
-        self.onward = onward
+        self.onClose = onClose
         _text = State(initialValue: store.wardDraft)
         _burned = State(initialValue: store.wardBurn)
     }
@@ -143,43 +153,47 @@ public struct WardScreen: View {
         return min(1, burned + max(0, now.timeIntervalSince(holdStart)) / Self.burnTime)
     }
 
-    /// The one line under the paper. It says only what the next move is.
+    /// The one line under the paper. It says only what the next touch does,
+    /// and, before anything is written, that the words go nowhere.
     private var hint: String {
-        if done || editing || holdStart != nil { return "" }
-        if text.isEmpty { return "Write it on the paper" }
-        return burned > 0 ? "Keep holding" : "Hold the paper to burn it"
+        if done || editing { return "" }
+        if text.isEmpty { return "Touch the paper to write. Nothing is saved." }
+        if holdStart != nil { return "Keep holding" }
+        return burned > 0 ? "Hold again until it is gone" : "Hold the paper to burn it"
     }
 
     public var body: some View {
         GeometryReader { geo in
-            let stageHeight = geo.size.height - 36 - 34 - 76
-            let paperHeight = max(240, min(stageHeight - 14, 560, (geo.size.width - 110) / Self.sheetRatio))
+            let foot: CGFloat = 20
+            let stageHeight = geo.size.height - Self.bar - foot
+            // The sheet sits in the middle with its line just beneath it.
+            let under = Self.lineGap + Self.lineHeight + 6
+            let paperHeight = max(240, min(stageHeight - 2 * under, 560, (geo.size.width - 110) / Self.sheetRatio))
             let paper = CGSize(width: paperHeight * Self.sheetRatio, height: paperHeight)
             VStack(spacing: 0) {
-                Text(stillburnDateLine(store.clock())).metaStyle()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .frame(height: 36)
+                // The one way back. Once the paper has burned it is "Done".
+                Button { leave(); onClose() } label: {
+                    Text(done ? "Done" : "Close").font(SBFont.display(17, italic: true))
+                        .foregroundStyle(Palette.pearl.opacity(0.9))
+                        .frame(minWidth: 56, minHeight: Self.bar, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 22)
 
                 stage(paper: paper)
                     .frame(maxWidth: .infinity)
                     .frame(height: max(0, stageHeight))
-
-                Text(hint).font(SBFont.display(17, italic: true)).foregroundStyle(Palette.paper.opacity(0.6))
-                    .frame(height: 34)
-                    .animation(.easeInOut(duration: 0.3), value: hint)
-
-                VStack(spacing: 0) {
-                    if done {
-                        QuietLink("Go to your Guardian", action: onward)
-                        Button("Another paper") { anotherPaper() }
-                            .buttonStyle(.plain)
-                            .font(SBFont.display(15, italic: true))
-                            .foregroundStyle(Palette.pearl.opacity(0.5))
-                            .frame(minHeight: 30)
+                    .overlay {
+                        // It stays where the sheet's foot was, however much has burned.
+                        QuietLine(hint)
+                            .contentTransition(.opacity)
+                            .animation(.easeInOut(duration: 0.35), value: hint)
+                            .offset(y: paper.height / 2 + Self.lineGap + Self.lineHeight / 2)
+                            .allowsHitTesting(false)
                     }
-                }
-                .frame(height: 76, alignment: .top)
+
+                Color.clear.frame(height: foot)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .background {
@@ -215,8 +229,12 @@ public struct WardScreen: View {
                 .allowsHitTesting(false)
 
                 if done {
-                    Text("It is set down.").font(SBFont.display(27, italic: true)).foregroundStyle(Palette.paper.opacity(0.9))
-                        .transition(.opacity.animation(.easeIn(duration: 1.4).delay(0.9)))
+                    // What happened, and the one thing left to do here.
+                    VStack(spacing: 14) {
+                        Text("It is set down.").font(SBFont.display(27, italic: true)).foregroundStyle(Palette.paper.opacity(0.92))
+                        TextLink("Another paper") { anotherPaper() }
+                    }
+                    .transition(.opacity.animation(.easeIn(duration: 1.4).delay(0.9)))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -290,9 +308,7 @@ public struct WardScreen: View {
                     LinearGradient(colors: [Palette.paper, Palette.paperShade], startPoint: .top, endPoint: .bottom))
             }
             VStack(spacing: 0) {
-                Text(store.guardian.bijaDevanagari)
-                    .font(SBFont.deva(20 * k))
-                    .foregroundStyle(Palette.paper)
+                CentredGlyph(text: store.guardian.bijaDevanagari, size: 20 * k, opacity: 1)
                     .frame(width: 44 * k, height: 44 * k)
                     .background(Palette.cinnabarDeep, in: RoundedRectangle(cornerRadius: 7 * k, style: .continuous))
                     .rotationEffect(.degrees(-4))
@@ -300,7 +316,7 @@ public struct WardScreen: View {
                 Rectangle().fill(Palette.cinnabar.opacity(0.55)).frame(width: 26 * k, height: 1).padding(.top, 16 * k)
                 Text(store.reading.wardQuestion)
                     .font(SBFont.display(17 * k, italic: true))
-                    .foregroundStyle(Palette.ink.opacity(0.62))
+                    .foregroundStyle(Palette.ink.opacity(0.76))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 14 * k)
@@ -397,9 +413,20 @@ public struct WardScreen: View {
         armTask?.cancel()
         if holdStart != nil {
             pauseBurn()
+        } else if burned > 0, !done {
+            flare()
         } else {
             beginEditing()
         }
+    }
+
+    /// A tap on a part-burned sheet cannot write on it any more. The ember
+    /// answers instead: it glows for a moment, as it would to a breath.
+    private func flare() {
+        Haptics.tap()
+        lingering = true
+        releasedAt = Date()
+        settle()
     }
 
     private func beginBurn() {
@@ -475,5 +502,21 @@ public struct WardScreen: View {
         armTask?.cancel()
         if editing { finishEditing() }
         if holdStart != nil { pauseBurn() }
+    }
+}
+
+extension View {
+    /// The Ward laid over the page it was opened from.
+    @ViewBuilder func wardCover(isPresented: Binding<Bool>, store: AppStore) -> some View {
+        let ward = ZStack {
+            LacquerBackground()
+            WardScreen(store: store) { isPresented.wrappedValue = false }
+        }
+        .preferredColorScheme(.dark)
+        #if os(iOS)
+        fullScreenCover(isPresented: isPresented) { ward }
+        #else
+        sheet(isPresented: isPresented) { ward.frame(minWidth: 393, minHeight: 760) }
+        #endif
     }
 }

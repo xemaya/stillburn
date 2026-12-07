@@ -16,14 +16,24 @@ public final class AppStore {
     /// When `lastSpoken` was said, so the Sanctuary can tell tonight's words
     /// from an earlier night's.
     public private(set) var lastSpokenAt: Date?
+    /// Who keeps this book: the identifier Sign in with Apple gave for them, or
+    /// nil while the book is closed. It is an opaque, app-scoped string.
+    public private(set) var keeperID: String?
+    /// Their first name, if Apple passed one on. It is only offered once.
+    public private(set) var keeperName: String
+    /// True once the Compass has shown the reader the mansion they were born
+    /// under. Until then it opens on that; afterwards on the day.
+    public private(set) var metSign: Bool
 
     /// A vow the user has picked, typed or spoken but not yet sealed. Held in
     /// memory only: it survives moving between the three screens, not a relaunch.
     public var draft = ""
     /// Words typed for tonight's keeping, waiting for the seal. In memory only.
     public var spokenDraft = ""
-    /// When the dust was last wiped. In memory only.
-    public private(set) var dustClearedAt: Date?
+    /// When the Guardian was last tended: the Sanctuary was visited with the
+    /// card clean, the dust was wiped, or the vow was kept. Dust settles only
+    /// after several days without any of these.
+    public private(set) var tendedAt: Date?
 
     // The Ward. Nothing written on the paper is ever stored: all of this lives
     // in memory, and only for the night it belongs to.
@@ -48,11 +58,16 @@ public final class AppStore {
     /// The night belongs to the day it began in: a vow kept at 00:30 is still
     /// "tonight", and the next ritual day opens at 04:00.
     public static let rolloverHour = 4
+    /// Missing a night or two leaves no mark. From this many ritual days away,
+    /// dust begins to settle on the card.
+    public static let dustAfterDays = 3
 
     private enum Key {
         static let birth = "sb.birth", held = "sb.held", onboarded = "sb.onboarded"
         static let vow = "sb.vow", lastSpoken = "sb.lastSpoken", lastRitualAt = "sb.lastRitualAt"
-        static let lastSpokenAt = "sb.lastSpokenAt"
+        static let lastSpokenAt = "sb.lastSpokenAt", tendedAt = "sb.tendedAt"
+        static let keeper = "sb.keeper", keeperName = "sb.keeperName", owner = "sb.owner"
+        static let metSign = "sb.metSign"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -68,6 +83,11 @@ public final class AppStore {
         lastRitualAt = stamp > 0 ? Date(timeIntervalSince1970: stamp) : nil
         let spokenStamp = defaults.double(forKey: Key.lastSpokenAt)
         lastSpokenAt = spokenStamp > 0 ? Date(timeIntervalSince1970: spokenStamp) : nil
+        let tendedStamp = defaults.double(forKey: Key.tendedAt)
+        tendedAt = tendedStamp > 0 ? Date(timeIntervalSince1970: tendedStamp) : nil
+        keeperID = defaults.string(forKey: Key.keeper)
+        keeperName = defaults.string(forKey: Key.keeperName) ?? ""
+        metSign = defaults.bool(forKey: Key.metSign)
     }
 
     // MARK: Time
@@ -111,8 +131,13 @@ public final class AppStore {
 
     public var guardian: Guardian { GuardianLibrary.shared.guardian(for: natalBranch) }
 
+    /// The mansion the moon stood in on the day the keeper was born.
+    public var mansion: Mansion {
+        Sukuyo.mansion(on: birth ?? CivilDate(year: 1998, month: 3, day: 15))
+    }
+
     public var reading: DayReading {
-        Almanac.reading(birth: birth ?? CivilDate(year: 1998, month: 3, day: 15), on: today)
+        Sukuyo.reading(birth: birth ?? CivilDate(year: 1998, month: 3, day: 15), on: today)
     }
 
     public var hasVow: Bool { !vow.isEmpty }
@@ -120,8 +145,18 @@ public final class AppStore {
     /// True once the vow has been kept in the current ritual day.
     public var keptTonight: Bool { hasVow && isTonight(lastRitualAt) }
 
-    /// True once the dust has been wiped tonight (keeping the vow implies it).
-    public var dustCleared: Bool { keptTonight || isTonight(dustClearedAt) }
+    /// True while the card is clean: it has been tended within the last few days.
+    public var dustCleared: Bool { dustAmount == 0 }
+
+    /// Whole ritual days since the Guardian was last tended; 0 if never yet.
+    public var daysAway: Int {
+        guard let tendedAt else { return 0 }
+        let shift = -Double(Self.rolloverHour) * 3600
+        let current = now()
+        let from = calendar.startOfDay(for: min(tendedAt, current).addingTimeInterval(shift))
+        let to = calendar.startOfDay(for: current.addingTimeInterval(shift))
+        return max(0, calendar.dateComponents([.day], from: from, to: to).day ?? 0)
+    }
 
     /// What was said tonight, or nothing if tonight's keeping was silent.
     public var spokenTonight: String { isTonight(lastSpokenAt) ? lastSpoken : "" }
@@ -132,12 +167,46 @@ public final class AppStore {
         return hour >= 17 || hour < Self.rolloverHour
     }
 
-    /// How much dust lies on the card, 0 (clean) to 0.9. It grows with the time
-    /// since the last ritual and is never shown as a number.
+    /// How much dust lies on the card, 0 (clean) to 0.8. It is a mark of
+    /// absence, not a nightly chore: nothing for the first days away, then a
+    /// little more each day. It is never shown as a number.
     public var dustAmount: Double {
-        if dustCleared { return 0 }
-        let hours = lastRitualAt.map { max(0, now().timeIntervalSince($0)) / 3600 } ?? 30
-        return min(0.9, max(0.3, 0.28 + hours / 96))
+        let away = daysAway
+        guard away >= Self.dustAfterDays else { return 0 }
+        return min(0.8, 0.3 + Double(away - Self.dustAfterDays) * 0.1)
+    }
+
+    // MARK: The keeper
+
+    /// The book is open only to someone who has signed in.
+    public var signedIn: Bool { keeperID != nil }
+
+    /// Open the book for `id`. What is on the device belongs to whoever opened
+    /// it last: a different person starts from a blank book.
+    public func signIn(id: String, name: String? = nil) {
+        if let owner = defaults.string(forKey: Key.owner), owner != id { resetEverything() }
+        keeperID = id
+        defaults.set(id, forKey: Key.keeper)
+        defaults.set(id, forKey: Key.owner)
+        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            keeperName = name
+            defaults.set(name, forKey: Key.keeperName)
+        }
+    }
+
+    /// Close the book. The sign and the vow stay on the device for the same
+    /// person to come back to.
+    public func signOut() {
+        keeperID = nil
+        defaults.removeObject(forKey: Key.keeper)
+    }
+
+    /// Close the book and leave nothing behind on this device.
+    public func eraseEverything() {
+        resetEverything()
+        signOut()
+        keeperName = ""
+        [Key.owner, Key.keeperName].forEach(defaults.removeObject(forKey:))
     }
 
     // MARK: Ward
@@ -182,6 +251,12 @@ public final class AppStore {
         defaults.set(String(format: "%04d-%02d-%02d", date.year, date.month, date.day), forKey: Key.birth)
     }
 
+    public func meetSign() {
+        guard !metSign else { return }
+        metSign = true
+        defaults.set(true, forKey: Key.metSign)
+    }
+
     public func setHeld(_ value: Held) {
         held = value
         defaults.set(value.rawValue, forKey: Key.held)
@@ -192,7 +267,19 @@ public final class AppStore {
         defaults.set(true, forKey: Key.onboarded)
     }
 
-    public func markDustCleared() { dustClearedAt = clock() }
+    /// The dust was wiped away (or, in onboarding, the Guardian first revealed).
+    public func markDustCleared() { markTended() }
+
+    /// The Sanctuary is being looked at. A clean card stays clean; a dusty one
+    /// waits for the wipe.
+    public func visitSanctuary() {
+        if dustAmount == 0 { markTended() }
+    }
+
+    private func markTended() {
+        tendedAt = clock()
+        defaults.set(tendedAt?.timeIntervalSince1970 ?? 0, forKey: Key.tendedAt)
+    }
 
     /// Trim text to a vow: whitespace collapsed, and if it runs past the limit,
     /// cut back to the last whole word. `shortened` tells the caller to say so.
@@ -223,9 +310,17 @@ public final class AppStore {
         markRitual()
     }
 
+    /// Change the words of the vow that is already sealed. Whether it has been
+    /// kept tonight is untouched: the promise is the same one, said better.
+    public func reviseVow(_ text: String) {
+        let fitted = Self.fitVow(text).text
+        guard !fitted.isEmpty else { return }
+        vow = fitted
+        defaults.set(vow, forKey: Key.vow)
+    }
+
     /// Keep the existing vow tonight. `spoken` replaces last night's words; a
-    /// silent keeping leaves them as they were (they stay "last spoken" on the
-    /// card back). The vow itself is never altered by what was said.
+    /// silent keeping leaves them as they were. The vow itself is never altered by what was said.
     public func keepVow(spoken: String) {
         let words = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
         spokenDraft = ""
@@ -240,9 +335,6 @@ public final class AppStore {
 
     /// Set the vow down. It is gone; nothing of it is archived.
     public func releaseVow() {
-        // The card the user is looking at is clean; letting the vow go must not
-        // bring the dust back under their hand.
-        if dustCleared { dustClearedAt = clock() }
         vow = ""
         draft = ""
         spokenDraft = ""
@@ -253,17 +345,18 @@ public final class AppStore {
     }
 
     public func resetEverything() {
-        [Key.birth, Key.held, Key.onboarded, Key.vow, Key.lastSpoken, Key.lastSpokenAt, Key.lastRitualAt]
-            .forEach(defaults.removeObject(forKey:))
+        [Key.birth, Key.held, Key.onboarded, Key.vow, Key.lastSpoken, Key.lastSpokenAt, Key.lastRitualAt, Key.tendedAt,
+         Key.metSign].forEach(defaults.removeObject(forKey:))
+        metSign = false
         birth = nil; held = nil; onboarded = false; vow = ""; draft = ""; spokenDraft = ""
-        lastSpoken = ""; lastSpokenAt = nil; lastRitualAt = nil; dustClearedAt = nil
+        lastSpoken = ""; lastSpokenAt = nil; lastRitualAt = nil; tendedAt = nil
         wardText = ""; wardBurned = 0; wardTouchedAt = nil; wardFinishedAt = nil
     }
 
     private func markRitual() {
         lastRitualAt = clock()
-        dustClearedAt = lastRitualAt
         defaults.set(lastRitualAt?.timeIntervalSince1970 ?? 0, forKey: Key.lastRitualAt)
+        markTended()
     }
 }
 
