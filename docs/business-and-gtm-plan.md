@@ -1,5 +1,7 @@
 # Stillburn — Commercial Strategy, Audience & TikTok GTM Plan
 
+> Product scope is defined in [`v1-core-framework.md`](./v1-core-framework.md). v1 is fully on-device with no LLM; where this plan and that file disagree, that file wins.
+
 ## 1. Strategic Positioning & Market Wedge
 Stillburn is built not merely as a design artifact, but as a **high-gross-margin iOS consumer subscription business** operated via a **Singapore Apple Developer entity** targeting **Tier-1 English markets (US primary, followed by UK/CA/AU)**.
 
@@ -9,11 +11,11 @@ Current US spiritual & self-guided mental wellness apps split into two saturated
 2. **Passive Manifestation & Affirmation Apps** (*I Am*, *Moonly*): Reliant on pastel "toxic positivity" (*"everything comes to me effortlessly"*), which increasingly alienates burned-out 20–35-year-olds facing real career, relationship, and identity friction.
 
 ### Stillburn's Core Thesis: *"Clear Before You Call"*
-Stillburn bridges **deterministic Eastern natal metaphysics** (birth year/hour -> Four Pillars & 8 Lifelong Guardian Archetypes) with **tactile, buttonless daily micro-rituals** (wiping settled dust off your Guardian's woodblock shrine, lighting sandalwood incense, holding to whisper a vow sealed with a Sanskrit Bīja stamp).
+Stillburn bridges a **deterministic Eastern birth-year tradition** (birth date -> zodiac year -> 8 Lifelong Guardian Archetypes) with **one tactile evening path across three screens**: a Compass that reads today's sky against your birth year, a paper Ward you write on and burn, and a Sanctuary where you wipe settled dust off your Guardian's woodblock shrine, then hold a cinnabar seal and speak your one vow, stamped with a Sanskrit Bīja as incense smoke rises. The Compass and the Ward are what people pay for; the Sanctuary is what brings them back.
 - **De-jargonized Translation for Western Users**:
   - Traditional clash/friction -> *Energetic Friction & Shadow Defense*
   - Natal Bodhisattva -> *Lifelong Natal Guardian Archetype*
-  - Daily devotion -> *60-Second Evening Stillness & Spoken Vow*
+  - Daily devotion -> *60-Second Evening Stillness & One Kept Vow*
 
 ## 2. Target Audience Segmentation (US Ages 20–35, iOS-First)
 
@@ -26,17 +28,17 @@ Stillburn bridges **deterministic Eastern natal metaphysics** (birth year/hour -
 
 ### Onboarding-Driven "First 10-Minute Conversion"
 In the spiritual & emotional-grounding vertical, user emotional intent peaks during the **first 10 minutes after install**. Monetization is engineered around an immersive onboarding reveal rather than relying solely on D30/D90 paywalls:
-1. **Steps 1–5 (Micro-Commitment Questionnaire)**: Solar birth date, birth hour (optional), current life bottleneck (career hesitation, boundary exhaustion, restless burnout), and emotional defense habit.
-2. **Step 6 (Tactile Identity Reveal)**: A dust-covered `#0B0C0E` obsidian card appears. The user physically **swipes their finger to wipe away the dust**, unveiling their lifelong Natal Guardian woodblock engraving (e.g., *Mañjuśrī* or *Ākāśagarbha*) and flipping `180°` to preview their archetype's uncanny shadow diagnosis.
-3. **Step 7 (Hard / Soft-Trial RevenueCat Paywall)**: Presented at peak emotional resonance right before binding their first spoken vow and unlocking daily shrine rituals & transit guidance.
+1. **Steps 1–2 (Micro-Commitment)**: Birth date, then one question — the current life bottleneck (career hesitation, boundary exhaustion, restless burnout).
+2. **Step 3 (Tactile Identity Reveal)**: A dust-covered `#0B0C0E` obsidian card appears. The user physically **swipes their finger to wipe away the dust**, unveiling their lifelong Natal Guardian woodblock engraving (e.g., *Mañjuśrī* or *Ākāśagarbha*) and flipping `180°` to read their archetype's two-sentence mirror. The reveal and the mirror stay free.
+3. **Step 4 (Hard / Soft-Trial RevenueCat Paywall)**: Presented at peak emotional resonance right after the mirror, with the three screens (Compass, Ward, Sanctuary) listed as the offer.
 
 ### Pricing Architecture (Managed via RevenueCat Remote Config)
 - **Weekly Impulse Tier (`$6.99/week`, testing `$4.99–$9.99/week`)**: Captures high-intent impulse subscribers for immediate Day-0 / Day-7 CAC payback.
 - **Annual Value Anchor (`$49.99/year` with 3-day free trial, testing `$39.99–$69.99/year`)**: Anchors ~86% savings against weekly pricing and locks upfront LTV before natural category churn.
 
 ### Cost Structure & Margin Protection (`80%+` Gross Margin)
-- **Zero-Cost Core Engine**: Birth-to-Guardian deduction, Four Pillars math, dust-wiping shaders, censer smoke physics, and on-device speech recognition (`SpeechRecognition`) run locally at **$0 server inference cost**.
-- **Bounded LLM Token Budget**: Cloud LLM APIs (with prompt caching and strict `<150 token` JSON output) are called *only* when distilling custom psychological mirrors, keeping AI COGS below **$0.02 per active subscriber/month**.
+- **Zero-Cost Core Engine**: Birth-to-Guardian deduction, the Compass's daily calendar math, dust-wiping and burn shaders, censer smoke physics, and on-device speech recognition run locally. v1 has **no server and $0 inference cost**.
+- **Bounded LLM Token Budget (v2)**: When personalized mirrors arrive, cloud LLM APIs (with prompt caching and strict `<150 token` JSON output) will be called *only* when distilling custom mirrors, keeping AI COGS below **$0.02 per active subscriber/month**.
 - **Offline Content Pipeline**: Heavy image/video AI generation is reserved strictly for producing TikTok/Reels marketing creatives offline—zero idle GPU server burn.
 
 ## 4. Go-To-Market & TikTok Acquisition Engine
@@ -49,7 +51,7 @@ Operate 3–5 themed short-video accounts posting 1–2 clips/day across **4 pro
    - Slides 2–7 reveal 6 woodblock cards + their 2-sentence English psychological mirrors.
    - *Engagement Loop*: Intentionally leave 2 birth-year signs for the comments/pinned bio link -> drives massive saves, friend-shares, and *"Wait why did the Rabbit card read me so hard"* comment velocity.
 2. **Dark-Room Tactile ASMR POV (`10–15s` Video)**:
-   - Handheld close-up of an iPhone in a dimly lit room: a thumb slowly wipes pale ash-dust off *Sahasrabhuja*'s thousand-armed woodblock relief, taps the lacquer censer to ignite sandalwood smoke, and whispers a vow into the red `ॐ` seal as a singing bowl chimes. Visual craft alone stops the scroll.
+   - Handheld close-up of an iPhone in a dimly lit room: a thumb slowly wipes pale ash-dust off *Sahasrabhuja*'s thousand-armed woodblock relief, then presses and holds the red `ॐ` seal and whispers the vow as the spoken words surface one by one, a singing bowl chimes, and sandalwood smoke rises. Visual craft alone stops the scroll.
 3. **Contrarian "Clearing Before Calling" Hook**:
    - *"Manifestation isn't working because you're speaking intentions into a cluttered channel. Clear the dust first."* Positions Stillburn directly against generic affirmation apps.
 4. **Hyper-Specific Birth-Year Callouts**:
