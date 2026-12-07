@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Stillburn — layout prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400&family=JetBrains+Mono:wght@400&family=Noto+Serif+Devanagari:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<!-- Reviewer rail: outside the phone, not part of the app UI. -->
+<aside class="rail" id="rail">
+  <h1>原型评审栏</h1>
+  <p class="rail-note">这一栏不属于应用界面,只用来跳转和模拟时间。</p>
+  <h2>流程</h2>
+  <a data-act="reset">从头开始(清空)</a>
+  <a data-view="birth">① 生日</a>
+  <a data-view="question">② 一个问题</a>
+  <a data-view="reveal">③ 拂尘揭示</a>
+  <a data-view="paywall">④ 付费墙</a>
+  <h2>三屏</h2>
+  <a data-screen="1">I · 星盘</a>
+  <a data-screen="2">II · 符纸</a>
+  <a data-screen="3">III · 圣所</a>
+  <h2>模拟</h2>
+  <a data-act="day-1">◀ 前一天</a>
+  <a data-act="day+1">后一天 ▶</a>
+  <a data-act="night">过了一晚(重新落尘)</a>
+  <p class="rail-state" id="railState"></p>
+</aside>
+
+<main class="phone" id="phone">
+
+  <!-- ① Birth -->
+  <section class="view" id="view-birth">
+    <header class="meta-row"><span>STILLBURN</span><span>I / III</span></header>
+    <div class="ob-body">
+      <p class="meta">THE DAY YOU ARRIVED</p>
+      <h2 class="display">When were you born?</h2>
+      <p class="body">Your birth date places you under one of eight Guardians. Nothing else is asked of it.</p>
+      <input class="date-input" id="birthInput" type="date" value="1998-03-15" min="1930-01-01" max="2015-12-31">
+    </div>
+    <footer class="ob-foot"><a class="link" id="birthNext">Continue</a></footer>
+  </section>
+
+  <!-- ② One question -->
+  <section class="view" id="view-question">
+    <header class="meta-row"><span>STILLBURN</span><span>II / III</span></header>
+    <div class="ob-body">
+      <p class="meta">ONE QUESTION</p>
+      <h2 class="display">Where are you held right now?</h2>
+      <div class="choice-list" id="heldList"></div>
+    </div>
+  </section>
+
+  <!-- ③ Reveal -->
+  <section class="view" id="view-reveal">
+    <header class="meta-row"><span>STILLBURN</span><span>III / III</span></header>
+    <div class="reveal-body">
+      <div class="shrine" id="revealShrine"></div>
+      <p class="hint" id="revealHint">Clear the dust</p>
+    </div>
+    <footer class="ob-foot"><a class="link is-hidden" id="revealNext">Continue</a></footer>
+  </section>
+
+  <!-- ④ Paywall -->
+  <section class="view" id="view-paywall">
+    <div class="pw-bg" id="paywallCompass"></div>
+    <div class="pw-body">
+      <p class="meta" id="pwMeta">NATAL GUARDIAN</p>
+      <h2 class="display">Keep what you have found</h2>
+      <ul class="pw-list">
+        <li><span class="num">I</span><div><b>The Compass</b><p>Each day's sky, read against the year you were born.</p></div></li>
+        <li><span class="num">II</span><div><b>The Ward</b><p>Write what clings to you. Hold it to the flame.</p></div></li>
+        <li><span class="num">III</span><div><b>The Sanctuary</b><p>One vow, kept each evening with your Guardian.</p></div></li>
+      </ul>
+      <div class="plans" id="plans">
+        <button class="plan sel" data-plan="year"><span class="plan-name">Yearly</span><span class="plan-price">$49.99</span><span class="plan-note">3 DAYS FREE · THEN $0.96 / WEEK</span></button>
+        <button class="plan" data-plan="week"><span class="plan-name">Weekly</span><span class="plan-price">$6.99</span><span class="plan-note">BILLED EVERY WEEK</span></button>
+      </div>
+      <button class="cta" id="paywallGo">Begin 3-day trial</button>
+      <p class="pw-legal"><a>Restore</a> · <a>Terms</a> · <a>Privacy</a></p>
+    </div>
+  </section>
+
+  <!-- App: three screens -->
+  <section class="view" id="view-app">
+
+    <!-- I · Compass -->
+    <div class="screen" id="screen-1">
+      <div class="compass-stage" id="compassStage"><div class="compass-pan" id="compassPan"></div></div>
+      <header class="meta-row over"><span id="c-date"></span><span id="c-natal"></span></header>
+      <div class="reading">
+        <p class="meta">TODAY AGAINST YOUR YEAR</p>
+        <div class="reading-head"><h2 class="display" id="c-title"></h2><span class="meta" id="c-pair"></span></div>
+        <p class="body" id="c-text"></p>
+        <div class="reading-lodge"><span class="meta">LODGE OF THE DAY</span><span class="lodge" id="c-lodge"></span></div>
+        <a class="link" data-go="2">Set it down</a>
+      </div>
+    </div>
+
+    <!-- II · Ward -->
+    <div class="screen" id="screen-2">
+      <header class="meta-row"><span id="w-date"></span><span>WARD &amp; CLEAR</span></header>
+      <div class="ward-stage" id="wardStage">
+        <canvas class="ward-sparks" id="wardSparks"></canvas>
+        <div class="talisman" id="talisman">
+          <div class="t-paper" id="tPaper">
+            <div class="t-seal" id="tSeal"></div>
+            <div class="t-rule"></div>
+            <div class="t-words" id="tWords"></div>
+            <div class="t-foot" id="tFoot"></div>
+            <div class="t-char"></div>
+          </div>
+          <div class="t-ember"></div>
+        </div>
+      </div>
+      <div class="ward-foot">
+        <p class="hint" id="wardHint"></p>
+        <div class="seed-list" id="wardSeeds"></div>
+        <a class="link is-hidden" id="wardNext" data-go="3">Go to your Guardian</a>
+      </div>
+    </div>
+
+    <!-- III · Sanctuary -->
+    <div class="screen" id="screen-3">
+      <header class="meta-row"><span id="s-date"></span><span id="s-natal"></span></header>
+      <div class="sanct-body">
+        <div class="shrine-wrap">
+          <div class="shrine" id="sanctShrine"></div>
+          <canvas class="smoke" id="smoke"></canvas>
+          <svg class="censer" viewBox="0 0 80 34" aria-hidden="true">
+            <path d="M14 10h52M18 10c0 12 8 18 22 18s22-6 22-18M30 28l-3 5M50 28l3 5M40 10V3" />
+          </svg>
+        </div>
+        <div class="vow-area">
+          <p class="meta" id="vowLabel"></p>
+          <p class="vow-line" id="vowLine"></p>
+          <p class="spoken-line" id="spokenLine"></p>
+          <div class="seed-list" id="vowSeeds"></div>
+          <form class="quiet-form is-hidden" id="vowForm"><input id="vowInput" maxlength="90" autocomplete="off" placeholder="Write it in your own words"></form>
+          <a class="mini-link is-hidden" id="vowWrite">Write it instead</a>
+        </div>
+        <div class="seal-wrap">
+          <button class="seal" id="sealRing" aria-label="Hold to speak your vow"><span>ॐ</span></button>
+          <div class="stamp is-hidden" id="vowStamp"></div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="index" id="index">
+      <a data-go="1"><i>I</i><span>COMPASS</span></a>
+      <a data-go="2"><i>II</i><span>WARD</span></a>
+      <a data-go="3"><i>III</i><span>SANCTUARY</span></a>
+    </nav>
+  </section>
+
+</main>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
