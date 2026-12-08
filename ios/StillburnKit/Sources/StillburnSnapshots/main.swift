@@ -54,6 +54,14 @@ func run() {
     // bar and the home indicator.
     let page = CGSize(width: 402, height: 778)
 
+    // The app icon, 1024 px square; `ios/make-icon.sh` flattens it into the asset catalog.
+    render(AppIconArt(), "app-icon", into: dir, size: CGSize(width: 512, height: 512))
+    // As the home screen shows it, to see that it still reads at that size.
+    render(AppIconArt().frame(width: 60, height: 60).clipShape(RoundedRectangle(cornerRadius: 13.5, style: .continuous)),
+           "app-icon-small", into: dir, size: CGSize(width: 60, height: 60))
+    render(KeeperPreview.reminder(store: makeStore { $0.setReminder(.usual) }), "keeper-reminder", into: dir, size: page)
+    render(KeeperPreview.about, "keeper-about", into: dir, size: page)
+
     // The book: closed and unsigned, part-way open, and the keeper's page.
     let stranger = makeStore { _ in }
     render(BookPreview(store: stranger), "book-1-closed", into: dir)

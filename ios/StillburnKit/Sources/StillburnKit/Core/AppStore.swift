@@ -24,6 +24,8 @@ public final class AppStore {
     /// True once the Compass has shown the reader the mansion they were born
     /// under. Until then it opens on that; afterwards on the day.
     public private(set) var metSign: Bool
+    /// The time of the evening reminder, if the keeper asked for one.
+    public private(set) var reminder: ReminderTime?
 
     /// A vow the user has picked, typed or spoken but not yet sealed. Held in
     /// memory only: it survives moving between the three screens, not a relaunch.
@@ -67,7 +69,7 @@ public final class AppStore {
         static let vow = "sb.vow", lastSpoken = "sb.lastSpoken", lastRitualAt = "sb.lastRitualAt"
         static let lastSpokenAt = "sb.lastSpokenAt", tendedAt = "sb.tendedAt"
         static let keeper = "sb.keeper", keeperName = "sb.keeperName", owner = "sb.owner"
-        static let metSign = "sb.metSign"
+        static let metSign = "sb.metSign", reminder = "sb.reminder"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -88,6 +90,7 @@ public final class AppStore {
         keeperID = defaults.string(forKey: Key.keeper)
         keeperName = defaults.string(forKey: Key.keeperName) ?? ""
         metSign = defaults.bool(forKey: Key.metSign)
+        reminder = defaults.string(forKey: Key.reminder).flatMap(ReminderTime.init(stored:))
     }
 
     // MARK: Time
@@ -104,6 +107,9 @@ public final class AppStore {
     private func ritualDay(of date: Date) -> CivilDate {
         CivilDate(date.addingTimeInterval(-Double(Self.rolloverHour) * 3600), calendar: calendar)
     }
+
+    /// True when two moments belong to the same ritual day.
+    func isSameRitualDay(_ a: Date, _ b: Date) -> Bool { ritualDay(of: a) == ritualDay(of: b) }
 
     /// True when `moment` falls in the ritual day that is running now. A moment
     /// in the future (the clock was set back) counts as now.
@@ -257,6 +263,12 @@ public final class AppStore {
         defaults.set(true, forKey: Key.metSign)
     }
 
+    /// Ask for the evening reminder at this time, or for none.
+    public func setReminder(_ time: ReminderTime?) {
+        reminder = time
+        if let time { defaults.set(time.stored, forKey: Key.reminder) } else { defaults.removeObject(forKey: Key.reminder) }
+    }
+
     public func setHeld(_ value: Held) {
         held = value
         defaults.set(value.rawValue, forKey: Key.held)
@@ -346,8 +358,9 @@ public final class AppStore {
 
     public func resetEverything() {
         [Key.birth, Key.held, Key.onboarded, Key.vow, Key.lastSpoken, Key.lastSpokenAt, Key.lastRitualAt, Key.tendedAt,
-         Key.metSign].forEach(defaults.removeObject(forKey:))
+         Key.metSign, Key.reminder].forEach(defaults.removeObject(forKey:))
         metSign = false
+        reminder = nil
         birth = nil; held = nil; onboarded = false; vow = ""; draft = ""; spokenDraft = ""
         lastSpoken = ""; lastSpokenAt = nil; lastRitualAt = nil; tendedAt = nil
         wardText = ""; wardBurned = 0; wardTouchedAt = nil; wardFinishedAt = nil

@@ -58,6 +58,8 @@ public struct StillburnRoot: View {
         }
         .onChange(of: store.signedIn) { _, signedIn in
             if !signedIn { closeBook() }
+            // A closed book sends no reminders; an opened one lays them out again.
+            Task { await EveningReminder.shared.reschedule(for: store) }
         }
     }
 
@@ -81,6 +83,14 @@ public struct StillburnRoot: View {
         swing = 0
         withAnimation(.easeInOut(duration: 0.6)) { open = false; pagesLaid = false }
     }
+}
+
+/// Everything the evening reminders depend on, so they are laid out again when any of it changes.
+private struct ReminderPlanKey: Equatable {
+    let revision: Int
+    let kept: Bool
+    let birth: CivilDate?
+    let time: ReminderTime?
 }
 
 /// The leaves of the book, in the order of an evening.
@@ -112,6 +122,15 @@ public struct AppShell: View {
             .onChange(of: scenePhase) { _, now in if now == .active { store.refresh() } }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                 store.refresh()
+            }
+            // An evening reminder was opened: the evening begins at the Compass.
+            .onReceive(NotificationCenter.default.publisher(for: .stillburnOpenCompass).receive(on: RunLoop.main)) { _ in
+                screen = .compass
+            }
+            // Lay the coming evenings' reminders out again whenever what they say could change:
+            // the book is opened or comes forward, tonight is kept, the birth date or the time is changed.
+            .task(id: ReminderPlanKey(revision: store.revision, kept: store.keptTonight, birth: store.birth, time: store.reminder)) {
+                await EveningReminder.shared.reschedule(for: store)
             }
             .task(id: store.revision) {
                 let wait = store.nextRollover.timeIntervalSince(store.clock())

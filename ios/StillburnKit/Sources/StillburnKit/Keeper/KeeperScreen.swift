@@ -3,11 +3,15 @@ import SwiftUI
 /// The last page. Why someone turns here: to see whose book this is, as the
 /// book knows them, and to put it right or leave it. It is the book's
 /// colophon: the keeper's sign and name, the three facts everything else is
-/// read from, where the book's stars come from, and the two ways to leave.
+/// read from, the hour the book calls them, a person to reach on a heavy
+/// night, where the book comes from, and the two ways to leave.
 public struct KeeperScreen: View {
     let store: AppStore
     @State private var confirming = false
     @State private var correcting = false
+    @State private var timing = false
+    @State private var grounding = false
+    @State private var aboutOpen = false
 
     public init(store: AppStore) { self.store = store }
 
@@ -59,17 +63,20 @@ public struct KeeperScreen: View {
                     line
                     row("Guardian", store.guardian.name, touchable: false, k)
                     line
+                    // the one thing the book does unasked, and only if asked to
+                    Button { timing = true } label: { row("Reminder", store.reminder?.label ?? "Off", touchable: true, k) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Double tap to choose the evening reminder.")
+                    line
                 }
                 .frame(width: min(310, geo.size.width - 64))
-                .padding(.top, 26 * k)
+                .padding(.top, 22 * k)
 
-                // where the book's stars come from
-                Text("Its stars follow the Sukuyō-kyō, the star book\nKūkai carried from Chang’an in 806.")
-                    .font(SBFont.display(14 * k, italic: true)).lineSpacing(2)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Palette.paper.opacity(0.72))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 20 * k)
+                // a person to reach, on any night; then where all this comes from
+                TextLink("Talk to someone tonight") { grounding = true }
+                    .padding(.top, 14 * k)
+                TextLink("Where this comes from") { aboutOpen = true }
+                    .padding(.top, 4 * k)
 
                 Spacer(minLength: 8)
 
@@ -92,6 +99,19 @@ public struct KeeperScreen: View {
         } message: {
             Text("Your birth date, your vow and your sign-in are removed from this phone. This cannot be undone.")
         }
+        .sheet(isPresented: $timing) {
+            ReminderEditor(store: store) { timing = false }
+                .presentationDetents([.height(400)])
+                .presentationBackground(Palette.urushiRaised)
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $aboutOpen) {
+            AboutSheet { aboutOpen = false }
+                .presentationDetents([.large])
+                .presentationBackground(Palette.urushiRaised)
+                .preferredColorScheme(.dark)
+        }
+        .groundingCover(isPresented: $grounding)
         .sheet(isPresented: $correcting) {
             BirthEditor(initial: store.birth ?? CivilDate(year: 1998, month: 3, day: 15),
                         onDone: { store.setBirth($0); correcting = false },

@@ -475,3 +475,72 @@ import Foundation
         #expect(!AppStore(defaults: defaults).metSign)
     }
 }
+
+/// The evening reminder: one line a night at the keeper's hour, never on a
+/// night already kept, and nothing at all for a closed book.
+@Suite struct ReminderTests {
+    private final class Clock { var now: Date; init(_ d: Date) { now = d } }
+
+    private func makeStore(at hour: Int) -> (AppStore, UserDefaults, Clock) {
+        let name = "sb.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let store = AppStore(defaults: defaults)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        store.calendar = utc
+        let clock = Clock(utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour))!)
+        store.clock = { clock.now }
+        store.signIn(id: "test")
+        store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
+        store.finishOnboarding()
+        return (store, defaults, clock)
+    }
+
+    @Test func nothingUntilAsked() {
+        let (store, _, _) = makeStore(at: 20)
+        #expect(store.eveningNotes().isEmpty)
+    }
+
+    @Test func oneANightAtTheChosenHour() {
+        let (store, _, _) = makeStore(at: 20)
+        store.setReminder(ReminderTime(hour: 21, minute: 30))
+        let notes = store.eveningNotes()
+        #expect(notes.count == AppStore.reminderHorizon)
+        #expect(notes.first?.id == "evening-2026-12-07")
+        #expect(store.calendar.component(.hour, from: notes[0].fire) == 21)
+        #expect(store.calendar.component(.minute, from: notes[0].fire) == 30)
+        #expect(Set(notes.map(\.id)).count == notes.count)
+        let tonight = Sukuyo.reading(birth: CivilDate(year: 1998, month: 3, day: 15), on: CivilDate(year: 2026, month: 12, day: 7))
+        #expect(notes[0].title == "Tonight: \(tonight.kind.title)")
+        #expect(notes[0].body.hasPrefix("The moon is"))
+    }
+
+    @Test func notTonightOnceItIsPastOrKept() {
+        let (late, _, _) = makeStore(at: 22)
+        late.setReminder(.usual)
+        #expect(late.eveningNotes().first?.id == "evening-2026-12-08")
+
+        let (kept, _, _) = makeStore(at: 19)
+        kept.setReminder(.usual)
+        #expect(kept.eveningNotes().first?.id == "evening-2026-12-07")
+        kept.sealVow("I let the day be finished.")
+        #expect(kept.eveningNotes().first?.id == "evening-2026-12-08")
+    }
+
+    @Test func aClosedBookIsSilent() {
+        let (store, _, _) = makeStore(at: 20)
+        store.setReminder(.usual)
+        store.signOut()
+        #expect(store.eveningNotes().isEmpty)
+    }
+
+    @Test func theHourIsRememberedAndErased() {
+        let (store, defaults, _) = makeStore(at: 20)
+        store.setReminder(ReminderTime(hour: 22, minute: 15))
+        #expect(AppStore(defaults: defaults).reminder == ReminderTime(hour: 22, minute: 15))
+        store.eraseEverything()
+        #expect(store.reminder == nil)
+        #expect(AppStore(defaults: defaults).reminder == nil)
+    }
+}

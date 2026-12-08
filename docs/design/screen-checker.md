@@ -161,12 +161,14 @@ one thing it was told, or to close or erase it.
 | The line under the name | Their sign in one breath |
 | Born (pearl: it can be touched) | The one thing the book was told, and the way to correct it. The sheet says what follows from it |
 | Sign, Guardian | The two things the book worked out from it |
-| "Its stars follow the Sukuyō-kyō…" | That this was not made up: where it comes from, once, here and nowhere else |
+| Reminder (pearl) | The one thing the book does unasked, and only once asked: the hour it calls, or Off. The sheet says what will come and what never will, and asks the system's permission only on Done |
+| "Talk to someone tonight" | A person to reach, on any night, not only when the safety list catches a word |
+| "Where this comes from" | That this was not made up, and what happens to what they tell it. The origin is told there and not on the page |
 | "Close the book" | Sign out. Everything is kept for when they come back |
 | "Erase everything" | Remove it all. Asked twice, because it cannot be undone |
 | Turn button | Back to the Guardian |
 
-Removed: the animal names; a page that was only two buttons.
+Removed: the animal names; a page that was only two buttons; the provenance line on the page itself (AGENTS.md keeps the origin off the pages; it is one touch away). The settings a separate sheet would hold live here instead.
 
 ### Not yet through the checker
 

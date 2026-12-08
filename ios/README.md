@@ -29,6 +29,7 @@ ios/
     Tests/StillburnKitTests/
   check-screens.py         the mechanical half of ../docs/design/screen-checker.md
   test.sh                  runs check-screens.py, then the unit tests
+  make-icon.sh             renders the app icon into Stillburn/Assets.xcassets
 ```
 
 All logic and UI live in the package so they build and test on macOS with only the Command Line Tools. The app target stays a thin shell.
@@ -55,8 +56,10 @@ To run the app: open `Stillburn.xcodeproj` in Xcode and run the `Stillburn` sche
 | Onboarding (birth, question, reveal) | Built |
 | Offer screen | Layout only. No purchasing; the button enters the app. RevenueCat goes here |
 | The Ward | No longer a page: a full-screen cover opened from the Compass and closed back to it ("Close", "Done" once a paper is burned). One sheet of paper under the Guardian's stamp, asking one question that follows from the day's reading, with one line under it for the next touch ("Touch the paper to write. Nothing is saved.", "Hold the paper to burn it", "Keep holding", "Hold again until it is gone"). Touch the paper to write on it (up to 80 characters, keyboard only); hold it and it burns from the bottom up; lifting the finger pauses the burn and it never goes back; a tap on a part-burned sheet makes the ember glow. Burned through: "It is set down." and "Another paper". The eleven questions in `Core/Readings.swift` are placeholder copy |
-| Keeper | Rebuilt 8 Dec 2026 as the book's colophon: the sign's stars in a medallion, "This book is kept by", the name, the sign's one-line essence, rows for Born (touch to correct the date in a sheet), Sign and Guardian, one line on where the stars come from, "Close the book", "Erase everything" (confirmed first) |
-| Settings, evening notification | Not built |
+| Keeper | Rebuilt 8 Dec 2026 as the book's colophon: the sign's stars in a medallion, "This book is kept by", the name, the sign's one-line essence, rows for Born (touch to correct the date in a sheet), Sign, Guardian and Reminder (touch to choose the hour or turn it off), "Talk to someone tonight" (the grounding view with 988 and 741741), "Where this comes from" (the origin of the Guardians and the stars, what the book keeps, Restore purchases through StoreKit 2, the version), "Close the book", "Erase everything" (confirmed first). There is no Terms page yet |
+| Settings | No separate sheet: the last page holds them (see Keeper) |
+| Evening reminder | Built 8 Dec 2026 (`Core/Evenings.swift` plans it, `Core/EveningReminder.swift` hands it to the system). Off until the keeper picks an hour on the last page; permission is asked only on Done. One banner a night, no sound: "Tonight: Bloom" and where the moon is. Not on a night already kept. Thirty nights are laid out at a time, again each time the book opens or comes forward, tonight is kept, or the birth date or hour changes; a closed book has none. Opening one turns to the Compass |
+| App icon | Drawn in code (`Design/AppIconArt.swift`: a gilt ring over the star disc, the cinnabar mark, the pearl). `./make-icon.sh` renders it and writes an opaque 1024 px PNG into the asset catalog |
 
 **Verified on the iOS Simulator** (Xcode 26.6, iPhone 17 Pro, iOS 26.5), by hand:
 
@@ -66,6 +69,8 @@ To run the app: open `Stillburn.xcodeproj` in Xcode and run the `Stillburn` sche
 - Words on the safety list open the grounding view full-screen; "Return" comes back to a dark screen.
 - Letting a vow go from the card back.
 - **After the 8 Dec 2026 rebuild** (three leaves, Sukuyō chart, Ward as a cover, new last page), with the keeper's saved vow left untouched: the Compass on both faces with no movement of the layout between them, the pearl and its arc running to the day's mansion; "Burn what weighs on you" opening the paper; writing (Mac keyboard, Return finishes), a hold that burns part of the sheet, a second hold to the end, "It is set down.", "Done" back to the Compass; turning to the Sanctuary and to the last page with the turn buttons; the birth sheet opened and cancelled. Not done on the simulator: the first-visit "Your sign" opening (the flag was already set), correcting the birth date ("Done" would change saved data), the on-screen keyboard over the sheet, the closed cover with the new chart (signing out was not done), and the eleven day kinds (headless renders, one each).
+
+- **The last page's settings** (8 Dec 2026): the Reminder sheet opened and cancelled, "Talk to someone tonight" opening the grounding view and "Return", "Where this comes from" scrolled to the end and closed, the icon on the home screen. Not done on the simulator, because each needs the keeper's own answer: choosing a reminder (the system's permission prompt), a reminder arriving and opening the Compass, and "Restore purchases" (the App Store sign-in). The plan of reminders is unit-tested (`ReminderTests`).
 
 **Not verified**, because it needs a person or a device: speech recognition (the in-app explanation was seen, the system prompts were not answered), haptics, VoiceOver in use, dialling from the grounding view. The small-phone layouts were checked as headless renders only.
 
@@ -119,7 +124,7 @@ Both live under `StillburnKit/Sources/StillburnKit/Resources/` and are found by 
 - **Sanskrit marks** on the chart are the opening syllable of each mansion's nakṣatra name, or the two-syllable almanac abbreviation where one syllable would not tell two apart. They were typed by hand and need the same expert review as the mantras.
 - **Speech** is forced on-device (`requiresOnDeviceRecognition`). Nothing is asked for until the user taps "Speak it instead"; an in-app explanation comes first, then the system prompts. Declined or unavailable, the screen never mentions speaking: vows and nightly words are picked or typed.
 - **"Tonight"** is a ritual day that turns at 04:00, not at midnight (`AppStore.rolloverHour`). A vow kept at 00:30 belongs to the evening before. The shell calls `AppStore.refresh()` when the app comes forward, when the calendar day changes and at each rollover.
-- **State** is a dozen `UserDefaults` keys prefixed `sb.` (`AppStore.Key`), among them `sb.metSign`: the Compass has shown the sign once. There is no history of vows or of nightly words, by design. An unsealed draft, words typed for tonight and "the dust is wiped" live in memory only: they survive moving between screens, not a relaunch. The same goes for everything about the Ward (the words on the paper, how far it has burned, that one was burned tonight): none of it is ever written to disk, and an unburned paper is gone when the ritual day turns.
+- **State** is a dozen `UserDefaults` keys prefixed `sb.` (`AppStore.Key`), among them `sb.metSign` (the Compass has shown the sign once) and `sb.reminder` (the reminder's hour, "21:00", absent when off). There is no history of vows or of nightly words, by design. An unsealed draft, words typed for tonight and "the dust is wiped" live in memory only: they survive moving between screens, not a relaunch. The same goes for everything about the Ward (the words on the paper, how far it has burned, that one was burned tonight): none of it is ever written to disk, and an unburned paper is gone when the ritual day turns.
 - **To see the second night on a simulator**, launch with the last ritual backdated; launch arguments override stored defaults:
 
   ```bash

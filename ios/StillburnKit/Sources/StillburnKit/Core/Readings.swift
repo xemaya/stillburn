@@ -26,6 +26,15 @@ public extension DayReading {
     /// Where the moon is, in one sentence.
     private var sky: String { "The moon is in \(day.plainName), \(distance)." }
 
+    /// The reading's first sentence alone: where the moon is, and how far that
+    /// is from the reader's own mansion. The evening reminder says this much.
+    var moonLine: String {
+        switch kind {
+        case .origin: return "The moon is back in \(natal.plainName), your own mansion."
+        default: return "The moon is in \(day.plainName), \(distance)."
+        }
+    }
+
     var reading: Reading {
         let stance: String
         switch kind {
