@@ -1,0 +1,13 @@
+{
+  "name": "stillburn-server",
+  "private": true,
+  "type": "module",
+  "description": "Stillburn's server: anonymous accounts behind invitations, and the only door to the model.",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "invite": "node --disable-warning=ExperimentalWarning scripts/invite.js",
+    "report": "node --disable-warning=ExperimentalWarning scripts/report.js"
+  }
+}

@@ -1,0 +1,47 @@
+// The server, and what stays on this phone.
+
+async function post(path, body) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `http ${res.status}`);
+    err.status = res.status;
+    err.code = data.error;
+    throw err;
+  }
+  return data;
+}
+
+export const api = {
+  async me() {
+    const res = await fetch('/api/me', { credentials: 'same-origin' });
+    return res.ok ? res.json() : null;
+  },
+  session: (invite) => post('/api/session', { invite }),
+  profile: (p) => post('/api/profile', p),
+  restate: (p) => post('/api/restate', p),
+  reading: (p) => post('/api/reading', p),
+  lamp: (p) => post('/api/lamp', p),
+  tend: (p) => post('/api/lamp/tend', p),
+  event: (name, props) => post('/api/event', { name, props }).catch(() => {}),
+};
+
+// The birth date, the words of the matter and the reading stay here, in this browser only.
+const KEY = 'stillburn.v1';
+
+export const local = {
+  get() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  },
+  set(patch) {
+    const v = { ...local.get(), ...patch };
+    localStorage.setItem(KEY, JSON.stringify(v));
+    return v;
+  },
+  clear: () => localStorage.removeItem(KEY),
+};

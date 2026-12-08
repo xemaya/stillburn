@@ -1,0 +1,367 @@
+// HTTP handling: the API, and the static files of the web prototype.
+//
+// Login, for now: an invitation link creates an anonymous account and a session. The session
+// token lives in an httpOnly cookie (or a Bearer header, for the iOS app later); the server keeps
+// only its SHA-256. Nothing personal is asked for, and the birth date never arrives here.
+
+import { createHash, randomBytes } from 'node:crypto';
+import { createReadStream, statSync } from 'node:fs';
+import { extname, join, normalize, sep } from 'node:path';
+import { IOS_RESOURCES, WEB_DIR } from './config.js';
+import {
+  BLOCK_NAMES, GRADES, GUARDIAN_KEYS, REMEDY_KEYS, civilOf, daysBetween, dayKey, parseDayKey, shadowOf,
+} from '../../web/js/rules.js';
+import { flagsCrisis } from '../../web/js/safety.js';
+import { reading, restate } from './oracle.js';
+
+const COOKIE = 'sb_session';
+const SESSION_TTL = 365 * 86400_000;
+const OBJECTS = new Set(['lamp', 'key', 'thread', 'paper']);
+
+// Funnel events and the props each may carry. Values are short enumerations or numbers, never her words.
+const EVENTS = {
+  arrive: ['hour'], breath: ['bucket'], take: ['object', 'switched'], birth: [], wipe: [], eyes: [], seal: [],
+  door: ['door', 'hit'], shadow: ['door', 'shadow'], tell: ['words'], restate: ['source', 'attempt'],
+  confirm: ['attempt', 'edited'], turn: [], reading: ['source', 'grade', 'lot'], clear: ['remedy'],
+  lamp: ['night'], tend: ['night'], vow: ['answer'], crisis: ['where'],
+};
+
+class HttpError extends Error {
+  constructor(status, code) { super(code); this.status = status; this.code = code; }
+}
+
+class Window {
+  constructor(limit, ms) { this.limit = limit; this.ms = ms; this.hits = new Map(); }
+  hit(key) {
+    const now = Date.now();
+    const list = (this.hits.get(key) || []).filter((t) => now - t < this.ms);
+    if (list.length >= this.limit) { this.hits.set(key, list); return false; }
+    list.push(now);
+    this.hits.set(key, list);
+    if (this.hits.size > 10_000) this.hits.clear();
+    return true;
+  }
+}
+
+const sha256 = (s) => createHash('sha256').update(s).digest('hex');
+const utcDay = () => new Date().toISOString().slice(0, 10);
+const str = (v, max) => (typeof v === 'string' && v.trim().length <= max ? v.trim() : null);
+
+export function normalizeInvite(code) {
+  const s = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return s.length === 8 ? `${s.slice(0, 4)}-${s.slice(4)}` : null;
+}
+
+export function newInviteCode() {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const s = [...randomBytes(8)].map((b) => alphabet[b % alphabet.length]).join('');
+  return `${s.slice(0, 4)}-${s.slice(4)}`;
+}
+
+export function createApp({ store, llm, cfg, log = () => {} }) {
+  const sessionWindow = new Window(cfg.limits.sessionsPerHourPerIp, 3600_000);
+  const inflight = new Set();
+
+  const cookie = (token) =>
+    `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL / 1000}${cfg.cookieSecure ? '; Secure' : ''}`;
+  const clearCookie = () => `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${cfg.cookieSecure ? '; Secure' : ''}`;
+
+  function clientIp(req) {
+    if (cfg.trustProxy) {
+      const fwd = req.headers['x-forwarded-for'];
+      if (typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim();
+    }
+    return req.socket.remoteAddress || 'unknown';
+  }
+
+  function authenticate(req) {
+    let token = null;
+    const auth = req.headers.authorization;
+    if (typeof auth === 'string' && auth.startsWith('Bearer ')) token = auth.slice(7).trim();
+    if (!token) {
+      for (const part of String(req.headers.cookie || '').split(';')) {
+        const i = part.indexOf('=');
+        if (i > 0 && part.slice(0, i).trim() === COOKIE) token = part.slice(i + 1).trim();
+      }
+    }
+    if (!token || token.length > 200) return null;
+    const tokenHash = sha256(token);
+    const session = store.session(tokenHash);
+    if (!session) return null;
+    const user = store.user(session.user_id);
+    if (!user) return null;
+    store.touchUser(user.id);
+    return { user, tokenHash };
+  }
+
+  const publicUser = (u) => ({ id: u.id, since: u.created_at, guardian: u.guardian, mansion: u.mansion });
+  const publicLamp = (l) => ({
+    id: l.id, sealedDay: l.sealed_day, door: l.door, shadow: l.shadow, block: l.block, remedy: l.remedy,
+    lot: l.lot, grade: l.grade, loosenNight: l.loosen_night, status: l.status,
+    night: store.lastTend(l.id)?.night || 1, lastDay: store.lastTend(l.id)?.day || l.sealed_day,
+  });
+
+  /** Run one model job under the per-person and global limits. useModel is false past the global cap. */
+  async function modelJob(user, kind, perDay, job) {
+    const today = utcDay();
+    if (store.usage(user.id, today, kind) >= perDay) throw new HttpError(429, 'limit');
+    if (inflight.has(user.id)) throw new HttpError(429, 'busy');
+    store.bumpUsage(user.id, today, kind);
+    const useModel = llm.configured && store.usage('*', today, 'model') < cfg.llm.dailyCap;
+    if (useModel) store.bumpUsage('*', today, 'model');
+    inflight.add(user.id);
+    try {
+      return await job(useModel);
+    } finally {
+      inflight.delete(user.id);
+    }
+  }
+
+  async function api(req, res, path) {
+    const method = req.method;
+    if (method === 'POST') {
+      const origin = req.headers.origin;
+      if (origin) {
+        let ok = false;
+        try { ok = new URL(origin).host === req.headers.host; } catch { ok = false; }
+        if (!ok) throw new HttpError(403, 'origin');
+      }
+    }
+
+    if (method === 'GET' && path === '/api/health') return send(res, 200, { ok: true, model: llm.configured });
+
+    if (method === 'POST' && path === '/api/session') {
+      const body = await readJson(req);
+      const current = authenticate(req);
+      if (current) return send(res, 200, { user: publicUser(current.user) });
+      if (!sessionWindow.hit(clientIp(req))) throw new HttpError(429, 'busy');
+      const code = normalizeInvite(body.invite);
+      if (!code || !store.redeemInvite(code)) throw new HttpError(403, 'invite');
+      const user = store.createUser(code);
+      const token = randomBytes(32).toString('base64url');
+      store.createSession(sha256(token), user.id, SESSION_TTL);
+      store.addEvent(user.id, 'join', null);
+      res.setHeader('Set-Cookie', cookie(token));
+      return send(res, 201, { user: publicUser(user) });
+    }
+
+    const auth = authenticate(req);
+    if (!auth) throw new HttpError(401, 'auth');
+    const { user, tokenHash } = auth;
+    const route = `${method} ${path}`;
+
+    if (route === 'GET /api/me') {
+      return send(res, 200, { user: publicUser(user), lamps: store.lampsOf(user.id).map(publicLamp), model: llm.configured });
+    }
+
+    if (route === 'POST /api/logout') {
+      store.deleteSession(tokenHash);
+      res.setHeader('Set-Cookie', clearCookie());
+      return send(res, 200, { ok: true });
+    }
+
+    if (route === 'POST /api/profile') {
+      const b = await readJson(req);
+      if (!Number.isInteger(b.mansion) || b.mansion < 0 || b.mansion > 26 || !GUARDIAN_KEYS.includes(b.guardian)) {
+        throw new HttpError(400, 'input');
+      }
+      store.setProfile(user.id, b.mansion, b.guardian);
+      return send(res, 200, { ok: true });
+    }
+
+    if (route === 'POST /api/restate') {
+      const b = await readJson(req);
+      const text = str(b.text, 800);
+      if (!shadowOf(b.door, b.shadow) || !text || text.length < 2) throw new HttpError(400, 'input');
+      let probe = null;
+      if (b.probe) {
+        const question = str(b.probe.question, 160);
+        const answer = str(b.probe.answer, 160);
+        if (!question || !answer) throw new HttpError(400, 'input');
+        probe = { question, answer };
+      }
+      const rejected = Array.isArray(b.rejected) ? b.rejected.map((x) => str(x, 300)).filter(Boolean).slice(0, 3) : [];
+      if (flagsCrisis(text) || (probe && flagsCrisis(probe.answer))) return send(res, 200, { crisis: true });
+      const out = await modelJob(user, 'restate', cfg.limits.restatePerDay, (useModel) =>
+        restate(llm, { door: b.door, shadow: b.shadow, text, probe, rejected, useModel }));
+      if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'restate-model' });
+      return send(res, 200, out);
+    }
+
+    if (route === 'POST /api/reading') {
+      const b = await readJson(req);
+      const line = str(b.line, 300);
+      const text = str(b.text, 800);
+      const object = b.object == null ? null : b.object;
+      if (!shadowOf(b.door, b.shadow) || !line || !text || !(b.grade in GRADES)
+        || (object !== null && !OBJECTS.has(object)) || typeof b.still !== 'boolean') {
+        throw new HttpError(400, 'input');
+      }
+      if (flagsCrisis(text) || flagsCrisis(line)) return send(res, 200, { crisis: true });
+      const out = await modelJob(user, 'reading', cfg.limits.readingPerDay, (useModel) =>
+        reading(llm, { door: b.door, shadow: b.shadow, grade: b.grade, line, text, object, still: b.still, useModel }));
+      if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'reading-model' });
+      return send(res, 200, out);
+    }
+
+    if (route === 'POST /api/lamp') {
+      const b = await readJson(req);
+      const sealed = parseDayKey(b.sealedDay);
+      const near = sealed && Math.abs(daysBetween(civilOf(new Date(), 0), sealed)) <= 2;
+      if (!near || !shadowOf(b.door, b.shadow) || !(b.block in BLOCK_NAMES) || !REMEDY_KEYS.includes(b.remedy)
+        || !Number.isInteger(b.lot) || b.lot < 1 || b.lot > 64 || !(b.grade in GRADES)
+        || !Number.isInteger(b.loosenNight) || b.loosenNight < 2 || b.loosenNight > 7) {
+        throw new HttpError(400, 'input');
+      }
+      const id = store.addLamp(user.id, {
+        sealedDay: dayKey(sealed), door: b.door, shadow: b.shadow, block: b.block, remedy: b.remedy,
+        lot: b.lot, grade: b.grade, loosenNight: b.loosenNight,
+      });
+      return send(res, 201, { id, night: 1 });
+    }
+
+    if (route === 'POST /api/lamp/tend') {
+      const b = await readJson(req);
+      const lamp = typeof b.id === 'string' ? store.lamp(b.id, user.id) : null;
+      if (!lamp) throw new HttpError(404, 'lamp');
+      const day = parseDayKey(b.day);
+      const since = day ? daysBetween(parseDayKey(lamp.sealed_day), day) : -1;
+      if (since < 0 || since > 14) throw new HttpError(400, 'input');
+      const last = store.lastTend(lamp.id);
+      if (last.day === dayKey(day)) return send(res, 200, { night: last.night, already: true });
+      const gap = daysBetween(parseDayKey(last.day), day);
+      if (gap < 0) throw new HttpError(400, 'input');
+      if (last.night >= 7) return send(res, 200, { night: 7, done: true });
+      const night = last.night + 1;
+      store.addTend(lamp.id, night, dayKey(day));
+      return send(res, 200, { night, missed: gap > 1 });
+    }
+
+    if (route === 'POST /api/event') {
+      const b = await readJson(req);
+      const allowed = EVENTS[b.name];
+      if (!allowed) throw new HttpError(400, 'input');
+      let props = null;
+      if (b.props && typeof b.props === 'object') {
+        props = {};
+        for (const k of allowed) {
+          const v = b.props[k];
+          if (typeof v === 'number' && Number.isFinite(v)) props[k] = v;
+          else if (typeof v === 'boolean') props[k] = v;
+          else if (typeof v === 'string' && /^[a-z0-9_-]{1,24}$/i.test(v)) props[k] = v;
+        }
+      }
+      store.addEvent(user.id, b.name, props);
+      return send(res, 200, { ok: true });
+    }
+
+    throw new HttpError(404, 'not found');
+  }
+
+  return async function handle(req, res) {
+    const t0 = Date.now();
+    let path = '/';
+    try {
+      path = new URL(req.url, 'http://localhost').pathname;
+      securityHeaders(res);
+      if (path.startsWith('/api/')) {
+        res.setHeader('Cache-Control', 'no-store');
+        await api(req, res, path);
+      } else {
+        serveStatic(req, res, path);
+      }
+    } catch (e) {
+      if (e instanceof HttpError) send(res, e.status, { error: e.code });
+      else {
+        log(`error ${req.method} ${path}: ${e?.message}`);
+        if (!res.headersSent) send(res, 500, { error: 'server' });
+      }
+    } finally {
+      if (path.startsWith('/api/')) log(`${req.method} ${path} ${res.statusCode} ${Date.now() - t0}ms`);
+    }
+  };
+}
+
+// ---------------------------------------------------------------- plumbing
+
+function securityHeaders(res) {
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'", "img-src 'self' data: blob:", "style-src 'self' 'unsafe-inline'", "font-src 'self'",
+    "script-src 'self'", "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
+  ].join('; '));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+}
+
+function send(res, status, body) {
+  const json = JSON.stringify(body);
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Length', Buffer.byteLength(json));
+  res.end(json);
+}
+
+function readJson(req, limit = 16 * 1024) {
+  return new Promise((resolve, reject) => {
+    if (!String(req.headers['content-type'] || '').startsWith('application/json')) {
+      reject(new HttpError(415, 'json only'));
+      req.resume();
+      return;
+    }
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size <= limit) chunks.push(c);
+      else if (size > 1024 * 1024) req.destroy();
+    });
+    req.on('end', () => {
+      if (size > limit) return reject(new HttpError(413, 'too large'));
+      try {
+        const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        resolve(v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+      } catch {
+        reject(new HttpError(400, 'bad json'));
+      }
+    });
+    req.on('error', () => reject(new HttpError(400, 'aborted')));
+  });
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
+};
+
+const STATIC_ROOTS = [
+  ['/assets/plates/', join(IOS_RESOURCES, 'Plates')],
+  ['/assets/fonts/', join(IOS_RESOURCES, 'Fonts')],
+];
+
+function serveStatic(req, res, path) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method');
+  let root = WEB_DIR;
+  let rel = path === '/' ? 'index.html' : path.slice(1);
+  for (const [prefix, dir] of STATIC_ROOTS) {
+    if (path.startsWith(prefix)) { root = dir; rel = path.slice(prefix.length); }
+  }
+  let decoded;
+  try { decoded = decodeURIComponent(rel); } catch { throw new HttpError(400, 'path'); }
+  if (decoded.split('/').some((seg) => seg.startsWith('.'))) throw new HttpError(404, 'not found');
+  const full = normalize(join(root, decoded));
+  if (!full.startsWith(root + sep)) throw new HttpError(404, 'not found');
+  const type = MIME[extname(full).toLowerCase()];
+  let stat;
+  try { stat = statSync(full); } catch { stat = null; }
+  if (!stat || !stat.isFile() || !type) throw new HttpError(404, 'not found');
+  res.statusCode = 200;
+  res.setHeader('Content-Type', type);
+  res.setHeader('Content-Length', stat.size);
+  res.setHeader('Cache-Control', root === WEB_DIR ? 'no-cache' : 'public, max-age=86400');
+  if (req.method === 'HEAD') return res.end();
+  createReadStream(full).pipe(res);
+}

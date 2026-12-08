@@ -3,3 +3,7 @@
 DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# web prototype server: local database and secrets
+server/data/
+server/.env
