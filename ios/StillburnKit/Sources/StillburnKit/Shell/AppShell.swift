@@ -3,10 +3,11 @@ import Combine
 import AuthenticationServices
 
 /// The root of the app: a book. It lies closed until its keeper signs in,
-/// then opens on the first run's reveal or on the pages. The iOS target shows
-/// this and nothing else.
+/// then opens on the first run's reveal, on the offer, or on the pages. The
+/// iOS target shows this and nothing else.
 public struct StillburnRoot: View {
     @State private var store: AppStore
+    @State private var membership: Membership
     /// 0 lying closed on the desk, 1 raised to fill the screen.
     @State private var lift = 0.0
     /// 0 shut, 1 the front board swung open.
@@ -17,9 +18,23 @@ public struct StillburnRoot: View {
     @State private var open = false
     @State private var trouble = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
-    public init(store: AppStore = AppStore()) {
+    public init(store: AppStore = AppStore(), subscriptions: SubscriptionStore = AppStoreSubscriptions()) {
         _store = State(initialValue: store)
+        _membership = State(initialValue: Membership(store: subscriptions))
+    }
+
+    /// What lies under the cover once it is open.
+    private enum Inside { case firstRun, offer, book, waiting }
+
+    private var inside: Inside {
+        guard store.onboarded else { return .firstRun }
+        switch membership.access {
+        case .open: return .book
+        case .closed: return .offer
+        case .unknown: return .waiting
+        }
     }
 
     public var body: some View {
@@ -27,13 +42,15 @@ public struct StillburnRoot: View {
             LacquerBackground()
             if pagesLaid {
                 ZStack {
-                    if store.onboarded {
-                        AppShell(store: store).transition(.opacity)
-                    } else {
-                        ZStack { PageSurface(); OnboardingFlow(store: store) }.transition(.opacity)
+                    switch inside {
+                    case .book: AppShell(store: store).transition(.opacity)
+                    case .firstRun: ZStack { PageSurface(); OnboardingFlow(store: store) }.transition(.opacity)
+                    case .offer: ZStack { PageSurface(); OfferScreen(store: store, membership: membership) }.transition(.opacity)
+                    // The App Store is still being asked; it answers from the device in a moment.
+                    case .waiting: PageSurface()
                     }
                 }
-                .animation(.easeInOut(duration: 0.7), value: store.onboarded)
+                .animation(.easeInOut(duration: 0.7), value: inside)
             }
             if !open {
                 ClosedBookScreen(store: store, lift: lift, swing: swing, trouble: trouble,
@@ -47,6 +64,11 @@ public struct StillburnRoot: View {
             }
         }
         .preferredColorScheme(.dark)
+        .environment(membership)
+        // Listen from the start, so a renewal, a refund or an approval is never missed.
+        .task { await membership.watch() }
+        // A subscription may have run out, or renewed, while the app was away.
+        .onChange(of: scenePhase) { _, now in if now == .active { Task { await membership.check() } } }
         .task {
             guard let id = store.keeperID else { return }
             if !id.hasPrefix("local-"),

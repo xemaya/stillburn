@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -107,6 +106,7 @@ struct ReminderEditor: View {
 /// it. The origin is told here and nowhere on the pages themselves.
 struct AboutSheet: View {
     let onClose: () -> Void
+    @Environment(Membership.self) private var membership: Membership?
     @State private var restoring = false
     @State private var restored: String?
 
@@ -116,29 +116,18 @@ struct AboutSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                Button(action: onClose) {
-                    Text("Done").font(SBFont.display(18)).foregroundStyle(Palette.paper)
-                        .frame(minWidth: 56, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 22)
-            .padding(.top, 10)
+            SheetDone(action: onClose)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    heading("Where this comes from")
-                    paragraph("Your Guardian comes from an old East Asian custom: each year of birth is kept by one of eight Buddhist protectors, bodhisattvas and wisdom kings, and people keep their protector’s image and mantra close for life.")
-                    paragraph("Your sign and the nightly reading follow the Sukuyō-kyō, a star book of esoteric Buddhism translated in Chang’an in the eighth century and carried to Japan by the monk Kūkai in 806. It reads the moon rather than the sun: the twenty-seven mansions it passes through each month, and the one it stood in on the day you were born.")
-                    paragraph("Stillburn asks for no belief and makes no predictions. A reading is a mirror for the evening: how to stand in the day, never what will happen.")
+                    SheetHeading("Where this comes from")
+                    SheetParagraph("Your Guardian comes from an old East Asian custom: each year of birth is kept by one of eight Buddhist protectors, bodhisattvas and wisdom kings, and people keep their protector’s image and mantra close for life.")
+                    SheetParagraph("Your sign and the nightly reading follow the Sukuyō-kyō, a star book of esoteric Buddhism translated in Chang’an in the eighth century and carried to Japan by the monk Kūkai in 806. It reads the moon rather than the sun: the twenty-seven mansions it passes through each month, and the one it stood in on the day you were born.")
+                    SheetParagraph("Stillburn asks for no belief and makes no predictions. A reading is a mirror for the evening: how to stand in the day, never what will happen.")
 
-                    heading("What the book keeps")
-                    paragraph("Everything stays on this phone: your birth date, your vow, and the words of your last night. Words on a burned paper are never stored. Speech is turned into text on the phone, and the sound is not kept.")
-                    paragraph("Sign in with Apple gives the book a private key and, if you chose, your first name. There is no server: nothing is sent to us. “Erase everything” on the last page removes it all.")
+                    KeepingNotes()
 
-                    heading("Purchases")
+                    SheetHeading("Purchases")
                     TextLink("Restore purchases") { restore() }
                         .disabled(restoring)
                         .padding(.leading, -12)
@@ -160,37 +149,88 @@ struct AboutSheet: View {
         }
     }
 
-    private func heading(_ text: String) -> some View {
-        Text(text).font(SBFont.display(26)).foregroundStyle(Palette.paper)
-            .padding(.top, 26).padding(.bottom, 10)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func paragraph(_ text: String) -> some View {
-        Text(text).font(SBFont.body(14.5)).lineSpacing(5)
-            .foregroundStyle(Palette.paper.opacity(0.86))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.bottom, 12)
-    }
-
     /// Ask the App Store for this Apple Account's purchases again.
     private func restore() {
+        guard let membership else { return }
         restoring = true
         Task { @MainActor in
             defer { restoring = false }
             do {
-                try await StoreKit.AppStore.sync()
-                var found = false
-                for await result in Transaction.currentEntitlements {
-                    if case .verified = result { found = true }
-                }
-                restored = found ? "Your subscription is restored." : "No subscription was found for this Apple Account."
-            } catch StoreKitError.userCancelled {
-                restored = nil
+                restored = try await membership.restore() ? "Your subscription is restored."
+                                                          : "No subscription was found for this Apple Account."
             } catch {
                 restored = "The App Store could not be reached. Try again later."
             }
         }
+    }
+}
+
+/// What the book keeps and what leaves the phone. Told in the About sheet,
+/// and on its own from the offer's Privacy link.
+struct KeepingNotes: View {
+    var body: some View {
+        SheetHeading("What the book keeps")
+        SheetParagraph("Everything stays on this phone: your birth date, your vow, and the words of your last night. Words on a burned paper are never stored. Speech is turned into text on the phone, and the sound is not kept.")
+        SheetParagraph("Sign in with Apple gives the book a private key and, if you chose, your first name. There is no server: nothing is sent to us. “Erase everything” on the last page removes it all.")
+        SheetParagraph("Subscriptions are bought, renewed and cancelled through Apple. We never see your payment details.")
+    }
+}
+
+/// The privacy notes alone, opened from the offer.
+struct PrivacySheet: View {
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetDone(action: onClose)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) { KeepingNotes() }
+                    .padding(.horizontal, 30)
+                    .padding(.bottom, 40)
+            }
+        }
+    }
+}
+
+struct SheetDone: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Spacer()
+            Button(action: action) {
+                Text("Done").font(SBFont.display(18)).foregroundStyle(Palette.paper)
+                    .frame(minWidth: 56, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 10)
+    }
+}
+
+struct SheetHeading: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(SBFont.display(26)).foregroundStyle(Palette.paper)
+            .padding(.top, 26).padding(.bottom, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct SheetParagraph: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(SBFont.body(14.5)).lineSpacing(5)
+            .foregroundStyle(Palette.paper.opacity(0.86))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 12)
     }
 }
 
@@ -206,6 +246,10 @@ public enum KeeperPreview {
     }
 
     @MainActor public static var about: some View {
-        AboutSheet {}.background(Palette.urushiRaised)
+        AboutSheet {}.background(Palette.urushiRaised).environment(Membership.sample(subscribed: true))
+    }
+
+    @MainActor public static var privacy: some View {
+        PrivacySheet {}.background(Palette.urushiRaised)
     }
 }

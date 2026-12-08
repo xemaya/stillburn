@@ -61,7 +61,7 @@ Scope and product decisions live in [`docs/v1-core-framework.md`](./docs/v1-core
 - When an LLM is introduced (v2), its responses must carry `"is_crisis": boolean` and trigger the same view.
 
 ## 5. Scope
-- **v1**: Reveal (once), Paywall, the book's three leaves (Compass with the Ward, Sanctuary, Keeper), and the evening reminder. There is no separate Settings sheet: what it would hold lives on the last page. Nothing else.
+- **v1**: Reveal (once), Paywall (hard: the reveal and the mirror are free, the book's pages need a subscription or trial, and a lapsed subscription brings the paywall back), the book's three leaves (Compass with the Ward, Sanctuary, Keeper), and the evening reminder. There is no separate Settings sheet: what it would hold lives on the last page. Nothing else.
 - **v2 (not started)**: an LLM that responds to the user's nightly words and personalizes mirrors and readings. Do not build UI for it in v1.
 - `ios/` is the app: all logic and UI live in the `StillburnKit` Swift package (buildable and testable with `ios/test.sh`, no Xcode needed); the Xcode app target is a thin shell. Read `ios/README.md` before touching it.
 - `prototype/` is a clickable web prototype of the overall layout. Its copy is placeholder and it is not the base for the iOS app; `prototype/legacy/` is an older sketch that does not run.

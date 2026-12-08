@@ -9,6 +9,8 @@ import Observation
 public final class AppStore {
     public private(set) var birth: CivilDate?
     public private(set) var held: Held?
+    /// True once the first run is done and the Guardian revealed. Whether the
+    /// pages open past the offer is for `Membership` to say.
     public private(set) var onboarded: Bool
     public private(set) var vow: String
     public private(set) var lastSpoken: String

@@ -61,6 +61,7 @@ func run() {
            "app-icon-small", into: dir, size: CGSize(width: 60, height: 60))
     render(KeeperPreview.reminder(store: makeStore { $0.setReminder(.usual) }), "keeper-reminder", into: dir, size: page)
     render(KeeperPreview.about, "keeper-about", into: dir, size: page)
+    render(KeeperPreview.privacy, "offer-privacy", into: dir, size: page)
 
     // The book: closed and unsigned, part-way open, and the keeper's page.
     let stranger = makeStore { _ in }
@@ -177,8 +178,10 @@ func run() {
     render(OnboardingFlow.reveal(store: newcomer), "onboarding-3-reveal", into: dir)
     render(OnboardingFlow.reveal(store: newcomer), "small-onboarding-3-reveal", into: dir, size: small)
     render(OnboardingFlow(store: newcomer), "small-onboarding-1-birth", into: dir, size: small)
-    render(OnboardingFlow.offer(store: newcomer), "onboarding-4-offer", into: dir)
-    render(OnboardingFlow.offer(store: newcomer), "small-onboarding-4-offer", into: dir, size: small)
+    render(ZStack { PageSurface(); OfferScreen(store: newcomer, membership: .sample()) }, "onboarding-4-offer", into: dir)
+    render(ZStack { PageSurface(); OfferScreen(store: newcomer, membership: .sample()) }, "small-onboarding-4-offer", into: dir, size: small)
+    render(ZStack { PageSurface(); OfferScreen(store: newcomer, membership: .sample(trial: false)) }, "offer-no-trial", into: dir)
+    render(ZStack { PageSurface(); OfferScreen(store: newcomer, membership: .sample(unreachable: true)) }, "offer-unreachable", into: dir)
     render(GroundingView {}, "grounding", into: dir)
     render(GroundingView {}, "small-grounding", into: dir, size: small)
     render(PlateSheet(), "plates-all", into: dir)

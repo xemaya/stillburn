@@ -8,16 +8,19 @@ SwiftUI, iOS 17+, fully on-device. Scope and decisions: [`../docs/v1-core-framew
 ios/
   Stillburn.xcodeproj      the app project
   Stillburn/               the app target: one file that shows StillburnRoot, the asset catalog,
-                           and the privacy manifest (PrivacyInfo.xcprivacy)
+                           the privacy manifest (PrivacyInfo.xcprivacy), and Stillburn.storekit (the two
+                           subscriptions, for testing purchases locally; the shared scheme points at it)
   StillburnKit/            a Swift package holding everything else
     Sources/StillburnKit/
       Core/                Mansions (the 27 lunar mansions and the day's reckoning), Readings (copy), Almanac (dates,
-                           the year that picks the Guardian), Guardian (data), AppStore (state), SafetyCheck
+                           the year that picks the Guardian), Guardian (data), AppStore (state), SafetyCheck,
+                           Membership (whether the pages are open; plans) over a SubscriptionStore:
+                           AppStoreSubscriptions (StoreKit 2) in the app, SampleSubscriptions in tests
       Design/              palette, typography, shared small views
       Shell/               root view (closed book -> open book), the three leaves
       Book/                cover, opening, page surface and folio, page-curl turning, Sign in with Apple
       Keeper/              the last leaf, the book's colophon: whose it is, their sign, close it, erase it
-      Onboarding/          birth -> one question -> reveal -> offer
+      Onboarding/          birth -> one question -> reveal; then the offer (OfferScreen)
       Compass/             the star chart (SkyChart), the sign and the day's reading
       Ward/                the sheet of paper: write on it, hold it, it burns. Opened over the Compass, not a page
       Sanctuary/           shrine card, dust, smoke, speech, the screen itself
@@ -54,7 +57,7 @@ To run the app: open `Stillburn.xcodeproj` in Xcode and run the `Stillburn` sche
 | Compass | Rebuilt 8 Dec 2026 on the Sukuyō mansions (see "The sky" below). The star chart: the turning star disc, and round it the 27 mansions, each drawn in code with its own stars and its Sanskrit mark, the reader's own at the top under a cinnabar mark, a pearl on the rim where the moon is and an arc running to it. Under it, two faces chosen by the key: "Your sign" (name, where it is in the Western sky, a portrait) and "Tonight" (one of eleven day names and two sentences). "Your sign" opens first only on the first visit (`sb.metSign`). At the foot, "Burn what weighs on you" opens the Ward. No zodiac animal is shown or named anywhere. **All mansion, portrait and day copy in `Core/Mansions.swift` and `Core/Readings.swift` is placeholder** |
 | Sanctuary | Built: card front and back, dust, vow making and keeping (picked, typed or spoken), seal with hold progress, smoke, replace-vow, grounding view with helplines that can be pressed, VoiceOver actions for every gesture |
 | Onboarding (birth, question, reveal) | Built |
-| Offer screen | Layout only. No purchasing; the button enters the app. RevenueCat goes here |
+| Offer screen | Wired 8 Dec 2026 to StoreKit 2: the store's own prices, the trial only for an Apple Account that may still have it, purchase, Restore, Terms (Apple's standard EULA), Privacy (an in-app sheet). A hard paywall: the reveal and the mirror are free, then nothing opens without a subscription or trial, and a lapsed subscription brings the offer back. RevenueCat is not in yet |
 | The Ward | No longer a page: a full-screen cover opened from the Compass and closed back to it ("Close", "Done" once a paper is burned). One sheet of paper under the Guardian's stamp, asking one question that follows from the day's reading, with one line under it for the next touch ("Touch the paper to write. Nothing is saved.", "Hold the paper to burn it", "Keep holding", "Hold again until it is gone"). Touch the paper to write on it (up to 80 characters, keyboard only); hold it and it burns from the bottom up; lifting the finger pauses the burn and it never goes back; a tap on a part-burned sheet makes the ember glow. Burned through: "It is set down." and "Another paper". The eleven questions in `Core/Readings.swift` are placeholder copy |
 | Keeper | Rebuilt 8 Dec 2026 as the book's colophon: the sign's stars in a medallion, "This book is kept by", the name, the sign's one-line essence, rows for Born (touch to correct the date in a sheet), Sign, Guardian and Reminder (touch to choose the hour or turn it off), "Talk to someone tonight" (the grounding view with 988 and 741741), "Where this comes from" (the origin of the Guardians and the stars, what the book keeps, Restore purchases through StoreKit 2, the version), "Close the book", "Erase everything" (confirmed first). There is no Terms page yet |
 | Settings | No separate sheet: the last page holds them (see Keeper) |
@@ -133,5 +136,7 @@ Both live under `StillburnKit/Sources/StillburnKit/Resources/` and are found by 
 
 - **The safety check** (`SafetyCheck`) is a phrase list plus negated wishes ("don't / dot / never ... want to live"), matched after stripping apostrophes and punctuation. It errs toward showing the grounding view. It still wants review by whoever owns safety before launch.
 - **Type sizes are fixed.** Dynamic Type is not supported yet; that is a decision still to make, not an oversight to discover.
-- **Offer screen**: Restore, Terms and Privacy are drawn but do nothing until purchasing is wired.
+- **Purchases** go through `SubscriptionStore`. `AppStoreSubscriptions` asks StoreKit 2 directly: `Transaction.currentEntitlements` says whether the pages are open (it answers from the device, offline too), `Transaction.updates` is listened to from launch, and the app looks again whenever it comes forward. Product IDs: `app.stillburn.ios.yearly` ($49.99, 3 days free) and `app.stillburn.ios.weekly` ($6.99), one group. `sb.onboarded` now means only that the reveal is done.
+- **To try purchases on a simulator**, run from Xcode (the shared scheme loads `Stillburn/Stillburn.storekit`); Debug → StoreKit → Manage Transactions shows, refunds and expires them. Installed with `simctl` instead, the app has no products and shows "The App Store could not be reached."
+- **Before sale**: the products, the group and the 3-day introductory offer in App Store Connect with these IDs; a hosted privacy policy URL for App Store Connect. With RevenueCat, its SDK goes in as a second `SubscriptionStore`, and the privacy text, `PrivacyInfo.xcprivacy` and the App Store privacy labels change with it.
 - **Bundle identifier** `app.stillburn.ios` is a placeholder; set the real one and the team before the first device build.

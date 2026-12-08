@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// First run: birth date -> one question -> wipe the dust to reveal the
-/// Guardian -> read the mirror -> the offer.
+/// Guardian -> read the mirror. All of it is free; the offer comes after.
 public struct OnboardingFlow: View {
     let store: AppStore
 
-    enum Step { case birth, question, reveal, paywall }
+    enum Step { case birth, question, reveal }
     @State private var step: Step
 
     init(store: AppStore, start: Step = .birth) {
@@ -17,9 +17,6 @@ public struct OnboardingFlow: View {
         self.init(store: store, start: .birth)
     }
 
-    /// Opens on the offer, for snapshots and previews.
-    public static func offer(store: AppStore) -> OnboardingFlow { OnboardingFlow(store: store, start: .paywall) }
-
     /// Opens on the reveal, for snapshots and previews.
     public static func reveal(store: AppStore) -> OnboardingFlow { OnboardingFlow(store: store, start: .reveal) }
 
@@ -28,8 +25,7 @@ public struct OnboardingFlow: View {
             switch step {
             case .birth: BirthStep(store: store) { step = .question }
             case .question: QuestionStep(store: store) { step = .reveal }
-            case .reveal: RevealStep(store: store) { step = .paywall }
-            case .paywall: PaywallStep(store: store)
+            case .reveal: RevealStep(store: store) { store.finishOnboarding() }
             }
         }
         .transition(.opacity)
@@ -150,99 +146,5 @@ private struct RevealStep: View {
     private var hint: String {
         if !cleared { return "Wipe the dust away" }
         return hasRead ? "" : "Turn the card"
-    }
-}
-
-/// The offer. Purchasing is not wired yet: this is the layout only, and the
-/// button simply enters the app. RevenueCat goes here, and with it the real
-/// prices, Restore, and the Terms and Privacy pages.
-private struct PaywallStep: View {
-    let store: AppStore
-    @State private var yearly = true
-
-    private let offers: [(String, String, String)] = [
-        ("I", "The Compass", "Your sign in the old sky, and each day read for it."),
-        ("II", "The Ward", "Write what clings to you. Hold it to the flame."),
-        ("III", "The Sanctuary", "One vow, kept each evening with your Guardian.")
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Spacer(minLength: 0)
-            Text("\(store.mansion.name) · \(store.guardian.name)").metaStyle()
-                .lineLimit(1).minimumScaleFactor(0.7)
-            Text("Keep what you have found").font(SBFont.display(32)).foregroundStyle(Palette.paper)
-                .lineLimit(1).minimumScaleFactor(0.75)
-            VStack(spacing: 0) {
-                ForEach(offers, id: \.0) { offer in
-                    Rectangle().fill(Palette.paper.opacity(0.08)).frame(height: 1)
-                    HStack(alignment: .top, spacing: 16) {
-                        Text(offer.0).font(SBFont.display(17)).foregroundStyle(Palette.pearl).frame(width: 22, alignment: .leading)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(offer.1).font(SBFont.display(19)).foregroundStyle(Palette.paper)
-                            Text(offer.2).font(SBFont.body(12.5)).lineSpacing(3).foregroundStyle(Palette.paper.opacity(0.72))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.vertical, 9)
-                }
-            }
-            HStack(spacing: 10) {
-                plan("Yearly", "$49.99", "a year", "3 days free first", selected: yearly) { yearly = true }
-                plan("Weekly", "$6.99", "a week", "No free trial", selected: !yearly) { yearly = false }
-            }
-            Button { store.finishOnboarding() } label: {
-                Text(yearly ? "Begin 3-day trial" : "Subscribe")
-                    .font(SBFont.display(19)).foregroundStyle(Palette.ink)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Palette.paper, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            Text(yearly ? "3 days free, then $49.99 a year. Cancel anytime."
-                        : "$6.99 a week, starting today. Cancel anytime.")
-                .font(SBFont.body(12)).foregroundStyle(Palette.paper.opacity(0.78))
-                .frame(maxWidth: .infinity)
-            HStack(spacing: 0) {
-                // Wired together with purchasing.
-                legal("Restore") {}
-                legal("Terms") {}
-                legal("Privacy") {}
-            }
-        }
-        .padding(.horizontal, 28)
-        .padding(.bottom, 10)
-    }
-
-    private func legal(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).metaStyle(9.5, color: Palette.paper.opacity(0.62))
-                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func plan(_ name: String, _ price: String, _ period: String, _ note: String,
-                      selected: Bool, pick: @escaping () -> Void) -> some View {
-        Button(action: pick) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).metaStyle(9.5, color: Palette.pearl.opacity(0.75))
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(price).font(SBFont.display(26)).foregroundStyle(Palette.paper)
-                    Text(period).font(SBFont.body(12)).foregroundStyle(Palette.paper.opacity(0.78))
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                Text(note).font(SBFont.body(11.5)).foregroundStyle(Palette.paper.opacity(0.72))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(Palette.pearl.opacity(selected ? 0.05 : 0), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.pearl.opacity(selected ? 0.8 : 0.22), lineWidth: 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
