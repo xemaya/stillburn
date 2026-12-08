@@ -125,42 +125,33 @@ import Foundation
         return (store, { hoursFromStart in box.now = start.addingTimeInterval(hoursFromStart * 3600) })
     }
 
-    @Test func theBookOpensOnlyForItsKeeper() {
+    @Test func theBookStaysOpenOnceOpened() {
         let (store, defaults) = makeStore()
-        #expect(!store.signedIn)
-        store.signIn(id: "keeper-a", name: " Maya ")
-        #expect(store.signedIn && store.keeperName == "Maya")
-        // Signed in survives a relaunch.
-        #expect(AppStore(defaults: defaults).signedIn)
-
-        // Closing the book keeps what is in it for the same person.
-        store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
-        store.sealVow("I will begin with what is in my hands.")
-        store.signOut()
-        #expect(!store.signedIn && !AppStore(defaults: defaults).signedIn)
-        store.signIn(id: "keeper-a")
-        #expect(store.hasVow && store.birth != nil && store.keeperName == "Maya")
+        #expect(!store.opened)
+        store.openBook()
+        #expect(store.opened)
+        // It opens by itself at the next launch.
+        #expect(AppStore(defaults: defaults).opened)
     }
 
-    @Test func aDifferentKeeperStartsFromABlankBook() {
-        let (store, _) = makeStore()
-        store.signIn(id: "keeper-a")
-        store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
-        store.sealVow("I will begin with what is in my hands.")
-        store.finishOnboarding()
-        store.signOut()
-        store.signIn(id: "keeper-b")
-        #expect(!store.hasVow && store.birth == nil && !store.onboarded)
+    @Test func aBookOpenedUnderTheOldSignInStaysOpen() {
+        let (_, defaults) = makeStore()
+        defaults.set("001234.abcd", forKey: "sb.keeper")
+        #expect(AppStore(defaults: defaults).opened)
     }
 
     @Test func erasingLeavesNothingBehind() {
         let (store, defaults) = makeStore()
-        store.signIn(id: "keeper-a", name: "Maya")
+        defaults.set("001234.abcd", forKey: "sb.keeper")
+        defaults.set("Maya", forKey: "sb.keeperName")
+        store.openBook()
         store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
         store.sealVow("I will begin with what is in my hands.")
         store.eraseEverything()
+        #expect(!store.opened)
         let again = AppStore(defaults: defaults)
-        #expect(!again.signedIn && again.keeperName.isEmpty && !again.hasVow && again.birth == nil)
+        #expect(!again.opened && !again.hasVow && again.birth == nil)
+        #expect(defaults.string(forKey: "sb.keeper") == nil && defaults.string(forKey: "sb.keeperName") == nil)
     }
 
     @Test func aPaperBurnsOnceAndOnlyForward() {
@@ -491,7 +482,7 @@ import Foundation
         store.calendar = utc
         let clock = Clock(utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour))!)
         store.clock = { clock.now }
-        store.signIn(id: "test")
+        store.openBook()
         store.setBirth(CivilDate(year: 1998, month: 3, day: 15))
         store.finishOnboarding()
         return (store, defaults, clock)
@@ -528,11 +519,12 @@ import Foundation
         #expect(kept.eveningNotes().first?.id == "evening-2026-12-08")
     }
 
-    @Test func aClosedBookIsSilent() {
-        let (store, _, _) = makeStore(at: 20)
+    @Test func anUnopenedBookIsSilent() {
+        let (_, defaults, _) = makeStore(at: 20)
+        defaults.removeObject(forKey: "sb.opened")
+        let store = AppStore(defaults: defaults)
         store.setReminder(.usual)
-        store.signOut()
-        #expect(store.eveningNotes().isEmpty)
+        #expect(!store.opened && store.eveningNotes().isEmpty)
     }
 
     @Test func theHourIsRememberedAndErased() {

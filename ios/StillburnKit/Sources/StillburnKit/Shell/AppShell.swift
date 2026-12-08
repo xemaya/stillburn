@@ -1,10 +1,9 @@
 import SwiftUI
 import Combine
-import AuthenticationServices
 
-/// The root of the app: a book. It lies closed until its keeper signs in,
-/// then opens on the first run's reveal, on the offer, or on the pages. The
-/// iOS target shows this and nothing else.
+/// The root of the app: a book. It lies closed until it is first opened, and
+/// opens by itself after that, on the first run's reveal, on the offer, or on
+/// the pages. There is no account. The iOS target shows this and nothing else.
 public struct StillburnRoot: View {
     @State private var store: AppStore
     @State private var membership: Membership
@@ -16,7 +15,6 @@ public struct StillburnRoot: View {
     @State private var pagesLaid = false
     /// The cover is out of the way.
     @State private var open = false
-    @State private var trouble = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -53,14 +51,11 @@ public struct StillburnRoot: View {
                 .animation(.easeInOut(duration: 0.7), value: inside)
             }
             if !open {
-                ClosedBookScreen(store: store, lift: lift, swing: swing, trouble: trouble,
-                                 done: { id, name in
-                                     trouble = false
-                                     store.signIn(id: id, name: name)
-                                     Task { await openBook() }
-                                 },
-                                 failed: { trouble = true })
-                    .transition(.opacity)
+                ClosedBookScreen(store: store, lift: lift, swing: swing) {
+                    store.openBook()
+                    Task { await raiseBook() }
+                }
+                .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
@@ -70,24 +65,20 @@ public struct StillburnRoot: View {
         // A subscription may have run out, or renewed, while the app was away.
         .onChange(of: scenePhase) { _, now in if now == .active { Task { await membership.check() } } }
         .task {
-            guard let id = store.keeperID else { return }
-            if !id.hasPrefix("local-"),
-               (try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: id)) == .revoked {
-                return store.signOut()
-            }
+            guard store.opened else { return }
             try? await Task.sleep(for: .seconds(0.4))
-            await openBook()
+            await raiseBook()
         }
-        .onChange(of: store.signedIn) { _, signedIn in
-            if !signedIn { closeBook() }
-            // A closed book sends no reminders; an opened one lays them out again.
+        .onChange(of: store.opened) { _, opened in
+            if !opened { closeBook() }
+            // An erased book sends no reminders; an opened one lays them out again.
             Task { await EveningReminder.shared.reschedule(for: store) }
         }
     }
 
     /// Raise the book to the reader, then swing the front board open.
-    @MainActor private func openBook() async {
-        guard store.signedIn, !open else { return }
+    @MainActor private func raiseBook() async {
+        guard store.opened, !open else { return }
         if reduceMotion {
             withAnimation(.easeInOut(duration: 0.6)) { pagesLaid = true; open = true }
             return

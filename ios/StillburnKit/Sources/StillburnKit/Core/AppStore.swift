@@ -18,11 +18,9 @@ public final class AppStore {
     /// When `lastSpoken` was said, so the Sanctuary can tell tonight's words
     /// from an earlier night's.
     public private(set) var lastSpokenAt: Date?
-    /// Who keeps this book: the identifier Sign in with Apple gave for them, or
-    /// nil while the book is closed. It is an opaque, app-scoped string.
-    public private(set) var keeperID: String?
-    /// Their first name, if Apple passed one on. It is only offered once.
-    public private(set) var keeperName: String
+    /// True once the book has been opened. There is no account: opening it is
+    /// all it takes, and erasing everything closes it again.
+    public private(set) var opened: Bool
     /// True once the Compass has shown the reader the mansion they were born
     /// under. Until then it opens on that; afterwards on the day.
     public private(set) var metSign: Bool
@@ -70,7 +68,9 @@ public final class AppStore {
         static let birth = "sb.birth", held = "sb.held", onboarded = "sb.onboarded"
         static let vow = "sb.vow", lastSpoken = "sb.lastSpoken", lastRitualAt = "sb.lastRitualAt"
         static let lastSpokenAt = "sb.lastSpokenAt", tendedAt = "sb.tendedAt"
-        static let keeper = "sb.keeper", keeperName = "sb.keeperName", owner = "sb.owner"
+        static let opened = "sb.opened"
+        /// Left by builds that asked for Sign in with Apple; read once, then removed on erasing.
+        static let legacy = ["sb.keeper", "sb.keeperName", "sb.owner"]
         static let metSign = "sb.metSign", reminder = "sb.reminder"
     }
 
@@ -89,8 +89,8 @@ public final class AppStore {
         lastSpokenAt = spokenStamp > 0 ? Date(timeIntervalSince1970: spokenStamp) : nil
         let tendedStamp = defaults.double(forKey: Key.tendedAt)
         tendedAt = tendedStamp > 0 ? Date(timeIntervalSince1970: tendedStamp) : nil
-        keeperID = defaults.string(forKey: Key.keeper)
-        keeperName = defaults.string(forKey: Key.keeperName) ?? ""
+        // A book opened under the old sign-in stays open.
+        opened = defaults.bool(forKey: Key.opened) || defaults.string(forKey: "sb.keeper") != nil
         metSign = defaults.bool(forKey: Key.metSign)
         reminder = defaults.string(forKey: Key.reminder).flatMap(ReminderTime.init(stored:))
     }
@@ -186,35 +186,17 @@ public final class AppStore {
 
     // MARK: The keeper
 
-    /// The book is open only to someone who has signed in.
-    public var signedIn: Bool { keeperID != nil }
-
-    /// Open the book for `id`. What is on the device belongs to whoever opened
-    /// it last: a different person starts from a blank book.
-    public func signIn(id: String, name: String? = nil) {
-        if let owner = defaults.string(forKey: Key.owner), owner != id { resetEverything() }
-        keeperID = id
-        defaults.set(id, forKey: Key.keeper)
-        defaults.set(id, forKey: Key.owner)
-        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-            keeperName = name
-            defaults.set(name, forKey: Key.keeperName)
-        }
+    /// Open the book. From now on it opens by itself at every launch.
+    public func openBook() {
+        opened = true
+        defaults.set(true, forKey: Key.opened)
     }
 
-    /// Close the book. The sign and the vow stay on the device for the same
-    /// person to come back to.
-    public func signOut() {
-        keeperID = nil
-        defaults.removeObject(forKey: Key.keeper)
-    }
-
-    /// Close the book and leave nothing behind on this device.
+    /// Leave nothing behind on this device, and close the book.
     public func eraseEverything() {
         resetEverything()
-        signOut()
-        keeperName = ""
-        [Key.owner, Key.keeperName].forEach(defaults.removeObject(forKey:))
+        opened = false
+        ([Key.opened] + Key.legacy).forEach(defaults.removeObject(forKey:))
     }
 
     // MARK: Ward

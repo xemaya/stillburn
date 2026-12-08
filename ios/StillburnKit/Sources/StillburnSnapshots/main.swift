@@ -63,16 +63,16 @@ func run() {
     render(KeeperPreview.about, "keeper-about", into: dir, size: page)
     render(KeeperPreview.privacy, "offer-privacy", into: dir, size: page)
 
-    // The book: closed and unsigned, part-way open, and the keeper's page.
+    // The book: closed, part-way open, and the keeper's page.
     let stranger = makeStore { _ in }
     render(BookPreview(store: stranger), "book-1-closed", into: dir)
     render(BookPreview(store: stranger), "small-book-1-closed", into: dir, size: small)
-    let keeper = makeStore { $0.signIn(id: "snapshot", name: "Maya") }
+    let keeper = makeStore { $0.openBook() }
     render(BookPreview(store: keeper, lift: 0.5), "book-2-lifting", into: dir)
     render(BookPreview(store: keeper, lift: 1, swing: 0.35), "book-3a-opening", into: dir)
     render(BookPreview(store: keeper, lift: 1, swing: 0.7), "book-3b-opening", into: dir)
-    render(AppShell(store: keeper, start: .keeper), "keeper-named", into: dir, size: page)
-    render(AppShell(store: stranger, start: .keeper), "small-keeper-unnamed", into: dir, size: small)
+    render(AppShell(store: keeper, start: .keeper), "keeper", into: dir, size: page)
+    render(AppShell(store: keeper, start: .keeper), "small-keeper", into: dir, size: small)
 
     // Dust is a mark of absence: three days away it is a light veil, after
     // ten it is as deep as it gets, and the Guardian still shows through.

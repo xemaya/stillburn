@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The last page. Why someone turns here: to see whose book this is, as the
-/// book knows them, and to put it right or leave it. It is the book's
-/// colophon: the keeper's sign and name, the three facts everything else is
-/// read from, the hour the book calls them, a person to reach on a heavy
-/// night, where the book comes from, and the two ways to leave.
+/// book knows them, and to put it right or wipe it. It is the book's
+/// colophon: the sign it was written for, the date everything is read from
+/// and the Guardian that follows, the hour the book calls them, a person to
+/// reach on a heavy night, where the book comes from, and the way to erase it.
 public struct KeeperScreen: View {
     let store: AppStore
     @State private var confirming = false
@@ -29,7 +29,6 @@ public struct KeeperScreen: View {
 
     public var body: some View {
         let sign = store.mansion
-        let named = !store.keeperName.isEmpty
         GeometryReader { geo in
             // Composed for a 778 pt page; a shorter one draws it all a little smaller.
             let k = min(1, max(0.78, geo.size.height / 778))
@@ -39,27 +38,25 @@ public struct KeeperScreen: View {
                 // the keeper's sign, as the Guardian's syllable is set on the card
                 SignMedallion(mansion: sign, diameter: 104 * k)
 
-                Text("This book is kept by").metaStyle(9.5, color: Palette.pearl.opacity(0.78))
+                Text("The book of").metaStyle(9.5, color: Palette.pearl.opacity(0.78))
                     .padding(.top, 20 * k)
-                Text(named ? store.keeperName : "Its keeper")
+                Text(sign.name)
                     .font(SBFont.display(44 * k)).foregroundStyle(Palette.paper)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .padding(.top, 2)
                     .accessibilityAddTraits(.isHeader)
-                // who that is, in one line
+                // what that sign is, in one line
                 Text(sign.essence).font(SBFont.display(18 * k, italic: true))
                     .foregroundStyle(Palette.paper.opacity(0.84))
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .padding(.top, 4)
 
-                // the three facts the book reads everything else from
+                // the one fact the book reads everything else from, and what follows from it
                 VStack(spacing: 0) {
                     line
                     Button { correcting = true } label: { row("Born", born, touchable: true, k) }
                         .buttonStyle(.plain)
                         .accessibilityHint("Double tap to correct the date.")
-                    line
-                    row("Sign", sign.name, touchable: false, k)
                     line
                     row("Guardian", store.guardian.name, touchable: false, k)
                     line
@@ -80,8 +77,7 @@ public struct KeeperScreen: View {
 
                 Spacer(minLength: 8)
 
-                // the two ways to leave
-                TextLink("Close the book") { store.signOut() }
+                // the way to leave nothing behind
                 Button { confirming = true } label: {
                     Text("Erase everything").font(SBFont.display(15, italic: true))
                         .foregroundStyle(Palette.paper.opacity(0.72))
@@ -97,7 +93,7 @@ public struct KeeperScreen: View {
             Button("Erase everything", role: .destructive) { store.eraseEverything() }
             Button("Keep the book", role: .cancel) {}
         } message: {
-            Text("Your birth date, your vow and your sign-in are removed from this phone. This cannot be undone.")
+            Text("Your birth date, your vow and your reminder are removed from this phone. This cannot be undone.")
         }
         .sheet(isPresented: $timing) {
             ReminderEditor(store: store) { timing = false }

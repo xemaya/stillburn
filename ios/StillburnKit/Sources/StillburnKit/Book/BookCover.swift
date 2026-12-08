@@ -1,5 +1,4 @@
 import SwiftUI
-import AuthenticationServices
 
 /// The chart of the moon's mansions as gold tooling, for the cover.
 struct GiltWheel: View {
@@ -113,55 +112,12 @@ struct BookObject: View {
     }
 }
 
-/// Sign in with Apple. Only a first name is asked for, and only to write it
-/// on the keeper's page.
-struct AppleSignIn: View {
-    let done: (_ id: String, _ name: String?) -> Void
-    let failed: () -> Void
-    @Environment(\.stillburnAtRest) private var atRest
-
-    var body: some View {
-        if atRest {
-            // The system button does not draw in a headless render.
-            RoundedRectangle(cornerRadius: 8).fill(.white)
-                .overlay {
-                    HStack(spacing: 6) {
-                        Image(systemName: "apple.logo")
-                        Text("Sign in with Apple")
-                    }
-                    .font(.system(size: 18, weight: .medium)).foregroundStyle(.black)
-                }
-        } else {
-            SignInWithAppleButton(.signIn) { request in
-                request.requestedScopes = [.fullName]
-            } onCompletion: { result in
-                if case .success(let authorization) = result,
-                   let credential = authorization.credential as? ASAuthorizationAppleIDCredential {
-                    return done(credential.user, credential.fullName?.givenName)
-                }
-                #if DEBUG && targetEnvironment(simulator)
-                // A simulator has no Apple Account to sign in with. So that the
-                // book can still be opened there, a debug build falls back to a
-                // stand-in keeper. This never happens on a device or in release.
-                done("local-simulator", nil)
-                #else
-                if case .failure(let error) = result, (error as? ASAuthorizationError)?.code == .canceled { return }
-                failed()
-                #endif
-            }
-            .signInWithAppleButtonStyle(.white)
-        }
-    }
-}
-
 /// The closed book and the one thing to do with it.
 struct ClosedBookScreen: View {
     let store: AppStore
     let lift: Double
     let swing: Double
-    let trouble: Bool
-    let done: (_ id: String, _ name: String?) -> Void
-    let failed: () -> Void
+    let open: () -> Void
 
     var body: some View {
         GeometryReader { geo in
@@ -170,18 +126,20 @@ struct ClosedBookScreen: View {
             ZStack {
                 BookObject(head: store.birth == nil ? .horn : store.mansion, lift: lift, swing: swing)
 
-                if !store.signedIn {
+                if !store.opened {
                     VStack(spacing: 0) {
                         Text("The book of your sign\nand its Guardian")
                             .font(SBFont.display(22, italic: true)).lineSpacing(2)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(Palette.paper.opacity(0.82))
-                        AppleSignIn(done: done, failed: failed)
-                            .frame(width: min(280, geo.size.width - 80), height: 50)
-                            .padding(.top, 26)
-                        Text(trouble ? "That did not go through. Try once more." : " ")
-                            .font(SBFont.body(12)).foregroundStyle(Palette.paper.opacity(0.6))
-                            .padding(.top, 12)
+                        Button(action: open) {
+                            Text("Open the book")
+                                .font(SBFont.display(19)).foregroundStyle(Palette.ink)
+                                .frame(width: min(280, geo.size.width - 80), height: 52)
+                                .background(Palette.paper, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 26)
                     }
                     .frame(width: geo.size.width)
                     .position(x: geo.size.width / 2,
@@ -209,7 +167,7 @@ public struct BookPreview: View {
     public var body: some View {
         ZStack {
             if lift >= 1 { BookPage(screen: .compass, store: store) { _ in } }
-            ClosedBookScreen(store: store, lift: lift, swing: swing, trouble: false, done: { _, _ in }, failed: {})
+            ClosedBookScreen(store: store, lift: lift, swing: swing) {}
         }
     }
 }

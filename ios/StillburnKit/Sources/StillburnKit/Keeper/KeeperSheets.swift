@@ -171,7 +171,7 @@ struct KeepingNotes: View {
     var body: some View {
         SheetHeading("What the book keeps")
         SheetParagraph("Everything stays on this phone: your birth date, your vow, and the words of your last night. Words on a burned paper are never stored. Speech is turned into text on the phone, and the sound is not kept.")
-        SheetParagraph("Sign in with Apple gives the book a private key and, if you chose, your first name. There is no server: nothing is sent to us. “Erase everything” on the last page removes it all.")
+        SheetParagraph("There is no account and no server: nothing is sent to us. “Erase everything” on the last page removes it all.")
         SheetParagraph("Subscriptions are bought, renewed and cancelled through Apple. We never see your payment details.")
     }
 }

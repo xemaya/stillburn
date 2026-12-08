@@ -18,8 +18,8 @@ ios/
                            AppStoreSubscriptions (StoreKit 2) in the app, SampleSubscriptions in tests
       Design/              palette, typography, shared small views
       Shell/               root view (closed book -> open book), the three leaves
-      Book/                cover, opening, page surface and folio, page-curl turning, Sign in with Apple
-      Keeper/              the last leaf, the book's colophon: whose it is, their sign, close it, erase it
+      Book/                cover, opening, page surface and folio, page-curl turning
+      Keeper/              the last leaf, the book's colophon: whose it is, their sign, erase it
       Onboarding/          birth -> one question -> reveal; then the offer (OfferScreen)
       Compass/             the star chart (SkyChart), the sign and the day's reading
       Ward/                the sheet of paper: write on it, hold it, it burns. Opened over the Compass, not a page
@@ -59,7 +59,7 @@ To run the app: open `Stillburn.xcodeproj` in Xcode and run the `Stillburn` sche
 | Onboarding (birth, question, reveal) | Built |
 | Offer screen | Wired 8 Dec 2026 to StoreKit 2: the store's own prices, the trial only for an Apple Account that may still have it, purchase, Restore, Terms (Apple's standard EULA), Privacy (an in-app sheet). A hard paywall: the reveal and the mirror are free, then nothing opens without a subscription or trial, and a lapsed subscription brings the offer back. RevenueCat is not in yet |
 | The Ward | No longer a page: a full-screen cover opened from the Compass and closed back to it ("Close", "Done" once a paper is burned). One sheet of paper under the Guardian's stamp, asking one question that follows from the day's reading, with one line under it for the next touch ("Touch the paper to write. Nothing is saved.", "Hold the paper to burn it", "Keep holding", "Hold again until it is gone"). Touch the paper to write on it (up to 80 characters, keyboard only); hold it and it burns from the bottom up; lifting the finger pauses the burn and it never goes back; a tap on a part-burned sheet makes the ember glow. Burned through: "It is set down." and "Another paper". The eleven questions in `Core/Readings.swift` are placeholder copy |
-| Keeper | Rebuilt 8 Dec 2026 as the book's colophon: the sign's stars in a medallion, "This book is kept by", the name, the sign's one-line essence, rows for Born (touch to correct the date in a sheet), Sign, Guardian and Reminder (touch to choose the hour or turn it off), "Talk to someone tonight" (the grounding view with 988 and 741741), "Where this comes from" (the origin of the Guardians and the stars, what the book keeps, Restore purchases through StoreKit 2, the version), "Close the book", "Erase everything" (confirmed first). There is no Terms page yet |
+| Keeper | Rebuilt 8 Dec 2026 as the book's colophon: the sign's stars in a medallion, "The book of" and the sign's name, its one-line essence, rows for Born (touch to correct the date in a sheet), Guardian and Reminder (touch to choose the hour or turn it off), "Talk to someone tonight" (the grounding view with 988 and 741741), "Where this comes from" (the origin of the Guardians and the stars, what the book keeps, Restore purchases through StoreKit 2, the version), "Erase everything" (confirmed first; it closes the book). There is no Terms page yet |
 | Settings | No separate sheet: the last page holds them (see Keeper) |
 | Evening reminder | Built 8 Dec 2026 (`Core/Evenings.swift` plans it, `Core/EveningReminder.swift` hands it to the system). Off until the keeper picks an hour on the last page; permission is asked only on Done. One banner a night, no sound: "Tonight: Bloom" and where the moon is. Not on a night already kept. Thirty nights are laid out at a time, again each time the book opens or comes forward, tonight is kept, or the birth date or hour changes; a closed book has none. Opening one turns to the Compass |
 | App icon | Drawn in code (`Design/AppIconArt.swift`: a gilt ring over the star disc, the cinnabar mark, the pearl). `./make-icon.sh` renders it and writes an opaque 1024 px PNG into the asset catalog |
@@ -81,16 +81,14 @@ To run the app: open `Stillburn.xcodeproj` in Xcode and run the `Stillburn` sche
 
 The whole app is one book (decided 7 Dec 2026, replacing the bottom index bar).
 
-- **Closed**: the book lies askew on the desk with the star chart tooled in gold on its cover (the keeper's own mansion at the head once it is known), one line of copy and Sign in with Apple. Nothing else is reachable.
-- **Opening**: on sign-in, and on every launch while signed in, the book rises to fill the screen and the front board swings open (about two seconds; a cross-fade under Reduce Motion).
+- **Closed**: the book lies askew on the desk with the star chart tooled in gold on its cover (the keeper's own mansion at the head once it is known), one line of copy and "Open the book". Nothing else is reachable.
+- **Opening**: on "Open the book", and on every launch after that, the book rises to fill the screen and the front board swings open (about two seconds; a cross-fade under Reduce Motion).
 - **Open**: one page at a time, spine at the left edge. Pages turn with the system page curl (`UIPageViewController`, two-sided so the leaf's reverse is dark paper). The curl's gestures live on a 24 pt strip at each edge, so drags in the middle of the page still belong to the page (wiping dust, holding the paper). A gilt ring with an arrow in each lower corner turns the leaf; pages carry no name or number, and no page has a link that turns it. There are three leaves: Compass, Sanctuary, Keeper.
-- **Account**: Sign in with Apple, first name only. The store keeps the opaque identifier and name in `UserDefaults`; nothing is sent anywhere and there is no server. "Close the book" signs out and keeps the book's contents for the same person; a different person signing in starts blank; "Erase everything" removes it all.
+- **No account** (8 Dec 2026; Sign in with Apple removed, guideline 5.1.1(v)). `sb.opened` says the book has been opened; a book opened under the old sign-in (`sb.keeper` present) counts as opened. "Erase everything" removes it all, the old sign-in keys included, and closes the book. Nothing is sent anywhere and there is no server.
 
 Verified on the iPhone 17 Pro simulator: closed book, opening, turning by edge drag, by folio mark (both directions) and by the link on I, the Keeper page, closing the book (before the 8 Dec 2026 rebuild; see the note under Status for what was re-run after it). 29 unit tests.
 
 Not verified / open:
-- **Real Sign in with Apple.** The simulator has no Apple Account, so the system sheet could not complete; a `DEBUG` simulator build falls back to a stand-in keeper (`local-simulator`) so the book can be opened there. Device builds need a development team with the Sign in with Apple capability (`Stillburn/Stillburn.entitlements` is in place).
-- **Account deletion** only erases the device. Revoking the Apple token needs a server call; App Review expects deletion to be complete (guideline 5.1.1(v)), and may also question a sign-in wall on an app with no account-based features.
 - After the redesign, the Ward hold-to-burn and Sanctuary dust wipe were not re-run on the simulator; onboarding inside the book and "Erase everything" were not run either. Small-phone layout of the cover is from a headless render only.
 
 ## Sanctuary page (reworked 7 Dec 2026)

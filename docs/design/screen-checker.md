@@ -152,23 +152,22 @@ promised themselves, and close the day.
 ### Keeper (the last leaf)
 
 **Why**: to see whose book this is and what it knows of them, to correct the
-one thing it was told, or to close or erase it.
+one thing it was told, or to erase it.
 
 | On the page | What it gives the reader |
 | --- | --- |
 | The medallion with their sign's stars | Their sign as an emblem, the way the Guardian has a seal |
-| "This book is kept by" and the name | It is theirs |
-| The line under the name | Their sign in one breath |
+| "The book of" and the sign's name | It is theirs: written for their sign. There is no account, so no name |
+| The line under the sign | Their sign in one breath |
 | Born (pearl: it can be touched) | The one thing the book was told, and the way to correct it. The sheet says what follows from it |
-| Sign, Guardian | The two things the book worked out from it |
+| Guardian | What the book worked out from it (the sign is the heading) |
 | Reminder (pearl) | The one thing the book does unasked, and only once asked: the hour it calls, or Off. The sheet says what will come and what never will, and asks the system's permission only on Done |
 | "Talk to someone tonight" | A person to reach, on any night, not only when the safety list catches a word |
 | "Where this comes from" | That this was not made up, and what happens to what they tell it. The origin is told there and not on the page |
-| "Close the book" | Sign out. Everything is kept for when they come back |
-| "Erase everything" | Remove it all. Asked twice, because it cannot be undone |
+| "Erase everything" | Remove it all and close the book. Asked twice, because it cannot be undone |
 | Turn button | Back to the Guardian |
 
-Removed: the animal names; a page that was only two buttons; the provenance line on the page itself (AGENTS.md keeps the origin off the pages; it is one touch away). The settings a separate sheet would hold live here instead.
+Removed: the keeper's name and "Close the book" (with Sign in with Apple, 8 Dec 2026: without an account, closing kept nothing from anyone); the animal names; a page that was only two buttons; the provenance line on the page itself (AGENTS.md keeps the origin off the pages; it is one touch away). The settings a separate sheet would hold live here instead.
 
 ### Not yet through the checker
 

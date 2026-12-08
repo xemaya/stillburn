@@ -49,7 +49,7 @@ public extension AppStore {
     /// keeper's chosen time, naming that night and where the moon is. None on
     /// a night already kept, none in the past, none for a closed book.
     func eveningNotes(days: Int = AppStore.reminderHorizon) -> [EveningNote] {
-        guard signedIn, onboarded, let reminder, let birth else { return [] }
+        guard opened, onboarded, let reminder, let birth else { return [] }
         let current = clock()
         let start = calendar.startOfDay(for: current)
         var notes: [EveningNote] = []
