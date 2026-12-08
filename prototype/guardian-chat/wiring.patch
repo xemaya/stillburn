@@ -1,0 +1,84 @@
+diff --git a/ios/StillburnKit/Package.swift b/ios/StillburnKit/Package.swift
+index 35f0af8..b0ed674 100644
+--- a/ios/StillburnKit/Package.swift
++++ b/ios/StillburnKit/Package.swift
+@@ -12,6 +12,7 @@ let package = Package(
+     targets: [
+         .target(name: "StillburnKit", resources: [.process("Resources")]),
+         .executableTarget(name: "StillburnSnapshots", dependencies: ["StillburnKit"]),
++        .executableTarget(name: "GuardianBriefs", dependencies: ["StillburnKit"]),
+         .testTarget(name: "StillburnKitTests", dependencies: ["StillburnKit"])
+     ],
+     swiftLanguageModes: [.v5]
+diff --git a/ios/StillburnKit/Sources/StillburnKit/Shell/AppShell.swift b/ios/StillburnKit/Sources/StillburnKit/Shell/AppShell.swift
+index cf12742..d56235a 100644
+--- a/ios/StillburnKit/Sources/StillburnKit/Shell/AppShell.swift
++++ b/ios/StillburnKit/Sources/StillburnKit/Shell/AppShell.swift
+@@ -28,6 +28,10 @@ public struct StillburnRoot: View {
+ 
+     private var inside: Inside {
+         guard store.onboarded else { return .firstRun }
++        #if DEBUG
++        // The one-screen prototype skips the offer, so it can be tried without the App Store.
++        if GuardianChatScreen.prototypeOn { return .book }
++        #endif
+         switch membership.access {
+         case .open: return .book
+         case .closed: return .offer
+@@ -41,7 +45,7 @@ public struct StillburnRoot: View {
+             if pagesLaid {
+                 ZStack {
+                     switch inside {
+-                    case .book: AppShell(store: store).transition(.opacity)
++                    case .book: book.transition(.opacity)
+                     case .firstRun: ZStack { PageSurface(); OnboardingFlow(store: store) }.transition(.opacity)
+                     case .offer: ZStack { PageSurface(); OfferScreen(store: store, membership: membership) }.transition(.opacity)
+                     // The App Store is still being asked; it answers from the device in a moment.
+@@ -76,6 +80,18 @@ public struct StillburnRoot: View {
+         }
+     }
+ 
++    @ViewBuilder private var book: some View {
++        #if DEBUG
++        if GuardianChatScreen.prototypeOn {
++            ZStack { LacquerBackground(); GuardianChatScreen(store: store, script: GuardianChatScreen.prototypeScript) }
++        } else {
++            AppShell(store: store)
++        }
++        #else
++        AppShell(store: store)
++        #endif
++    }
++
+     /// Raise the book to the reader, then swing the front board open.
+     @MainActor private func raiseBook() async {
+         guard store.opened, !open else { return }
+diff --git a/ios/StillburnKit/Sources/StillburnSnapshots/main.swift b/ios/StillburnKit/Sources/StillburnSnapshots/main.swift
+index 6e9370f..b492402 100644
+--- a/ios/StillburnKit/Sources/StillburnSnapshots/main.swift
++++ b/ios/StillburnKit/Sources/StillburnSnapshots/main.swift
+@@ -185,6 +185,24 @@ func run() {
+     render(GroundingView {}, "grounding", into: dir)
+     render(GroundingView {}, "small-grounding", into: dir, size: small)
+     render(PlateSheet(), "plates-all", into: dir)
++
++    // The one-screen prototype: the Guardian and an evening's conversation.
++    let chatter = makeStore { _ in }
++    let brief = GuardianBrief(store: chatter)
++    render(GuardianChatScreen(store: chatter, conversation: GuardianConversation(
++        brief: brief, model: .success(ScriptedGuardianModel(replies: [])))), "chat-1-opening", into: dir, size: page)
++    let talking = GuardianConversation(brief: brief, model: .success(ScriptedGuardianModel(replies: [
++        "Hiding in the phone is easier than looking at something that might not be good enough. That is a fear, not a flaw.",
++        "Then let one slide be finished tonight, and only one. Good enough to exist is enough for now.",
++    ])))
++    talking.send("I kept checking my phone instead of finishing the deck. I hate that I'm like this.")
++    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
++    talking.send("I guess I'm scared it won't be good enough.")
++    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
++    render(GuardianChatScreen(store: chatter, conversation: talking), "chat-2-talking", into: dir, size: page)
++    render(GuardianChatScreen(store: chatter, conversation: talking), "small-chat-2-talking", into: dir, size: small)
++    render(GuardianChatScreen(store: chatter, conversation: GuardianConversation(brief: brief, model: .failure(.turnedOff))),
++           "chat-unavailable", into: dir, size: page)
+ }
+ 
+ /// All eight plates with the Guardian each file is filed under, to check by eye
