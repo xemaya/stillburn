@@ -92,9 +92,8 @@
 
 ## 6. 上线前必须处理的
 
-1. **路由是明文。** 现在用的模型路由走 HTTP、裸 IP，key 和她的话在路上都是明文。
-2. **路由背后是 ChatGPT 账号。** 它走的是 ChatGPT 账号的 Codex 通道，测试时 `gpt-6-chat-thinking` 直接报"not supported when using Codex with a ChatGPT account"。拿个人订阅给 App 的用户提供服务，可能违反条款，账号会被封。正式给用户用之前，换成正规的 API key。
-3. **服务器要上 HTTPS**，并设 `COOKIE_SECURE=1`。
+1. **换掉测试用的模型通道。** 现在接的模型通道只用于开发测试。正式给用户用之前，换成正规的 API key，并且全程走 HTTPS。
+2. **服务器要上 HTTPS**，并设 `COOKIE_SECURE=1`。
 
 ## 7. 要量的
 

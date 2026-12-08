@@ -55,7 +55,7 @@ Read from the environment, or from `server/.env` (ignored by git). Values alread
 | `PRINT_INVITE` | on | `0` to stop printing a dev invitation at start |
 | `LLM_BASE_URL` | `OPENAIROUTER_BASE_URL` | Any OpenAI-compatible base URL, including `/v1` |
 | `LLM_API_KEY` | `OPENAIROUTER_API_KEY` | |
-| `LLM_MODEL` | `gpt-6.2-sol` | Fastest of the router's models in the 2026-12-08 test (about 2.4 s) |
+| `LLM_MODEL` | `gpt-6.2-sol` | Fastest of the models tried on 2026-12-08 |
 | `LLM_REASONING_EFFORT` | `low` | Sent as `reasoning_effort`. `low` took a restatement from 7.7 s to 2.8 s; empty sends nothing. If a model turns it down, the server stops sending it |
 | `LLM_TIMEOUT_MS` | `15000` | After this the reading falls back to the prewritten lines |
 | `LLM_DAILY_CAP` | `600` | Model calls a day for everyone together; prewritten lines after that |
