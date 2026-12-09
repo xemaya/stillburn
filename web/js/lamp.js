@@ -1,10 +1,10 @@
-// The lamp: the first night, the nights after, and the page for when a lamp is not enough.
+// The lamp: the first night, the nights after (reached from the main screen), and the page for when a lamp is not enough.
 
 import { h, screen, say, tap, wait, holdHint, hold, vanish, choose, centreOf } from './ui.js';
 import { api, local } from './api.js';
 import { civilOf, daysBetween, dayKey, parseDayKey } from './rules.js';
-import { LAMP, NIGHTLY, READING, CRISIS } from './copy.js';
-import { flare } from './fx.js';
+import { LAMP, NIGHTLY, READING, CRISIS, VOW } from './copy.js';
+import { flare, flowers } from './fx.js';
 
 function lampView(el, night, { lit = true } = {}) {
   const orb = h(`div.orb${lit ? '.flicker' : '.out'}`, { style: { '--s': '1.7' } });
@@ -34,28 +34,61 @@ export async function firstLamp({ reading, warm }) {
   const v = say(el, words.join(' '), { cls: 'voice small', stagger: 1400 });
   await v.done;
   await tap(el, { text: 'Rest' });
-  return resting(local.get().lamp);
-}
-
-/** The lamp, lit, until tomorrow night. */
-export async function resting(lamp) {
-  const el = await screen();
-  lampView(el, lamp.night);
-  const words = lamp.night < 7 ? LAMP.resting : lamp.vow === 'yes' ? NIGHTLY.saidYes : NIGHTLY.saidNo;
-  el.append(h('p.voice.small', {}, words));
-  el.append(h('div.note', { style: { maxWidth: '18em' } }, lamp.reading?.line || ''));
-  return new Promise(() => {});
 }
 
 // Minutes since six in the evening, so that one in the morning counts as later than eleven at night.
 const evening = (d) => (d.getHours() * 60 + d.getMinutes() - 18 * 60 + 1440) % 1440;
 
-/** Coming back: one line about tonight, then tend the lamp. */
+/** On the seventh night: has it given? */
+async function vow(el, lamp) {
+  const q = say(el, NIGHTLY.seventh, { cls: 'voice small' });
+  await q.done;
+  const yes = h('button.btn', {}, NIGHTLY.yes);
+  const no = h('button.btn.quiet', {}, NIGHTLY.notYet);
+  const row = h('div.row', {}, yes, no);
+  el.append(row);
+  const gave = await choose([[yes, true], [no, false]]);
+  await vanish(row, 400);
+  api.event('vow', { answer: gave ? 'yes' : 'no' });
+  // "Not yet" closes the lamp tonight; "It has" leaves one more visit, to return the vow.
+  local.set({ lamp: { ...lamp, vow: gave ? 'yes' : 'no', vowDay: dayKey(civilOf()), settled: gave ? null : 'tied' } });
+  const a = say(el, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo, { cls: 'voice small' });
+  await a.done;
+  await tap(el, { text: 'Rest' });
+}
+
+/** The day after "It has": hold the lamp once more and let it go out. */
+async function returnVow(lamp) {
+  const el = await screen();
+  const view = lampView(el, 7);
+  const v = say(el, VOW.say, { cls: 'voice small' });
+  await v.done;
+  const hl = holdHint(el, VOW.hint, 1000);
+  await hold(view.hit, { ms: 1600, onDown: hl.down, onUp: hl.up, onProgress: (p) => view.orb.style.setProperty('--s', (1.7 * (1 - p * 0.6)).toFixed(2)) });
+  hl.clear();
+  view.orb.classList.remove('flicker');
+  view.orb.classList.add('out');
+  local.set({ lamp: { ...lamp, settled: 'returned' } });
+  api.event('returned');
+  await vanish(v, 500);
+  flowers({ n: 40 });
+  const a = say(el, VOW.after, { cls: 'voice small' });
+  await a.done;
+  await tap(el, { text: 'Rest' });
+}
+
+/** Tending the lamp, from the main screen: one line about tonight, then hold it until it is bright. */
 export async function nightly(lamp) {
   const now = new Date();
   const today = civilOf(now);
   const last = parseDayKey(lamp.lastDay);
-  if (!last || daysBetween(last, today) <= 0 || lamp.night >= 7) return resting(lamp);
+  if (lamp.vow === 'yes' && !lamp.settled) return returnVow(lamp);
+  if (lamp.night >= 7 && !lamp.vow) {
+    const el = await screen();
+    lampView(el, lamp.night);
+    return vow(el, lamp);
+  }
+  if (!last || daysBetween(last, today) <= 0 || lamp.night >= 7) return;
 
   const gap = daysBetween(last, today);
   const diff = evening(now) - evening(new Date(lamp.lastAt || now));
@@ -86,28 +119,21 @@ export async function nightly(lamp) {
   view.meta.textContent = LAMP.meta(night);
   [...view.nights.children].forEach((d, i) => d.classList.toggle('lit', i < night));
   await Promise.all([vanish(v), vanish(t)]);
+  // Her matter is named here, once the lamp is bright, not on the main screen for anyone to read.
+  const held = [lamp.reading?.line, ...(lamp.also || [])].filter(Boolean);
+  if (held.length) {
+    const m = h('div.note.fade', { style: { maxWidth: '20em' } }, ...held.map((l) => h('div', {}, l)));
+    el.append(m);
+    await wait(60);
+    m.classList.add('on');
+  }
 
   const loosen = lamp.reading?.loosen?.night || 5;
-  if (night >= 7) {
-    const q = say(el, NIGHTLY.seventh, { cls: 'voice small' });
-    await q.done;
-    const yes = h('button.btn', {}, NIGHTLY.yes);
-    const no = h('button.btn.quiet', {}, NIGHTLY.notYet);
-    const row = h('div.row', {}, yes, no);
-    el.append(row);
-    const gave = await choose([[yes, true], [no, false]]);
-    await vanish(row, 400);
-    api.event('vow', { answer: gave ? 'yes' : 'no' });
-    local.set({ lamp: { ...next, vow: gave ? 'yes' : 'no' } });
-    const a = say(el, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo, { cls: 'voice small' });
-    await a.done;
-    return new Promise(() => {});
-  }
+  if (night >= 7) return vow(el, next);
   const word = night < loosen ? NIGHTLY.before : night === loosen ? NIGHTLY.on : NIGHTLY.after;
   const w = say(el, word);
   await w.done;
   await tap(el, { text: 'Rest' });
-  return resting(next);
 }
 
 /** When the words are heavier than a lamp can hold. */

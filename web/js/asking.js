@@ -9,9 +9,17 @@ import { flagsCrisis } from './safety.js';
 import { seal } from './glyphs.js';
 import { flare } from './fx.js';
 
-export async function doors(guess) {
+/** A quiet way back to the main screen, for every step before her words are given. */
+function notNow(el, where) {
+  const b = h('button.btn.quiet.fade', {}, ASK.notNow);
+  el.append(b);
+  return [b, null, where];
+}
+
+export async function doors(guess, { note = ASK.what } = {}) {
   const el = await screen();
   const v = say(el, ASK.bring);
+  const what = h('div.note.fade', {}, note);
   const row = h('div.doors.fade');
   const btns = DOORS.map((d) => {
     const b = h(`button.door${d === guess ? '.lit' : ''}`, { 'aria-label': DOOR_NAMES[d] },
@@ -19,10 +27,13 @@ export async function doors(guess) {
     row.append(b);
     return [b, d];
   });
-  el.append(row);
+  el.append(what, row);
+  const [away] = notNow(el);
   await v.done;
-  row.classList.add('on');
-  const door = await choose(btns);
+  for (const x of [what, row, away]) x.classList.add('on');
+  const door = await choose([...btns, [away, null]]);
+  if (!door) { api.event('notnow', { where: 'door' }); return null; }
+  await Promise.all([vanish(away, 300), vanish(what, 300)]);
   btns.find(([, d]) => d === door)[0].classList.add('open');
   row.classList.add('chosen');
   api.event('door', { door, hit: door === guess });
@@ -44,9 +55,13 @@ export async function shadows(door) {
     return [b, s.key];
   });
   el.append(list);
+  const [away] = notNow(el);
   await v.done;
   list.classList.add('on');
-  const key = await choose(btns);
+  away.classList.add('on');
+  const key = await choose([...btns, [away, null]]);
+  if (!key) { api.event('notnow', { where: 'shadow' }); return null; }
+  away.remove();
   const chosen = btns.find(([, k]) => k === key)[0];
   chosen.classList.add('on');
   list.classList.add('chosen');
@@ -69,13 +84,17 @@ export async function tell(door, shadow) {
   const note = h('div.note', {}, ASK.tellNote);
   const give = h('button.btn', { disabled: true }, ASK.give);
   el.append(ta, note, give);
+  const [away] = notNow(el);
+  away.classList.add('on');
   await v.done;
   ta.focus();
   ta.setSelectionRange(ta.value.length, ta.value.length);
   const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
   const need = words(starter) + 2;
   ta.addEventListener('input', () => { give.disabled = words(ta.value) < need; });
-  await clicked(give);
+  const went = await choose([[give, true], [away, false]]);
+  if (!went) { api.event('notnow', { where: 'tell' }); return null; }
+  away.remove();
   const text = ta.value.trim();
   api.event('tell', { words: words(text) });
   if (flagsCrisis(text)) return { crisis: true };

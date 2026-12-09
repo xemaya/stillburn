@@ -7,3 +7,6 @@ xcuserdata/
 # web prototype server: local database and secrets
 server/data/
 server/.env
+
+# python caches (web/lab tools)
+__pycache__/

@@ -20,10 +20,10 @@ const OBJECTS = new Set(['lamp', 'key', 'thread', 'paper']);
 
 // Funnel events and the props each may carry. Values are short enumerations or numbers, never her words.
 const EVENTS = {
-  arrive: ['hour'], breath: ['bucket'], take: ['object', 'switched'], birth: [], wipe: [], eyes: [], seal: [],
+  arrive: ['hour'], breath: ['bucket'], take: ['object', 'switched'], birth: [], appear: [], seal: [], home: ['dust', 'lamp'], dust: ['level'], ask: [], notnow: ['where'],
   door: ['door', 'hit'], shadow: ['door', 'shadow'], tell: ['words'], restate: ['source', 'attempt'],
   confirm: ['attempt', 'edited'], turn: [], reading: ['source', 'grade', 'lot'], clear: ['remedy'],
-  lamp: ['night'], tend: ['night'], vow: ['answer'], crisis: ['where'],
+  lamp: ['night'], tend: ['night'], vow: ['answer'], returned: [], burned: [], crisis: ['where'],
 };
 
 class HttpError extends Error {
@@ -226,7 +226,8 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       if (!lamp) throw new HttpError(404, 'lamp');
       const day = parseDayKey(b.day);
       const since = day ? daysBetween(parseDayKey(lamp.sealed_day), day) : -1;
-      if (since < 0 || since > 14) throw new HttpError(400, 'input');
+      // Up to six tends, each at most three nights apart (after that the lamp burns down on the phone).
+      if (since < 0 || since > 21) throw new HttpError(400, 'input');
       const last = store.lastTend(lamp.id);
       if (last.day === dayKey(day)) return send(res, 200, { night: last.night, already: true });
       const gap = daysBetween(parseDayKey(last.day), day);

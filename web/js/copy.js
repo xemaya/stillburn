@@ -136,24 +136,38 @@ export const INVITE = {
   birthNote: 'It stays on this phone.',
   give: 'Give it',
   yourStar: 'Your star',
-  wipe: 'It has waited a long time.',
-  wipeHint: 'Wipe away the haze',
-  eyes: 'An image is only wood until its eyes are opened.',
-  eyesHint: 'Touch its eyes',
+  waiting: 'Someone has waited a long time for you.',
   watching: 'It was me, watching.',
   seal: "Press here, and I'll stand at your door from tonight.",
   sealHint: 'Press and hold',
+};
+
+// ---------------------------------------------------------------- the main screen
+
+export const HOME = {
+  ask: 'I have something on my mind',
+  dustHint: 'Tap lightly',
+  away: 'There you are.',
+  first: "I'm here every night. Come when you like.",
+  tend: 'Tend the lamp',
+  lit: 'Lit until tomorrow night',
+  returnVow: 'Return the vow',
+  seventh: 'The seventh night',
+  fullMoon: 'Full moon',
 };
 
 // ---------------------------------------------------------------- the asking
 
 export const ASK = {
   bring: 'Bring me what weighs on you.',
+  notNow: 'Not tonight',
+  what: "We'll name it, find the night it gives, and keep a lamp for it for seven nights.",
+  beside: "Your lamp stays lit. This one I'll hold beside it.",
   hit: 'I thought so.',
   miss: 'Not that one, then. That one can wait. This one first.',
   shadow: "There's a shadow on it. Which one?",
   tell: 'Tell me. However it comes out.',
-  tellNote: "No names needed. What you write here isn't kept.",
+  tellNote: 'No names needed. Your words are sent to be put into one line, and are not stored. Only the line you agree to is kept, on this phone.',
   give: 'Give it to me',
   listening: 'Listening',
   isThis: 'Is this the matter?',
@@ -407,13 +421,17 @@ export const LAMP = {
   resting: 'The lamp is lit. Come back tomorrow night.',
   tend: "Hold the lamp until it's bright again.",
   tendHint: 'Press and hold the lamp',
+  // Asking again while a lamp is lit: the new matter goes to the same lamp.
+  holdsThis: 'Your lamp is still lit. It holds this too.',
+  // Away more than three nights: the lamp ends on its own, with no blame.
+  burned: 'The lamp burned down on its own while you were away. What it held, I kept.',
 };
 
 export const NIGHTLY = {
   earlier: "Earlier than last night. It's lighter, isn't it?",
-  later: 'Later tonight. It held on to you longer today.',
+  later: "Later than last night. The lamp doesn't mind the hour.",
   same: "Same hour as last night. You're keeping time with me.",
-  missed: 'You missed a night. I kept the lamp anyway.',
+  missed: 'The lamp kept its own light. Here it is.',
   before: "It's still holding. So am I.",
   on: "Tonight it gives. You'll feel it before you see it.",
   after: 'Looser now. Keep the light steady.',
@@ -423,6 +441,13 @@ export const NIGHTLY = {
   saidYes: 'Then tomorrow we return the vow. Come back, and bring nothing.',
   // Not given by the seventh night: a free closing. Nothing is sold here, and nothing is left owing.
   saidNo: 'Then tie it here, and leave it with me. Nothing more is owed.',
+};
+
+// The day after the seventh night: the vow is returned and the lamp goes out.
+export const VOW = {
+  say: 'Seven nights, kept. Hold the lamp one last time, and let it go out.',
+  hint: 'Press and hold the lamp',
+  after: "It's yours again. Nothing is owed.",
 };
 
 // ---------------------------------------------------------------- the door, and help

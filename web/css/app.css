@@ -76,6 +76,8 @@ body::after {
 .meta.red { color: var(--cinnabar); }
 .fade { opacity: 0; transition: opacity 1.1s ease; }
 .fade.on { opacity: 1; }
+/* Not there yet, not tappable yet. */
+.fade:not(.on) { pointer-events: none; }
 .title { font-family: var(--serif); font-weight: 500; font-size: clamp(36px, 10vw, 46px); line-height: 1.02; margin: 0; }
 .deva { font-family: var(--deva); color: var(--pearl-dim); font-size: 15px; letter-spacing: .05em; }
 .note { font-family: var(--sans); font-size: 12.5px; color: var(--pearl-faint); line-height: 1.5; max-width: 26em; }
@@ -85,6 +87,7 @@ body::after {
   color: var(--pearl-faint); opacity: 0; transition: opacity 1s; pointer-events: none;
 }
 .hint.on { opacity: 1; animation: breathe 3.4s ease-in-out infinite; }
+.hint.inline { position: static; margin-top: 1.4em; }
 @keyframes breathe { 50% { opacity: .35; } }
 
 /* ---------------------------------------------------------------- controls */
@@ -127,14 +130,15 @@ input.code {
 
 /* ---------------------------------------------------------------- take one */
 
-.objects { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 46px; margin-top: 6px; }
+.objects { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 34px; margin-top: 6px; }
 .obj {
   appearance: none; background: transparent; border: none; cursor: pointer; padding: 0;
-  width: 98px; height: 98px; display: grid; place-items: center; color: var(--pearl); border-radius: 50%;
+  width: 124px; height: 124px; display: grid; place-items: center; color: var(--pearl); border-radius: 50%;
   animation: bob 6s ease-in-out infinite; transition: opacity .6s, filter .6s, transform .5s;
 }
-.obj svg { width: 62px; height: 62px; overflow: visible; filter: drop-shadow(0 0 6px rgba(242, 226, 196, .18)); transition: transform .5s cubic-bezier(.2, .8, .2, 1), filter .5s; }
-.obj.lifted svg { transform: translateY(-10px) scale(1.18); filter: drop-shadow(0 0 14px rgba(242, 226, 196, .55)); }
+.obj img { width: 112px; height: 112px; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none;
+  filter: brightness(.86) drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); transition: transform .5s cubic-bezier(.2, .8, .2, 1), filter .5s; }
+.obj.lifted img { transform: translateY(-10px) scale(1.14); filter: brightness(1.04) drop-shadow(0 0 18px rgba(242, 226, 196, .38)); }
 .objects.has-lift .obj:not(.lifted) { opacity: .3; }
 .objects.taken .obj:not(.lifted) { opacity: 0; pointer-events: none; }
 @keyframes bob { 50% { transform: translateY(-6px); } }
@@ -174,21 +178,43 @@ input.code {
 
 .plate-screen { justify-content: flex-start; gap: 18px; padding-top: calc(env(safe-area-inset-top) + 4vh); }
 .slot { min-height: 7.4em; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
-.plate { position: relative; width: min(70vw, 330px); aspect-ratio: 896 / 1200; overflow: hidden; border-radius: 2px; touch-action: none; transition: width 1.2s ease, opacity 1s ease, box-shadow 2s ease; }
-/* Moving in on the face for the eyes: the image scales inside the frame, the frame stays put. */
-.plate-in { position: absolute; inset: 0; transition: transform 1.5s cubic-bezier(.4, 0, .2, 1); }
-.plate.closeup .plate-in { transform: scale(var(--zoom, 2.8)); }
-.plate img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 2px;
-  filter: grayscale(.6) brightness(.38) contrast(.92); transition: filter 2.4s ease; -webkit-user-drag: none; pointer-events: none; }
-.plate.awake img { filter: none; }
-.plate.awake { box-shadow: 0 0 110px 8px rgba(242, 226, 196, .10); }
+/* The card has no ground of its own: only the engraving, on the night. Nothing on it may draw a box. */
+.plate { position: relative; width: min(70vw, 330px); aspect-ratio: 896 / 1200; touch-action: none; transition: width 1.2s ease, opacity 1s ease; }
+.plate-in { position: absolute; inset: 0; }
+.plate img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover;
+  -webkit-user-drag: none; pointer-events: none; transition: filter 4.2s ease .4s; }
+/* Its glow: the engraving itself, blurred, so the light follows the lines and never makes a box. */
+.plate img.glow { filter: blur(14px) sepia(.35); opacity: 0; transition: opacity 2s ease; }
+/* Appearing: nothing at first, then the figure comes up out of the dark as its light goes out. */
+.plate.unseen { opacity: 0; }
+.plate.unseen img:not(.glow) { filter: grayscale(.5) brightness(.3); }
+.plate.appearing { opacity: 1; transition: opacity 3.6s ease, width 1.2s ease; }
+.plate.appearing img:not(.glow) { filter: none; }
+.plate.awake img.glow { opacity: .3; }
 .plate.small { width: min(42vw, 190px); }
-.plate canvas.haze { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; transition: opacity 1s ease; border-radius: 2px; }
-.eye { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; pointer-events: none; border-radius: 50%; }
-.eye i { width: 13px; height: 13px; border-radius: 50%; background: transparent; border: 1px solid rgba(234, 230, 221, .6); box-shadow: 0 0 10px 1px rgba(242, 226, 196, .16); animation: pulse 1.9s ease-in-out infinite; transition: background .4s, box-shadow .4s, border-color .4s; }
-.eye.done i { width: 8px; height: 8px; background: var(--cinnabar); border-color: transparent; box-shadow: 0 0 16px 6px rgba(200, 55, 45, .55); animation: none; }
-.eye.glint i { animation: glint 1.6s ease forwards; }
-@keyframes glint { 0% { transform: scale(1); } 30% { transform: scale(2.2); background: #FFF8EA; box-shadow: 0 0 24px 10px rgba(255, 244, 220, .8); } 100% { transform: scale(.4); opacity: 0; } }
+
+/* ---------------------------------------------------------------- the main screen */
+
+.home { gap: 12px; padding-bottom: calc(env(safe-area-inset-bottom) + 34px); }
+/* As large as the screen allows: the card is what she came to see. The rest keeps about 330px of height. */
+.home-card { width: min(86vw, 370px, calc((100svh - 330px) * 896 / 1200)); }
+.home-card img.glow { opacity: .24; animation: rest 7s ease-in-out infinite; }
+@keyframes rest { 50% { opacity: .38; } }
+.card-name { font-family: var(--serif); font-size: 19px; color: var(--pearl-dim); letter-spacing: .02em; margin-top: 2px; }
+.home-words { min-height: 4.8em; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; }
+.home-words .voice.line { font-size: clamp(20px, 5.2vw, 24px); max-width: 15.5em; }
+.lamp-row { appearance: none; background: transparent; border: 1px solid transparent; border-radius: 999px; color: var(--pearl);
+  display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 8px; text-align: left; font: inherit; max-width: 100%; }
+button.lamp-row { cursor: pointer; border-color: var(--hair); }
+button.lamp-row:active { background: rgba(234, 230, 221, .06); }
+.lamp-orb { width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.lamp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lamp-for { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16em; }
+.ask { appearance: none; background: transparent; border: none; cursor: pointer; color: var(--pearl-dim);
+  font-family: var(--serif); font-style: italic; font-size: 19px; padding: 12px 6px; margin-top: auto;
+  border-bottom: 1px solid var(--hair); border-radius: 0; }
+.ask:active { color: var(--pearl); }
+canvas.card-dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 
 /* ---------------------------------------------------------------- the seal */
 
@@ -303,7 +329,7 @@ textarea.tell {
 .help a span { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; color: var(--pearl-faint); }
 
 @media (prefers-reduced-motion: reduce) {
-  .obj, .orb.idle, .orb.flicker, .door.lit .frame::after, .eye i, .hint.on { animation: none !important; }
+  .obj, .orb.idle, .orb.flicker, .door.lit .frame::after, .home-card img.glow, .hint.on { animation: none !important; }
 }
 @media (max-height: 700px) {
   .voice { font-size: 23px; }

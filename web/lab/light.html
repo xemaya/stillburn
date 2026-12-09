@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- One frozen moment of a guardian's appearing, for tuning js/lights/<key>.js.
+     /lab/light.html?g=manjushri&t=0.4   (t: 0..1 of the appearing; add &seed=7 to vary the dice) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light lab</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>.screen { transition: none !important; } .plate, .plate img { transition: none !important; } #label { position: fixed; left: 8px; top: 6px; z-index: 9; font: 10px/1 var(--mono); color: rgba(234,230,221,.5); letter-spacing: .1em; }</style>
+</head>
+<body>
+<main id="stage"></main>
+<canvas id="fx"></canvas>
+<div id="label"></div>
+<script type="module" src="/lab/light.js"></script>
+</body>
+</html>
