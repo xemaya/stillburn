@@ -257,7 +257,7 @@ export async function inviteGuardian(chart, warm) {
   el.append(slot, plate);
   await img.decode().catch(() => {});
 
-  // It appears: a point of light opens between the brows, its light goes out, and it is there.
+  // It appears: its light seeps out of the card's own engraving (js/lights), and it is there.
   let line = say(slot, INVITE.waiting, { cls: 'voice small' });
   await line.done;
   await wait(700);
@@ -268,17 +268,18 @@ export async function inviteGuardian(chart, warm) {
   const light = appearLight(chart.guardian, brow, r);
   await wait(900);
   plate.classList.add('appearing');
-  await wait(1800);
-  const rain = flowers({ avoid: plate });
   // The light resolves by the clock; this is only a backstop so the first run can never stall here.
   await Promise.race([light, new Promise((r) => setTimeout(r, 9000))]); // real seconds, not wait(): never cut the light short
   plate.classList.add('awake');
+  // Flowers fall once it is there: nothing from outside competes with its own light while it comes.
+  const rain = flowers({ avoid: plate });
   await wait(600);
 
   // Its name, then its first words: who was watching, what it saw, what it is.
   await vanish(line, 400);
   const name = h('div.fade', {}, h('h1.title', {}, g.name), h('div.deva', {}, g.deva));
   slot.append(name);
+  rain.avoid(name); // the flowers part around its name and words too, so nothing falls on what is being read
   await wait(60);
   name.classList.add('on');
   await wait(1800);
@@ -286,6 +287,7 @@ export async function inviteGuardian(chart, warm) {
   await wait(900);
   const saw = (BREATH.find((b) => b.key === warm?.bucket) || BREATH[1]).callback;
   const words = say(el, `${INVITE.watching} ${saw} ${g.own}`, { cls: 'voice small', stagger: 1500 });
+  rain.avoid(words);
   await words.done;
   await tap(el);
 

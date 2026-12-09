@@ -368,21 +368,33 @@ const PETAL = ['255,246,236', '252,228,226', '246,233,200', '255,250,244'];
 /**
  * Flowers falling from the sky, as in the sutras when a teaching is given. They do not stay on the
  * guardian: those that drift over the card are turned aside and slide off (the Vimalakirti sutra:
- * the flowers do not cling to one who is free of clinging). `avoid` is the card element.
+ * the flowers do not cling to one who is free of clinging). `avoid` is the card element, or a list
+ * of elements; its words can be added once they are on screen with the returned `avoid(el)`.
  */
 export function flowers({ n = 54, avoid = null, ms = 9000 } = {}) {
   ensureFx();
   if (reduceMotion) n = Math.round(n / 3);
-  let box = null;
+  const avoiding = [].concat(avoid || []);
+  let boxes = [];
   let boxAt = -1;
-  // The card to turn aside from: the one given, or whichever card is on screen now.
-  const card = (now) => {
+  // A card is its box; words are only as wide as their text, so the flowers part around the lines, not the screen.
+  // A line is short and wide, too thin to slide off while crossing it, so the flowers start turning aside above it.
+  const extent = (el) => {
+    if (el.querySelector('img')) return { r: el.getBoundingClientRect(), lead: 0 };
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    return { r, lead: Math.min(140, r.width * 0.5) };
+  };
+  // What to turn aside from: what was given, or whichever card is on screen now.
+  const near = (now) => {
     if (now - boxAt > 200) {
-      const el = avoid?.isConnected ? avoid : document.querySelector('.home-card, .plate');
-      box = el ? el.getBoundingClientRect() : null;
+      let els = avoiding.filter((el) => el.isConnected);
+      if (!els.length) els = [document.querySelector('.home-card, .plate')].filter(Boolean);
+      boxes = els.map(extent).filter((b) => b.r.width && b.r.height);
       boxAt = now;
     }
-    return box;
+    return boxes;
   };
   const mine = [];
   for (let i = 0; i < n; i++) {
@@ -391,7 +403,7 @@ export function flowers({ n = 54, avoid = null, ms = 9000 } = {}) {
       x: Math.random() * fx.w, y: -12 - Math.random() * 60, delay: Math.random() * ms * 0.3,
       vy: 0.045 + Math.random() * 0.035, sway: Math.random() * 6.28, sw: 0.6 + Math.random() * 0.9,
       rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.004, size: 2.6 + Math.random() * 3,
-      c: PETAL[i % PETAL.length], a: 0.5 + Math.random() * 0.4, push: 0, life: 0,
+      c: PETAL[i % PETAL.length], a: 0.5 + Math.random() * 0.4, push: 0, off: 0, words: false, below: 0, life: 0,
       step(dt, ctx) {
         this.life += dt;
         if (this.dying) {
@@ -400,14 +412,27 @@ export function flowers({ n = 54, avoid = null, ms = 9000 } = {}) {
         }
         if (this.life < this.delay) return true;
         this.sway += dt * 0.0015 * this.sw;
-        const r = card(performance.now());
         let over = false;
-        if (r && this.x > r.left - 6 && this.x < r.right + 6 && this.y > r.top - 10 && this.y < r.bottom) {
-          over = true;
-          const side = this.x < r.left + r.width / 2 ? -1 : 1;
-          this.push += side * dt * 0.00012;
+        let turning = false;
+        for (const { r, lead } of near(performance.now())) {
+          if (this.x > r.left - 6 && this.x < r.right + 6 && this.y > r.top - 10 - lead && this.y < r.bottom) {
+            turning = true;
+            over = this.y > r.top - 10;
+            if (lead > 0) { this.words = true; this.below = r.bottom; }
+            const side = this.x < r.left + r.width / 2 ? -1 : 1;
+            this.push += side * dt * 0.00012;
+            break;
+          }
         }
-        this.push *= over ? 1 : 0.992;
+        if (!turning && this.words && this.y > this.below) {
+          // Past the words they drift back to where they were falling, like water closing behind a stone: no wake.
+          this.push = 0;
+          const back = this.off * Math.min(1, dt * 0.0016);
+          this.x -= back;
+          this.off -= back;
+          if (Math.abs(this.off) < 1) { this.words = false; this.off = 0; }
+        } else this.push *= turning ? 1 : 0.992;
+        this.off += this.push * dt;
         this.x += (Math.sin(this.sway) * 0.028 + this.push) * dt;
         this.y += this.vy * dt;
         this.rot += this.vr * dt;
@@ -433,7 +458,10 @@ export function flowers({ n = 54, avoid = null, ms = 9000 } = {}) {
     fx.parts.push(p);
   }
   run();
-  return { stop: () => mine.forEach((p) => { if (!p.dying) p.dying = 700; }) };
+  return {
+    stop: () => mine.forEach((p) => { if (!p.dying) p.dying = 700; }),
+    avoid: (el) => { avoiding.push(el); boxAt = -1; },
+  };
 }
 
 /** Flowers belong to the screen they fell on: when the screen changes, the rest fade. */
