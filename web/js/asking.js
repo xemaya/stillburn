@@ -3,11 +3,30 @@
 
 import { h, screen, say, tap, wait, vanish, choose, clicked, centreOf } from './ui.js';
 import { api } from './api.js';
-import { DOORS, DOOR_NAMES, SHADOWS, shadowOf } from './rules.js';
-import { ASK, SHADOW_LINES, STARTERS, RESTATE_FALLBACK, GUARDIANS } from './copy.js';
+import { DOORS, DOOR_NAMES, SHADOWS, addDays, betweenOf, civilOf, dayKey, mansionOf, shadowOf, weekdayOf } from './rules.js';
+import {
+  ACT_VERBS, ASK, BETWEEN, DECLINE, GUARDIANS, PLAN, RESTATE_FALLBACK, SHADOW_LINES, STARTERS,
+} from './copy.js';
 import { flagsCrisis } from './safety.js';
-import { seal } from './glyphs.js';
-import { flare } from './fx.js';
+import { declineOf } from './bounds.js';
+import { OBJECT_SVG, hexagram, seal } from './glyphs.js';
+import { dissolveToPoint, flare } from './fx.js';
+
+// What the guardian brings when the model has said nothing: the lot, the clearing, the lamp.
+export const PLAIN_PLAN = Object.freeze({ route: 'knot', act: null, occasion: false, occasionInDays: null });
+const ROUTES = ['knot', 'when', 'between'];
+
+function planFrom(r) {
+  if (!ROUTES.includes(r.route)) return null;
+  const act = r.route === 'when' && ACT_VERBS[r.act] ? r.act : null;
+  const n = r.occasionInDays;
+  return {
+    route: r.route === 'when' && !act ? 'knot' : r.route,
+    act,
+    occasion: r.occasion === true,
+    occasionInDays: r.occasion === true && Number.isInteger(n) && n >= 0 && n <= 30 ? n : null,
+  };
+}
 
 export async function doors(guess) {
   const el = await screen();
@@ -79,6 +98,8 @@ export async function tell(door, shadow) {
   const text = ta.value.trim();
   api.event('tell', { words: words(text) });
   if (flagsCrisis(text)) return { crisis: true };
+  const no = declineOf(text);
+  if (no) return { decline: no, local: true };
   return { text };
 }
 
@@ -88,23 +109,33 @@ async function listening() {
   return el;
 }
 
-/** Say it back until she recognises it: at most one question, and after two misses she says it herself. */
+/**
+ * Say it back until she recognises it: at most one question, and after two misses she says it herself.
+ * Resolves with the line, the guardian's plan for it (doc 12 §4) and the matter's id on the server.
+ */
 export async function confirm({ door, shadow, text, guardian }) {
   const rejected = [];
   let probe = null;
   let attempt = 0;
+  let matter = null;
+  let plan = PLAIN_PLAN;
+  // Her calendar night, for "on Friday": after midnight it is still the night she began.
+  const today = dayKey(civilOf(new Date()));
   for (;;) {
     attempt++;
     await listening();
     const t0 = performance.now();
     let r;
     try {
-      r = await api.restate({ door, shadow, text, probe, rejected });
+      r = await api.restate({ door, shadow, text, probe, rejected, matter, today });
     } catch {
       r = { line: RESTATE_FALLBACK[shadowOf(door, shadow).block], source: 'template' };
     }
     await wait(Math.max(0, 1800 - (performance.now() - t0)));
+    if (r.matter) matter = r.matter;
     if (r.crisis) return { crisis: true };
+    if (r.decline) return { decline: r.decline };
+    plan = planFrom(r) || plan;
 
     if (r.needMore && r.probe) {
       const el = await screen('top');
@@ -131,12 +162,18 @@ export async function confirm({ door, shadow, text, guardian }) {
     el.append(row);
     await m.done;
     row.classList.add('on');
-    if (await choose([[yes, true], [no, false]])) return sealMatter(r.line, guardian, { attempt, edited: false });
+    if (await choose([[yes, true], [no, false]])) {
+      return { ...(await sealMatter(r.line, guardian, { attempt, edited: false })), plan, matter };
+    }
 
     rejected.push(r.line);
     if (rejected.length >= 2 || r.source === 'template') {
       const edited = await sayItYourWay(r.line);
-      return sealMatter(edited, guardian, { attempt, edited: true });
+      // Her own words now: the same checks as when she first told it.
+      if (flagsCrisis(edited)) return { crisis: true };
+      const no = declineOf(edited);
+      if (no) return { decline: no, local: true };
+      return { ...(await sealMatter(edited, guardian, { attempt, edited: true })), plan, matter };
     }
   }
 }
@@ -170,4 +207,136 @@ async function sealMatter(line, guardian, info) {
   await v.done;
   await wait(700);
   return { line };
+}
+
+/** Not this one, gently. Nothing is cast, lit or sold, and nothing is used up. Doc 12 §10. */
+export async function declined(kind) {
+  const el = await screen();
+  el.append(h('div.meta', {}, DECLINE.meta));
+  const v = say(el, DECLINE[kind] || DECLINE.health, { cls: 'voice small' });
+  await v.done;
+  await wait(900);
+  const a = say(el, DECLINE.after, { cls: 'voice small' });
+  await a.done;
+  const again = h('button.btn', {}, DECLINE.again);
+  el.append(again);
+  await clicked(again);
+}
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** When the mark is for, in her words: "For Sunday", "For the night you go". Null when there is no mark. */
+export function markFor(plan, sealed) {
+  if (plan.occasion) {
+    const d = plan.occasionInDays;
+    if (d === 0) return 'For today';
+    if (d === 1) return 'For tomorrow';
+    if (d >= 2 && d <= 6) return `For ${DAY_NAMES[weekdayOf(addDays(sealed, d))]}`;
+    return 'For the day you walk in';
+  }
+  if (plan.route === 'when') return `For the night you ${ACT_VERBS[plan.act]}`;
+  return null;
+}
+
+const STARS_SVG = `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+  <circle cx="32" cy="32" r="21" opacity=".55"/><circle cx="32" cy="11" r="3.2" fill="currentColor"/>
+  <circle cx="50.2" cy="42.5" r="2" fill="currentColor" opacity=".7"/><circle cx="13.8" cy="42.5" r="2" fill="currentColor" opacity=".7"/></svg>`;
+
+/** Before the sky turns, the guardian lays out what it will bring, one tool to a line. Doc 12 §6.3. */
+export async function planAhead({ plan, guardian, sealed }) {
+  const el = await screen();
+  el.append(h('div.meta', {}, PLAN.meta));
+  const icon = (node) => h('div.ic', {}, node);
+  const svg = (markup) => { const d = h('div.ic'); d.innerHTML = markup; return d; };
+  const lot = hexagram({ number: 0, lines: [1, 0, 1, 1, 0, 1], moving: 0 }, { small: true, shown: true });
+  const rows = [[icon(lot), PLAN.lot]];
+  if (plan.route === 'when') rows.push([svg(STARS_SVG), PLAN.when(plan.act)]);
+  if (plan.route === 'between') rows.push([svg(STARS_SVG), PLAN.between]);
+  const day = markFor(plan, sealed);
+  if (day) {
+    const s = seal(GUARDIANS[guardian].bija, { small: true });
+    s.classList.add('stamped');
+    rows.push([icon(s), PLAN.mark(day)]);
+  }
+  rows.push([svg(OBJECT_SVG.lamp), PLAN.lamp]);
+  const list = h('div.plan');
+  el.append(list);
+  for (const [ic, text] of rows) {
+    const row = h('div.plan-row', {}, ic, h('p', {}, text));
+    list.append(row);
+    await wait(60);
+    row.classList.add('on');
+    await wait(1500);
+  }
+  api.event('plan', { route: plan.route, act: plan.act || 'none', occasion: plan.occasion });
+  await tap(el, { delay: 600 });
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+  'November', 'December'];
+
+/**
+ * Their birthday, for the current between two stars (doc 12 §5). It is read once, turned into their
+ * star, and dropped: only the pair of kinds goes on. Resolves with { x, y }, or null if she doesn't know.
+ */
+export async function theirStar(natal) {
+  const el = await screen();
+  const v = say(el, BETWEEN.ask, { cls: 'voice small' });
+  const select = (cls, label, options) => {
+    const s = h(`select.${cls}.unset`, { 'aria-label': label });
+    s.append(h('option', { value: '', disabled: true, selected: true }, label));
+    for (const [value, text] of options) s.append(h('option', { value }, text));
+    return s;
+  };
+  const top = new Date().getFullYear();
+  const month = select('month', 'Month', MONTHS.map((m, i) => [i + 1, m]));
+  const day = select('day', 'Day', Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]));
+  const year = select('year', 'Year', Array.from({ length: top - 1920 + 1 }, (_, i) => [top - i, top - i]));
+  const box = h('div.datebox.fade', {}, month, day, year);
+  const note = h('div.note.fade', {}, BETWEEN.note);
+  const go = h('button.btn', { disabled: true }, BETWEEN.reckon);
+  const no = h('button.btn.quiet', {}, BETWEEN.dontKnow);
+  const row = h('div.row.fade', {}, go, no);
+  el.append(box, note, row);
+  await v.done;
+  for (const x of [box, note, row]) x.classList.add('on');
+
+  const valid = () => {
+    const [y, m, d] = [+year.value, +month.value, +day.value];
+    if (!y || !m || !d) return null;
+    return new Date(Date.UTC(y, m - 1, d)).getUTCMonth() === m - 1 ? { y, m, d } : null;
+  };
+  for (const s of [month, day, year]) {
+    s.addEventListener('change', () => {
+      s.classList.toggle('unset', !s.value);
+      go.disabled = !valid();
+    });
+  }
+  const known = await choose([[go, true], [no, false]]);
+  api.event('between', { given: known });
+  if (!known) {
+    await Promise.all([vanish(box, 300), vanish(note, 300), vanish(row, 300), vanish(v, 400)]);
+    const u = say(el, BETWEEN.unknown, { cls: 'voice small' });
+    await u.done;
+    await wait(1200);
+    return null;
+  }
+
+  // Their star is all that is kept. The date turns to light and is gone.
+  let date = valid();
+  const theirs = mansionOf(date);
+  const big = h('div.date-big', {}, `${MONTHS[date.m - 1].slice(0, 3)} ${date.d} ${date.y}`);
+  date = null;
+  for (const s of [month, day, year]) s.value = '';
+  box.replaceWith(big);
+  await Promise.all([vanish(note, 300), vanish(row, 300), vanish(v, 400)]);
+  await wait(500);
+  const c = centreOf(el);
+  await dissolveToPoint(big, c);
+  flare(c.x, c.y, { r: 30 });
+  big.remove();
+  const t = say(el, BETWEEN.theirs(theirs), { cls: 'voice small' });
+  await t.done;
+  await wait(1400);
+  return betweenOf(natal, theirs);
 }

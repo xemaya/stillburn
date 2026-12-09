@@ -1,7 +1,8 @@
 // SQLite storage. What is kept: invitations, anonymous accounts, sessions (hashed), the derived
-// chart (mansion and guardian, never the birth date), lamps (door, shadow, block, remedy, lot:
-// no words), nights tended, usage counters, and funnel events with small enumerated props.
-// Nothing she types is ever stored.
+// chart (mansion and guardian, never the birth date), matters (only how many model calls each has
+// had, and the route the guardian took), lamps (door, shadow, block, remedy, lot: no words), nights
+// tended, usage counters, and funnel events with small enumerated props.
+// Nothing she types is ever stored, and nor is why a matter was turned away.
 
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -32,6 +33,16 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS matters (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  restates INTEGER NOT NULL DEFAULT 0,
+  readings INTEGER NOT NULL DEFAULT 0,
+  route TEXT,
+  declined INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS matters_user ON matters(user_id);
 CREATE TABLE IF NOT EXISTS lamps (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -76,6 +87,11 @@ export function openStore(path) {
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  // Columns added after the first prototype.
+  const has = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col);
+  if (!has('lamps', 'matter_id')) db.exec('ALTER TABLE lamps ADD COLUMN matter_id TEXT');
+  // status: lit, then returned (the vow, the night after "It has") or tied (the seventh night, "Not yet").
+  if (!has('lamps', 'closed_day')) db.exec('ALTER TABLE lamps ADD COLUMN closed_day TEXT');
 
   const q = (sql) => db.prepare(sql);
   const s = {
@@ -94,11 +110,18 @@ export function openStore(path) {
     usage: q('SELECT n FROM usage WHERE user_id = ? AND day = ? AND kind = ?'),
     bump: q(`INSERT INTO usage (user_id, day, kind, n) VALUES (?, ?, ?, 1)
              ON CONFLICT (user_id, day, kind) DO UPDATE SET n = n + 1`),
-    insertLamp: q(`INSERT INTO lamps (id, user_id, created_at, sealed_day, door, shadow, block, remedy, lot, grade, loosen_night)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    insertMatter: q('INSERT INTO matters (id, user_id, created_at) VALUES (?, ?, ?)'),
+    matter: q('SELECT * FROM matters WHERE id = ? AND user_id = ?'),
+    bumpRestates: q('UPDATE matters SET restates = restates + 1 WHERE id = ?'),
+    bumpReadings: q('UPDATE matters SET readings = readings + 1 WHERE id = ?'),
+    route: q('UPDATE matters SET route = ? WHERE id = ?'),
+    decline: q('UPDATE matters SET declined = 1 WHERE id = ?'),
+    insertLamp: q(`INSERT INTO lamps (id, user_id, created_at, sealed_day, door, shadow, block, remedy, lot, grade, loosen_night, matter_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     lamp: q('SELECT * FROM lamps WHERE id = ? AND user_id = ?'),
     lampsOf: q('SELECT id, sealed_day, door, shadow, block, remedy, lot, grade, loosen_night, status FROM lamps WHERE user_id = ? ORDER BY created_at'),
     lastTend: q('SELECT * FROM tends WHERE lamp_id = ? ORDER BY night DESC LIMIT 1'),
+    closeLamp: q("UPDATE lamps SET status = ?, closed_day = ? WHERE id = ? AND status = 'lit'"),
     insertTend: q('INSERT INTO tends (lamp_id, night, day, at) VALUES (?, ?, ?, ?)'),
     insertEvent: q('INSERT INTO events (user_id, at, name, props) VALUES (?, ?, ?, ?)'),
   };
@@ -145,9 +168,22 @@ export function openStore(path) {
     usage: (userId, day, kind) => s.usage.get(userId, day, kind)?.n || 0,
     bumpUsage: (userId, day, kind) => s.bump.run(userId, day, kind),
 
+    /** One matter: from the first restatement to its lamp. The model is called a bounded number of times per matter. */
+    newMatter(userId) {
+      const id = randomUUID();
+      s.insertMatter.run(id, userId, Date.now());
+      return s.matter.get(id, userId);
+    },
+    matter: (id, userId) => (typeof id === 'string' && id.length <= 64 ? s.matter.get(id, userId) || null : null),
+    countRestate: (id) => s.bumpRestates.run(id),
+    countReading: (id) => s.bumpReadings.run(id),
+    setRoute: (id, route) => s.route.run(route, id),
+    setDeclined: (id) => s.decline.run(id),
+
     addLamp(userId, l) {
       const id = randomUUID();
-      s.insertLamp.run(id, userId, Date.now(), l.sealedDay, l.door, l.shadow, l.block, l.remedy, l.lot, l.grade, l.loosenNight);
+      s.insertLamp.run(id, userId, Date.now(), l.sealedDay, l.door, l.shadow, l.block, l.remedy, l.lot, l.grade, l.loosenNight,
+        l.matterId || null);
       s.insertTend.run(id, 1, l.sealedDay, Date.now());
       return id;
     },
@@ -155,6 +191,7 @@ export function openStore(path) {
     lampsOf: (userId) => s.lampsOf.all(userId),
     lastTend: (lampId) => s.lastTend.get(lampId) || null,
     addTend: (lampId, night, day) => s.insertTend.run(lampId, night, day, Date.now()),
+    closeLamp: (lampId, status, day) => s.closeLamp.run(status, day, lampId),
 
     addEvent: (userId, name, props) => s.insertEvent.run(userId, Date.now(), name, props ? JSON.stringify(props) : null),
   };

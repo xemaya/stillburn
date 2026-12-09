@@ -332,6 +332,95 @@ export function loosenNight({ natal, sealed, cls }) {
     || nights[nights.length - 1];
 }
 
+// ---------------------------------------------------------------- the nights: when to act
+
+// What the sutra keeps each kind of night for (p0391b19-b25; doc 12 §3), by what she has to do.
+// best: the sutra's own nights for it. then: what is reached for, in order, when none of those falls
+// in the lamp's nights (six nights cover six of the nine kinds, so one always does). avoid: nights to
+// keep off. Still nights (Return, Seed, rakshasa) are always kept off: "start nothing".
+export const ACT_NIGHTS = {
+  speak: { best: ['breaking'], then: ['echo', 'bloom'], avoid: ['ebb'] },
+  leave: { best: ['ease'], then: ['echo', 'friend'], avoid: ['ebb', 'edge', 'breaking'] },
+  mend: { best: ['edge', 'friend', 'kin'], then: ['echo', 'bloom'], avoid: ['breaking'] },
+  finish: { best: ['ripen'], then: ['echo', 'bloom', 'friend'], avoid: [] },
+  begin: { best: ['echo', 'bloom'], then: ['ease', 'friend'], avoid: ['ebb'] },
+};
+
+/** Nights 2..7 of a lamp sealed on `sealed`, with their kind for her and whether they are still. */
+export function lampNights({ natal, sealed }) {
+  const nights = [];
+  for (let n = 2; n <= 7; n++) {
+    const date = addDays(sealed, n - 1);
+    nights.push({ night: n, date, kind: kindOfNight(natal, date), still: isStillNight(natal, date) });
+  }
+  return nights;
+}
+
+/**
+ * The night to act on, from the lamp's nights 2..7, and the nights before it to keep off.
+ * { night, date, kind, best, keepOff: [{ night, date, kind, still }] }, or null if no night will do.
+ */
+export function whenToAct({ natal, sealed, act }) {
+  const rule = ACT_NIGHTS[act];
+  if (!rule) return null;
+  const nights = lampNights({ natal, sealed });
+  const open = nights.filter((x) => !x.still && !rule.avoid.includes(x.kind));
+  const pick = open.find((x) => rule.best.includes(x.kind))
+    || rule.then.map((k) => open.find((x) => x.kind === k)).find(Boolean)
+    || open[0];
+  if (!pick) return null;
+  const keepOff = nights.filter((x) => x.night < pick.night && (x.still || rule.avoid.includes(x.kind)));
+  return { ...pick, best: rule.best.includes(pick.kind), keepOff };
+}
+
+// ---------------------------------------------------------------- the lamp's later nights
+
+/**
+ * Tonight, for nights 2 to 7 (doc 12 §7). Counted by the calendar from the sealing, as the stars count
+ * it, not by how many times the lamp was tended: a missed night still passes. Whether it is the night
+ * it gives, the night to act, or the eve of the act or of the day she walks in.
+ */
+export function tonightOf({ natal, sealed, today, loosen, actDay = null, markDay = null }) {
+  const night = daysBetween(sealed, today) + 1;
+  const special = specialNight(today);
+  const tomorrow = dayKey(addDays(today, 1));
+  return {
+    night,
+    kind: kindOfNight(natal, today),
+    still: isStillNight(natal, today),
+    special: special === 'still' ? null : special,
+    gives: night === loosen,
+    phase: night < loosen ? 'before' : night === loosen ? 'gives' : 'after',
+    act: !!actDay && actDay === dayKey(today),
+    actEve: !!actDay && actDay === tomorrow,
+    // The mark is for one day: the day she walks in, or the night to act. Only that day, and its eve.
+    markToday: !!markDay && markDay === dayKey(today),
+    markEve: !!markDay && markDay === tomorrow,
+  };
+}
+
+// ---------------------------------------------------------------- between two stars
+
+// The sutra (p0391b14-b18): see which kind their star falls on, counted from yours, and which yours
+// falls on, counted from theirs; Bloom, Ease, Ripen, Friend and Kin are the good ones. Only that is
+// used, as which way the current runs between the two stars (doc 10a §4.2): never stay or go.
+export const GOOD_BETWEEN = ['bloom', 'ease', 'ripen', 'friend', 'kin'];
+
+/** x: the kind their star is for her. y: the kind hers is for them. Six pairs in all. */
+export function betweenOf(hers, theirs) {
+  return { x: kindOf(steps(hers, theirs)), y: kindOf(steps(theirs, hers)) };
+}
+
+/** 'both' | 'toHer' | 'fromHer' | 'still' | 'old' | 'forming' */
+export function currentOf({ x, y }) {
+  if (x === 'origin') return 'still';
+  if (x === 'echo') return 'old';
+  if (x === 'seed') return 'forming';
+  const toHer = GOOD_BETWEEN.includes(x);
+  const fromHer = GOOD_BETWEEN.includes(y);
+  return toHer && fromHer ? 'both' : toHer ? 'toHer' : 'fromHer';
+}
+
 // ---------------------------------------------------------------- the whole skeleton
 
 /**

@@ -12,11 +12,16 @@ import {
   BLOCK_NAMES, GRADES, GUARDIAN_KEYS, REMEDY_KEYS, civilOf, daysBetween, dayKey, parseDayKey, shadowOf,
 } from '../../web/js/rules.js';
 import { flagsCrisis } from '../../web/js/safety.js';
+import { declineOf } from '../../web/js/bounds.js';
 import { reading, restate } from './oracle.js';
 
 const COOKIE = 'sb_session';
 const SESSION_TTL = 365 * 86400_000;
 const OBJECTS = new Set(['lamp', 'key', 'thread', 'paper']);
+
+// Model calls per matter (doc 12 §8): the restatement once, plus a question and a "Not quite";
+// the reading once. Past these the prewritten lines are used, and nothing is refused.
+export const MATTER_LIMITS = { restate: 3, reading: 1 };
 
 // Funnel events and the props each may carry. Values are short enumerations or numbers, never her words.
 const EVENTS = {
@@ -24,6 +29,12 @@ const EVENTS = {
   door: ['door', 'hit'], shadow: ['door', 'shadow'], tell: ['words'], restate: ['source', 'attempt'],
   confirm: ['attempt', 'edited'], turn: [], reading: ['source', 'grade', 'lot'], clear: ['remedy'],
   lamp: ['night'], tend: ['night'], vow: ['answer'], crisis: ['where'],
+  // Why a matter was turned away is not kept, only where it was noticed.
+  decline: ['where'], plan: ['route', 'act', 'occasion'], between: ['given'], mark: ['saved'],
+  // A later night: what she tapped, whether she broke it again, whether she gave the lamp something (never what).
+  night: ['answer', 'again', 'gave'],
+  // The lamp closed (returned or tied), and what she chose at the shop after a returned vow.
+  close: ['outcome'], shop: ['choice'],
 };
 
 class HttpError extends Error {
@@ -101,13 +112,16 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
     night: store.lastTend(l.id)?.night || 1, lastDay: store.lastTend(l.id)?.day || l.sealed_day,
   });
 
-  /** Run one model job under the per-person and global limits. useModel is false past the global cap. */
-  async function modelJob(user, kind, perDay, job) {
+  /**
+   * Run one model job under the per-person, per-matter and global limits. useModel is false past the
+   * matter's share or the global cap: the job then answers with prewritten lines.
+   */
+  async function modelJob(user, kind, perDay, job, { allowed = true } = {}) {
     const today = utcDay();
     if (store.usage(user.id, today, kind) >= perDay) throw new HttpError(429, 'limit');
     if (inflight.has(user.id)) throw new HttpError(429, 'busy');
     store.bumpUsage(user.id, today, kind);
-    const useModel = llm.configured && store.usage('*', today, 'model') < cfg.llm.dailyCap;
+    const useModel = allowed && llm.configured && store.usage('*', today, 'model') < cfg.llm.dailyCap;
     if (useModel) store.bumpUsage('*', today, 'model');
     inflight.add(user.id);
     try {
@@ -181,11 +195,30 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
         probe = { question, answer };
       }
       const rejected = Array.isArray(b.rejected) ? b.rejected.map((x) => str(x, 300)).filter(Boolean).slice(0, 3) : [];
-      if (flagsCrisis(text) || (probe && flagsCrisis(probe.answer))) return send(res, 200, { crisis: true });
-      const out = await modelJob(user, 'restate', cfg.limits.restatePerDay, (useModel) =>
-        restate(llm, { door: b.door, shadow: b.shadow, text, probe, rejected, useModel }));
+      // Her own calendar day, for "on Thursday". Within a day of the server's, or the server's.
+      const asked = parseDayKey(b.today);
+      const serverDay = civilOf(new Date(), 0);
+      const today = dayKey(asked && Math.abs(daysBetween(serverDay, asked)) <= 1 ? asked : serverDay);
+      // The matter this belongs to: the one she is in, or a new one.
+      const matter = store.matter(b.matter, user.id) || store.newMatter(user.id);
+      const reply = (body) => send(res, 200, { ...body, matter: matter.id });
+      if (flagsCrisis(text) || (probe && flagsCrisis(probe.answer))) return reply({ crisis: true });
+      if (declineOf(text) || (probe && declineOf(probe.answer))) {
+        store.setDeclined(matter.id);
+        store.addEvent(user.id, 'decline', { where: 'server' });
+        return reply({ decline: declineOf(text) || declineOf(probe.answer) });
+      }
+      const out = await modelJob(user, 'restate', cfg.limits.restatePerDay, (useModel) => {
+        if (useModel) store.countRestate(matter.id);
+        return restate(llm, { door: b.door, shadow: b.shadow, text, probe, rejected, today, useModel });
+      }, { allowed: matter.restates < MATTER_LIMITS.restate });
       if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'restate-model' });
-      return send(res, 200, out);
+      if (out.decline) {
+        store.setDeclined(matter.id);
+        store.addEvent(user.id, 'decline', { where: 'model' });
+      }
+      if (out.route) store.setRoute(matter.id, out.route);
+      return reply(out);
     }
 
     if (route === 'POST /api/reading') {
@@ -198,10 +231,18 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
         throw new HttpError(400, 'input');
       }
       if (flagsCrisis(text) || flagsCrisis(line)) return send(res, 200, { crisis: true });
-      const out = await modelJob(user, 'reading', cfg.limits.readingPerDay, (useModel) =>
-        reading(llm, { door: b.door, shadow: b.shadow, grade: b.grade, line, text, object, still: b.still, useModel }));
+      const matter = store.matter(b.matter, user.id) || store.newMatter(user.id);
+      if (declineOf(text) || declineOf(line)) {
+        store.setDeclined(matter.id);
+        store.addEvent(user.id, 'decline', { where: 'server' });
+        return send(res, 200, { decline: declineOf(text) || declineOf(line), matter: matter.id });
+      }
+      const out = await modelJob(user, 'reading', cfg.limits.readingPerDay, (useModel) => {
+        if (useModel) store.countReading(matter.id);
+        return reading(llm, { door: b.door, shadow: b.shadow, grade: b.grade, line, text, object, still: b.still, useModel });
+      }, { allowed: matter.readings < MATTER_LIMITS.reading });
       if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'reading-model' });
-      return send(res, 200, out);
+      return send(res, 200, { ...out, matter: matter.id });
     }
 
     if (route === 'POST /api/lamp') {
@@ -215,7 +256,7 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       }
       const id = store.addLamp(user.id, {
         sealedDay: dayKey(sealed), door: b.door, shadow: b.shadow, block: b.block, remedy: b.remedy,
-        lot: b.lot, grade: b.grade, loosenNight: b.loosenNight,
+        lot: b.lot, grade: b.grade, loosenNight: b.loosenNight, matterId: store.matter(b.matter, user.id)?.id,
       });
       return send(res, 201, { id, night: 1 });
     }
@@ -235,6 +276,23 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       const night = last.night + 1;
       store.addTend(lamp.id, night, dayKey(day));
       return send(res, 200, { night, missed: gap > 1 });
+    }
+
+    // A lamp closes once, after its seventh night: tied on that night ("Not yet"), or returned on a
+    // night after it ("It has"). Returning the vow costs nothing.
+    if (route === 'POST /api/lamp/close') {
+      const b = await readJson(req);
+      const lamp = typeof b.id === 'string' ? store.lamp(b.id, user.id) : null;
+      if (!lamp) throw new HttpError(404, 'lamp');
+      if (!['returned', 'tied'].includes(b.outcome)) throw new HttpError(400, 'input');
+      if (lamp.status !== 'lit') return send(res, 200, { status: lamp.status, already: true });
+      const last = store.lastTend(lamp.id);
+      if (!last || last.night < 7) throw new HttpError(409, 'not yet');
+      const day = parseDayKey(b.day);
+      const after = day ? daysBetween(parseDayKey(last.day), day) : -1;
+      if (after < (b.outcome === 'returned' ? 1 : 0) || after > 30) throw new HttpError(400, 'input');
+      store.closeLamp(lamp.id, b.outcome, dayKey(day));
+      return send(res, 200, { status: b.outcome });
     }
 
     if (route === 'POST /api/event') {

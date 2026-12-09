@@ -20,15 +20,30 @@ export async function clearing(remedy, { line, guardian }) {
   await tap(el);
 }
 
+/**
+ * Once more, smaller (doc 12 §7): on a later night when it pressed, and the night is not a still one,
+ * the same act again with half the hold. It counts as part of the night, not as a new clearing.
+ */
+export async function clearAgain(remedy, { line, guardian, intro }) {
+  const R = REMEDIES[remedy];
+  const el = await screen();
+  const v = say(el, intro, { cls: 'voice small' });
+  await ACTS[remedy](el, { line, guardian, ready: v.done, hintText: R.hint, k: 0.5 });
+  await vanish(v, 500);
+  await say(el, R.after, { cls: 'voice small' }).done;
+  await wait(1200);
+}
+
+// k shortens the holds, for the smaller act on a later night.
 const ACTS = {
-  async burn(el, { line, ready, hintText }) {
+  async burn(el, { line, ready, hintText, k = 1 }) {
     const paper = h('div.paperline', {}, line);
     el.append(paper);
     await ready;
     const hl = holdHint(el, hintText, 1400);
     let lastEmber = 0;
     await hold(paper, {
-      ms: 2800,
+      ms: 2800 * k,
       accumulate: true,
       onDown: hl.down,
       onUp: hl.up,
@@ -68,14 +83,14 @@ const ACTS = {
     paper.style.opacity = '.35';
   },
 
-  async untie(el, { ready, hintText }) {
+  async untie(el, { ready, hintText, k = 1 }) {
     const canvas = h('canvas.knot', { role: 'button', 'aria-label': 'The knot' });
     el.append(canvas);
     await wait(30);
-    const k = knot(canvas);
+    const tie = knot(canvas);
     await ready;
     const hl = holdHint(el, hintText, 1200);
-    await hold(canvas, { ms: 2400, accumulate: true, onDown: hl.down, onUp: hl.up, onProgress: (p) => k.set(p) });
+    await hold(canvas, { ms: 2400 * k, accumulate: true, onDown: hl.down, onUp: hl.up, onProgress: (p) => tie.set(p) });
     hl.clear();
     canvas.style.transition = 'opacity 1.2s';
     canvas.style.opacity = '0';
@@ -138,7 +153,7 @@ const ACTS = {
     paper.remove();
   },
 
-  async callback(el, { ready, hintText }) {
+  async callback(el, { ready, hintText, k = 1 }) {
     const core = h('div.orb', { style: { '--s': '.6', transition: 'transform .3s ease' } });
     const hit = h('div.gather', { role: 'button', 'aria-label': 'Call it back' }, core);
     el.append(hit);
@@ -150,7 +165,7 @@ const ACTS = {
       core.style.setProperty('--s', (0.6 + (2.2 * lights.homeCount()) / lights.total).toFixed(2));
     }, 120);
     const held = hold(hit, {
-      ms: 4200,
+      ms: 4200 * k,
       accumulate: true,
       onDown: () => { hl.down(); lights.pull(true); },
       onUp: () => { hl.up(); lights.pull(false); },

@@ -28,6 +28,7 @@ export const api = {
   reading: (p) => post('/api/reading', p),
   lamp: (p) => post('/api/lamp', p),
   tend: (p) => post('/api/lamp/tend', p),
+  close: (p) => post('/api/lamp/close', p),
   event: (name, props) => post('/api/event', { name, props }).catch(() => {}),
 };
 

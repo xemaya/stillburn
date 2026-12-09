@@ -2,7 +2,7 @@
 // Lines in the opening come from docs/review-2026-12-08/09-the-opening.md; the reading's
 // fixed parts from 10-the-old-rules.md.
 
-import { KIND_NAMES, mansionName } from './rules.js';
+import { KIND_NAMES, mansionName, weekdayOf } from './rules.js';
 
 // ---------------------------------------------------------------- guardians
 
@@ -135,7 +135,6 @@ export const INVITE = {
   birth: 'Every guardian knows its own by the night they were born. Tell it yours.',
   birthNote: 'It stays on this phone.',
   give: 'Give it',
-  yourStar: 'Your star',
   wipe: 'It has waited a long time.',
   wipeHint: 'Wipe away the haze',
   eyes: 'An image is only wood until its eyes are opened.',
@@ -162,6 +161,34 @@ export const ASK = {
   yourWay: 'Then say it your way.',
   none: 'None of these',
   sealed: 'Then this is the matter.',
+};
+
+// ---------------------------------------------------------------- what the stars are not asked
+
+// docs/review-2026-12-08/12-the-guardian-as-agent.md §10. Nothing is cast, lit or sold here, and the
+// first lamp is kept for her next matter.
+export const DECLINE = {
+  meta: 'Not this one',
+  health: "This one belongs to a doctor, and to the people beside you. The stars don't reach it.",
+  legal: "This one belongs to a lawyer. The stars don't sit in courtrooms.",
+  pregnancy: "This one belongs to a doctor, and to whoever stands beside you through it. The stars don't reach it.",
+  bets: "The stars don't pick numbers, and I won't guess with what's yours.",
+  after: 'Nothing has been used up. Bring me something else that weighs on you.',
+  again: 'Bring something else',
+};
+
+// ---------------------------------------------------------------- what the guardian will bring
+
+// Doc 12 §4 and §6.3: before the sky turns, she sees what will be asked of the lot and the stars.
+export const ACT_VERBS = { speak: 'say it', leave: 'go', mend: 'reach out', finish: 'finish it', begin: 'begin' };
+
+export const PLAN = {
+  meta: "Here's what we'll do",
+  lot: "We'll cast your lot. It names what holds you.",
+  when: (act) => `Then we'll ask the stars which night to ${ACT_VERBS[act]}.`,
+  between: "Then we'll ask the stars what runs between your star and theirs.",
+  mark: (day) => `${day}, I'll draw you a mark to carry in.`,
+  lamp: "Then you'll break its hold, and I'll keep the lamp.",
 };
 
 export const SHADOW_LINES = {
@@ -225,6 +252,9 @@ export const RESTATE_FALLBACK = {
 // ---------------------------------------------------------------- turning the sky
 
 export const TURN = {
+  // Her star is first shown here, just before the turn, because the turn is reckoned from it.
+  born: (m) => `The night you were born, the sky stood at ${mansionName(m)}.`,
+  yourStar: 'Your star',
   prompt: 'Turn the sky.',
   hint: 'Swipe the ring',
   tonight: (m) => `Tonight the sky stands at ${mansionName(m)}.`,
@@ -367,6 +397,100 @@ export function loosenLine({ night, kind }) {
   return `It gives on the ${ORDINALS[night]} night, ${article(k)} ${k} night. ${rest}`;
 }
 
+// ---------------------------------------------------------------- the nights: when to act
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export function ordinal(n) {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+  return `${n}${s}`;
+}
+
+/** "Monday the 14th" */
+export const dayLabel = (c) => `${DAY_NAMES[weekdayOf(c)]} the ${ordinal(c.d)}`;
+
+// What the old book keeps each kind of night for (sutra p0391b19-b25). Bloom is not in that passage.
+export const KEPT_FOR = {
+  breaking: 'The old book keeps Break nights for facing down what works against you.',
+  ease: 'The old book keeps Ease nights for moving on and going far.',
+  edge: 'The old book keeps Edge nights for making bonds and coming together.',
+  friend: 'The old book keeps Friend nights for making friends.',
+  kin: 'The old book keeps Kin nights for making friends.',
+  ripen: 'The old book keeps Ripen nights for study and learning.',
+  echo: 'On an Echo night, the old book says, whatever you do goes well.',
+  bloom: 'On a Bloom night your light is up.',
+};
+
+// When none of the nights the old book keeps for it falls in the lamp's seven, the night chosen
+// instead is spoken of plainly, not as if the book kept it for this.
+const PLAIN_WHY = {
+  echo: KEPT_FOR.echo,
+  bloom: 'On a Bloom night your light is up.',
+  friend: 'On a Friend night help is nearer than it looks.',
+  kin: 'On a Kin night you are less alone than you feel.',
+  ease: 'On an Ease night the ground settles under you.',
+};
+
+const nightName = (x) => (x.still ? 'a still night' : `${article(KIND_NAMES[x.kind])} ${KIND_NAMES[x.kind]} night`);
+
+export const NIGHTS = {
+  meta: (act) => `When to ${ACT_VERBS[act]}`,
+  /** "Go on Monday the 14th, an Ease night." Said once if it is also the night it gives. */
+  on(act, pick, gives) {
+    const verb = ACT_VERBS[act][0].toUpperCase() + ACT_VERBS[act].slice(1);
+    return gives ? `${verb} on the night it gives: ${dayLabel(pick.date)}.` : `${verb} on ${dayLabel(pick.date)}, ${nightName(pick)}.`;
+  },
+  why: (pick) => (pick.best ? KEPT_FOR[pick.kind] : PLAIN_WHY[pick.kind]) || '',
+  /** "Not on Friday the 11th: a still night." The nearest two before it, at most. */
+  keepOff: (list) => list.slice(-2).map((x) => `Not on ${dayLabel(x.date)}: ${nightName(x)}.`).join(' '),
+  none: 'No night this week is for it. Let the lamp burn down first.',
+};
+
+// ---------------------------------------------------------------- between two stars
+
+// Doc 12 §5 and 10a §4.2: only which way the current runs between the stars, and how she stands on
+// her side. Never what they think or will do, and never stay or go.
+export const BETWEEN = {
+  ask: 'Do you know the night they were born?',
+  note: "Only to reckon their star. It's used once, then forgotten. It never leaves this phone.",
+  reckon: 'Reckon their star',
+  dontKnow: "I don't",
+  unknown: 'Then the lot will speak for both of you.',
+  theirs: (m) => `Their star stands at ${mansionName(m)}.`,
+  meta: 'Between your stars',
+  falls: ({ x, y }) => `Their star falls on your ${KIND_NAMES[x]}. Yours falls on their ${KIND_NAMES[y]}.`,
+  current: {
+    both: 'The current runs both ways. The old book counts this good from either side.',
+    toHer: 'The current runs toward you: from their star to yours, the old book counts it good. The other way, it runs uphill.',
+    fromHer: 'The current runs from you to them: from your star to theirs, the old book counts it good. Back toward you, it runs uphill.',
+    still: 'Yours is the same star. The water stands still between you; no current carries either of you.',
+    old: 'The current here comes from further back than either of you.',
+    forming: 'The current is still forming, under where either of you can see.',
+  },
+  stand: {
+    both: 'On your side, you can stop bracing.',
+    toHer: 'On your side, take what comes without counting what you owe.',
+    fromHer: 'On your side, give what you give, and keep enough back to stay lit.',
+    still: 'On your side, whatever moves here, you move by hand, and slowly.',
+    old: 'On your side, answer what is yours to answer. The rest is older than you.',
+    forming: "On your side, don't pull it up to look at it. Let it form.",
+  },
+};
+
+// ---------------------------------------------------------------- the mark
+
+// Given with the lamp, never sold, and never said to ward anything off (doc 12 §11.1).
+export const MARK = {
+  give: (label) => `${label}, a mark to carry in.`,
+  aria: 'The mark',
+  hint: 'Trace the light, top to bottom',
+  done: "It's yours. Carry it in with you, and you won't walk in alone.",
+  save: 'Keep the mark',
+  saved: 'Kept',
+  next: 'Light the lamp',
+  file: 'stillburn-mark.png',
+};
+
 export const READING = {
   meta: 'Your reading',
   byChart: (natal, tonight, kind) =>
@@ -414,15 +538,141 @@ export const NIGHTLY = {
   later: 'Later tonight. It held on to you longer today.',
   same: "Same hour as last night. You're keeping time with me.",
   missed: 'You missed a night. I kept the lamp anyway.',
+  // Said once the lamp is tended, by where tonight falls against the night it gives.
   before: "It's still holding. So am I.",
-  on: "Tonight it gives. You'll feel it before you see it.",
+  gives: 'Let it go when it goes. I have the lamp.',
   after: 'Looser now. Keep the light steady.',
+  // It pressed, and tonight is not a still night: the same act again, smaller.
+  again: 'Then we break its hold once more, smaller this time.',
   seventh: 'Seventh night. Has it given?',
   yes: 'It has',
   notYet: 'Not yet',
   saidYes: 'Then tomorrow we return the vow. Come back, and bring nothing.',
   // Not given by the seventh night: a free closing. Nothing is sold here, and nothing is left owing.
   saidNo: 'Then tie it here, and leave it with me. Nothing more is owed.',
+};
+
+// ---------------------------------------------------------------- nights 2 to 6
+
+// Doc 12 §7. The guardian asks one thing about the block, and she taps one of three answers: worse,
+// better, the same. The guardian answers with a prewritten word. No model at night.
+export const NIGHT_ASK = {
+  hiddenHand: ['Did the hand press today?', 'It pressed', 'It eased', 'Nothing yet'],
+  drinker: ['Did it drink from your light today?', 'It drank', 'It let me be', 'Nothing yet'],
+  twoTigers: ['Did the other tiger come to the bowl today?', 'It came', 'It kept off', 'Nothing yet'],
+  knotWithin: ['Did the knot pull today?', 'It pulled', 'It slackened', 'Nothing yet'],
+  crossedYear: ['Did the year run against your grain today?', 'Hard against', 'Smoother', 'The same'],
+  lingering: ['Did the doorway hold you today?', 'It held me', 'It let go a little', 'Nothing yet'],
+  hollow: ['Did the hollow ache today?', 'It ached', 'It was quieter', 'Nothing yet'],
+  redMouth: ['Did the third voice come between you today?', 'It did', 'It stayed out', 'Hard to say'],
+  loneStar: ['Did you keep watch at the door today?', 'All day', 'I rested a little', 'Hard to say'],
+  heavyHope: ['Did their hope weigh on you today?', 'It weighed', 'It was lighter', 'Nothing yet'],
+  oldKnot: ['Did the old knot pull today?', 'It pulled', 'It gave a little', 'Nothing yet'],
+  overstayed: ['Did the old guest come to your table today?', 'It came', 'It stayed away', 'Nothing yet'],
+  startled: ['Did the fear find you today?', 'It found me', 'It kept away', 'Nothing yet'],
+  lowOil: ['Did the day burn through your oil?', 'Down to the wick', 'Some was left', 'About the same'],
+  lowTide: ['Did the tide feel far out today?', 'Far out', 'Coming in', 'About the same'],
+};
+export const ANSWERS = ['worse', 'better', 'same'];
+
+// The guardian's word back, by the class of the block and what she tapped. Guarding, never advice.
+export const NIGHT_REPLY = {
+  hand: {
+    worse: 'Then I stand nearer. What it pressed on is still yours.',
+    better: "What it gives back is yours again. I'll keep it with you.",
+    same: 'Quiet ground is still ground. I keep watch on it with you.',
+  },
+  self: {
+    worse: "It came for you today, and you're still here. I'll keep the watch while you sleep.",
+    better: "That's it loosening. You don't have to help it along.",
+    same: "Some days nothing moves. That isn't losing ground. I'm still beside you.",
+  },
+  season: {
+    worse: 'Then rest under it. A season leans on everything, not only on you.',
+    better: "It's turning. Let it carry you a little. You've carried enough.",
+    same: "Seasons turn slower than days. I'm counting them with you.",
+  },
+  tie: {
+    worse: "Then I'll hold the thread while you sleep, so your hands can rest.",
+    better: 'A little slack is room to breathe. It is yours.',
+    same: "A tie can stay still for days. I'm on your side of it.",
+  },
+};
+
+const TONIGHT_TAIL = {
+  bloom: 'Your light is up.',
+  ebb: 'What presses on you weighs the most tonight. Keep close to home.',
+  ease: 'The ground settles under you.',
+  edge: 'Everything feels one step from falling. It is not.',
+  ripen: 'What is ripe comes loose.',
+  breaking: "What holds you is at its tightest, and that's where it cracks.",
+  friend: 'Help is nearer than it looks.',
+  kin: 'You are less alone than you feel.',
+  echo: 'The old book says whatever you do goes well.',
+};
+
+export const TONIGHT = {
+  kind: (kind) => `Tonight is ${article(KIND_NAMES[kind])} ${KIND_NAMES[kind]} night for you. ${TONIGHT_TAIL[kind]}`,
+  still: 'Tonight is a still night for you. Start nothing. Keeping the lamp is enough.',
+  also: {
+    diamond: 'It is a Diamond-Peak night too, which the old book keeps for subduing what works against you.',
+    sweetdew: 'It is a Sweet-Dew night too, which the old book keeps for vows.',
+  },
+  gives: "Tonight it gives. You'll feel it before you see it.",
+  act: (act) => `Tonight is the night to ${ACT_VERBS[act]}.`,
+  actGives: (act) => `Tonight is the night to ${ACT_VERBS[act]}, and the night it gives.`,
+  carry: 'Carry the mark with you.',
+  actEve: (act) => `Tomorrow is the night to ${ACT_VERBS[act]}.`,
+  markEve: 'Tomorrow you walk in. Carry the mark with you.',
+};
+
+/**
+ * What the guardian says of tonight (doc 12 §7): the night to act, the night it gives, or else what
+ * kind of night it is for her; and on the eve, what tomorrow is for. t comes from tonightOf(); act is
+ * the plan's act, if the stars chose a night for it.
+ */
+export function tonightLine(t, { act = null } = {}) {
+  const out = [];
+  if (t.act && act) out.push(t.gives ? TONIGHT.actGives(act) : TONIGHT.act(act));
+  else if (t.gives) out.push(TONIGHT.gives);
+  // Return and Seed nights are always still ones (rules.isStillNight); so is a night the sky keeps still.
+  else if (t.still || !TONIGHT_TAIL[t.kind]) out.push(TONIGHT.still);
+  else out.push(TONIGHT.kind(t.kind), TONIGHT.also[t.special] || '');
+  if (t.act && act && t.markToday) out.push(TONIGHT.carry);
+  if (t.actEve && act) out.push(TONIGHT.actEve(act));
+  else if (t.markEve) out.push(TONIGHT.markEve);
+  return out.filter(Boolean).join(' ');
+}
+
+// ---------------------------------------------------------------- returning the vow
+
+// The night after "It has" (doc 07 §9.1, doc 12 §6). The lamp turns to gold, her matter goes into it,
+// and the guardian's seal closes over it. Returning the vow costs nothing; the shop comes after it.
+export const VOW = {
+  open: 'You came back with nothing in your hands. That is how a vow is returned.',
+  hold: 'Hold the lamp one last time.',
+  hint: 'Press and hold the lamp',
+  taken: "It's returned. I'll keep it from here.",
+  meta: 'Returned',
+  // The shop, in the moment after, and only then. Purchases come with the app (item 3).
+  shopMeta: 'The next lamp',
+  shop: 'One vow returned. When something else weighs on you, light another.',
+  packs: [['One lamp', 'One matter, seven nights'], ['Three lamps', 'The next three matters']],
+  preview: 'Purchases come with the app. In this preview, the next lamp is on the house.',
+  bring: 'Bring something',
+  later: 'Not now',
+  // No lamp burning.
+  rest: 'Nothing is burning now. When something weighs on you, bring it to me.',
+};
+
+// One thing from today, given to the lamp. The words burn on the phone; they are never sent or kept.
+export const GIFT = {
+  ask: 'If there is one thing from today you want to set down, give it to the lamp.',
+  placeholder: 'One thing from today',
+  note: 'It burns here. It never leaves this phone.',
+  give: 'Give it',
+  skip: 'Not tonight',
+  given: "It's in the lamp now.",
 };
 
 // ---------------------------------------------------------------- the door, and help

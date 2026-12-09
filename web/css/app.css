@@ -167,6 +167,7 @@ input.code {
 .ring-wrap text { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; fill: rgba(234, 230, 221, .8); text-transform: uppercase; opacity: 0; transition: opacity 1s ease; }
 .ring-wrap text.natal { fill: rgba(200, 55, 45, .95); opacity: 1; }
 .ring-wrap text.tonight { opacity: 1; }
+.ring-wrap text.natal.quiet { opacity: 0; }
 .ring-wrap .marker { fill: var(--pearl); }
 .ring-center { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 
@@ -261,6 +262,24 @@ textarea.tell {
 
 /* ---------------------------------------------------------------- the reading */
 
+/* ---------------------------------------------------------------- the mark */
+
+canvas.mark { width: min(60vw, 250px); aspect-ratio: 300 / 470; touch-action: none; cursor: pointer; transition: filter 1.2s ease; }
+canvas.mark.lit { filter: drop-shadow(0 0 22px rgba(242, 226, 196, .16)); cursor: default; }
+
+/* ---------------------------------------------------------------- what the guardian will bring */
+
+.plan { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 21em; text-align: left; }
+.plan-row { display: flex; align-items: center; gap: 18px; opacity: 0; transform: translateY(6px); transition: opacity 1s ease, transform 1s ease; }
+.plan-row.on { opacity: 1; transform: none; }
+.plan-row .ic { flex: 0 0 46px; height: 46px; display: grid; place-items: center; color: var(--pearl); }
+.plan-row .ic > svg { width: 36px; height: 36px; overflow: visible; }
+.plan-row .hex.small { width: 34px; gap: 4px; }
+.plan-row .hex.small .ln { height: 3px; }
+.plan-row .seal.small { width: 42px; height: 42px; cursor: default; }
+.plan-row .seal.small .bija { font-size: 15px; transform: translateY(1px); }
+.plan-row p { margin: 0; font-family: var(--serif); font-size: 19.5px; line-height: 1.36; color: var(--pearl); }
+
 .reading { gap: 16px; }
 .reading .lotline { display: flex; align-items: center; gap: 18px; text-align: left; }
 .reading .poem { font-family: var(--serif); font-style: italic; font-size: 19.5px; line-height: 1.35; color: var(--pearl); max-width: 19em; margin: 0; }
@@ -293,6 +312,35 @@ textarea.tell {
 .nights { display: flex; gap: 13px; justify-content: center; }
 .nights i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--pearl-faint); transition: background .8s, box-shadow .8s; }
 .nights i.lit { background: #FFF6E4; border-color: transparent; box-shadow: 0 0 10px rgba(255, 240, 210, .7); }
+
+/* A later night: the lamp stays put at the top, and the words take turns under it. */
+.screen.night { justify-content: flex-start; gap: 16px; padding-top: calc(env(safe-area-inset-top) + 5vh); }
+.screen.night .orb-hit { width: 150px; height: 150px; }
+.slot.talk { min-height: 6.6em; margin-top: 6px; }
+.slot.talk .voice { font-size: clamp(20px, 5.3vw, 24px); }
+.below { width: 100%; min-height: 176px; display: flex; flex-direction: column; align-items: center; }
+.answers { display: flex; flex-direction: column; gap: 8px; width: min(100%, 290px); }
+.giftbox { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+input.gift {
+  width: min(100%, 320px); background: transparent; border: none; border-bottom: 1px solid var(--hair); outline: none;
+  color: var(--pearl); text-align: center; font-family: var(--serif); font-size: 21px; padding: 8px 0 10px;
+  caret-color: var(--cinnabar); user-select: text; -webkit-user-select: text; border-radius: 0;
+}
+input.gift::placeholder { color: var(--pearl-faint); font-style: italic; }
+.giftwords { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.giftline { display: inline-block; white-space: nowrap; font-family: var(--serif); font-size: 21px; line-height: 1.35; color: var(--pearl); }
+.giftline.dim { color: var(--pearl-dim); }
+
+/* Returning the vow: the lamp turns to gold, goes up, and the guardian's seal closes over it. */
+.orb.gold { background: radial-gradient(circle, #FFF6DC 0%, #F4CF7E 40%, rgba(244, 207, 126, 0) 72%); box-shadow: 0 0 30px 9px rgba(244, 207, 126, .45), 0 0 100px 30px rgba(244, 207, 126, .12); }
+.orb.away { transition: transform 1.6s ease, opacity 1.6s ease; transform: translateY(-46px) scale(calc(var(--s, 1) * .6)); opacity: 0; }
+.nights.gold i.lit { background: #F4CF7E; box-shadow: 0 0 10px rgba(244, 207, 126, .8); }
+.vow-seal { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.vow-seal .seal { opacity: 0; transition: opacity .4s; }
+.vow-seal .seal.stamped { opacity: 1; }
+.packs { display: flex; gap: 12px; justify-content: center; width: 100%; }
+.pack { flex: 1; max-width: 150px; border: 1px solid var(--hair); border-radius: 10px; padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; }
+.pack-name { font-family: var(--serif); font-size: 20px; color: var(--pearl); }
 
 /* ---------------------------------------------------------------- help */
 

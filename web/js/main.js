@@ -4,24 +4,46 @@
 import { startDust } from './fx.js';
 import { h, screen, FAST } from './ui.js';
 import { api, local } from './api.js';
-import { guessDoor } from './rules.js';
+import { civilOf, guessDoor } from './rules.js';
 import { gate, arrival, breath, take, warmClose, birth, inviteGuardian } from './opening.js';
-import { doors, shadows, tell, confirm } from './asking.js';
+import { doors, shadows, tell, confirm, declined, planAhead, theirStar } from './asking.js';
 import { turnAndRead } from './reading.js';
 import { clearing } from './clearing.js';
 import { firstLamp, nightly, crisis } from './lamp.js';
+import { giveMark, markOf } from './mark.js';
+
+/** Turned away (doc 12 §10): say so, and go back to the doors. Where it was noticed is all that is kept. */
+async function turnAway(out) {
+  if (out.local) api.event('decline', { where: 'phone' });
+  await declined(out.decline);
+  return { again: true };
+}
 
 async function askAndRead(chart, warm) {
   const door = await doors(guessDoor(new Date()));
   const shadow = await shadows(door);
   const told = await tell(door, shadow);
   if (told.crisis) return told;
+  if (told.decline) return turnAway(told);
   const matter = await confirm({ door, shadow, text: told.text, guardian: chart.guardian });
   if (matter.crisis) return matter;
-  const reading = await turnAndRead({ chart, warm, door, shadow, text: told.text, line: matter.line });
+  if (matter.decline) return turnAway(matter);
+  const sealed = civilOf(new Date());
+  let { plan } = matter;
+  await planAhead({ plan, guardian: chart.guardian, sealed });
+  // Between: their star, if she knows their birthday. If not, the lot speaks alone.
+  const between = plan.route === 'between' ? await theirStar(chart.natal) : null;
+  if (plan.route === 'between' && !between) plan = { ...plan, route: 'knot' };
+  const reading = await turnAndRead({
+    chart, warm, door, shadow, text: told.text, line: matter.line, plan, between, matter: matter.matter, sealed,
+  });
   if (reading.crisis) return reading;
+  if (reading.decline) return turnAway(reading);
   await clearing(reading.remedy, { line: matter.line, guardian: chart.guardian });
-  await firstLamp({ reading, warm });
+  // A mark for the day she walks in, or the night the stars chose: given with the lamp.
+  const mark = markOf({ plan, reading, chart, sealed });
+  if (mark) await giveMark(mark);
+  await firstLamp({ reading: { ...reading, mark: mark && { label: mark.label, day: mark.day } }, warm });
   return {};
 }
 
@@ -39,7 +61,8 @@ async function boot() {
   history.replaceState(null, '', location.pathname + (FAST ? '?fast' : ''));
 
   const saved = local.get();
-  if (saved.lamp) return nightly(saved.lamp);
+  // A lamp still burning is tended. Once it closes (returned or tied), she can bring something else.
+  if (saved.lamp) await nightly(saved.lamp);
 
   let { chart, warm, invited } = saved;
   if (!chart) {
@@ -61,6 +84,7 @@ async function boot() {
 
   for (;;) {
     const out = await askAndRead(chart, warm || {});
+    if (out.again) continue;
     if (!out.crisis) break;
     api.event('crisis', { where: 'phone' });
     await crisis();

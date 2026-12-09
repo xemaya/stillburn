@@ -3,13 +3,13 @@
 
 import { h, screen, say, tap, wait, hint, vanish, clicked, hold, centreOf } from './ui.js';
 import { api } from './api.js';
-import { civilOf, holidayOf, isFullMoon, moonPhase, chartOf, dayKey, mansionName, MANSION_STARS } from './rules.js';
+import { civilOf, holidayOf, isFullMoon, moonPhase, chartOf, dayKey } from './rules.js';
 import {
   arrivalLine, arrivalMeta, BREATH, BREATH_PROMPT, breathOf, TAKE_PROMPT, OBJECTS, hesitationLine, WARM_CLOSE,
   INVITE, GUARDIANS, GATE,
 } from './copy.js';
 import { OBJECT_SVG, seal } from './glyphs.js';
-import { dissolveToPoint, flare, haze, ring } from './fx.js';
+import { dissolveToPoint, flare, haze } from './fx.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -214,30 +214,18 @@ export async function birth() {
   const chart = chartOf(date);
   api.event('birth');
 
-  // The date turns to light and rises into her star on the ring.
+  // The date turns to light and goes up to the one who will know her by it. Her star is not
+  // shown here: she first sees it when she turns the sky, where it is used (reading.js).
   const big = h('div.date-big', {}, `${MONTHS[date.m - 1]} ${date.d} ${date.y}`);
   box.replaceWith(big);
   await Promise.all([vanish(note, 300), vanish(give, 300), vanish(v, 500)]);
-  const r = ring({ natal: chart.natal, small: true, labels: false });
-  r.rotateTo(chart.natal);
-  r.el.classList.add('fade');
-  el.insertBefore(r.el, big);
-  await wait(80);
-  r.el.classList.add('on');
-  await wait(1000);
-  await dissolveToPoint(big, r.pointOf(chart.natal));
-  const p = r.pointOf(chart.natal);
+  await wait(700);
+  const c = centreOf(el);
+  const p = { x: c.x, y: c.y - el.getBoundingClientRect().height * 0.16 };
+  await dissolveToPoint(big, p);
   flare(p.x, p.y, { r: 36 });
   big.remove();
-  const label = h('div.fade', {},
-    h('div.meta', {}, INVITE.yourStar),
-    h('h2.title', {}, mansionName(chart.natal)),
-    h('div.note', {}, MANSION_STARS[chart.natal]));
-  el.append(label);
-  await wait(60);
-  label.classList.add('on');
-  await wait(1200);
-  await tap(el);
+  await wait(900);
   return { birth: dayKey(date), ...chart };
 }
 

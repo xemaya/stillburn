@@ -27,6 +27,18 @@ for (let night = 2; night <= 7; night++) {
   console.log(`  night ${night}: ${String(n).padStart(4)}${pct}`);
 }
 
-const crisis = db.prepare("SELECT COUNT(*) AS n FROM events WHERE name = 'crisis'").get().n;
-console.log(`\nCrisis page shown: ${crisis}`);
+// How the lamps ended, and what she said on the way (doc 12 §7, §13).
+const byValue = (name, key) => db.prepare(
+  `SELECT json_extract(props, '$.${key}') AS v, COUNT(*) AS n FROM events WHERE name = ? GROUP BY v ORDER BY n DESC`,
+).all(name);
+const list = (rows) => rows.map((r) => `${r.v ?? r.status} ${r.n}`).join(', ') || 'none';
+console.log(`\nLamps by status: ${list(db.prepare('SELECT status, COUNT(*) AS n FROM lamps GROUP BY status').all())}`);
+console.log(`  "Has it given?": ${list(byValue('vow', 'answer'))}`);
+console.log(`  at the shop: ${list(byValue('shop', 'choice'))}`);
+console.log(`Nightly answers: ${list(byValue('night', 'answer'))}`);
+console.log(`Routes planned: ${list(byValue('plan', 'route'))}`);
+
+const one = (sql) => db.prepare(sql).get().n;
+console.log(`\nTurned away: ${one("SELECT COUNT(*) AS n FROM events WHERE name = 'decline'")}`);
+console.log(`Crisis page shown: ${one("SELECT COUNT(*) AS n FROM events WHERE name = 'crisis'")}`);
 store.close();

@@ -4,7 +4,7 @@ The server behind the web prototype (`../web/`). It does three things:
 
 1. **Lets people in** by invitation, and gives each one an anonymous account.
 2. **Talks to the model** for them, so the model's key never reaches a browser.
-3. **Keeps the lamps**: which nights were tended, and a few counts for the funnel.
+3. **Keeps the lamps**: which nights were tended, how each one ended, and a few counts for the funnel.
 
 No dependencies: Node 22 or later (`node:sqlite`, `node:http`, `node:test`). No build step.
 
@@ -72,7 +72,7 @@ npm run invite -- --uses 30 --label tiktok-1     # a new invitation for 30 peopl
 npm run invite -- --list
 npm run invite -- --revoke ABCD-EFGH
 BASE_URL=https://example.com npm run invite -- --uses 5   # print links for another host
-npm run report                                    # people per step, lamps lit, tends per night
+npm run report                                    # people per step, lamps lit, tends per night, how lamps ended
 ```
 
 ## Endpoints
@@ -90,20 +90,21 @@ All JSON. Every `POST` must come from the page's own origin.
 | `POST /api/reading` | yes | The model's two slots of the reading (`focus`, `line`) and its pick of the remedy |
 | `POST /api/lamp` | yes | Lights a lamp: door, shadow, block, remedy, lot, grade, the night it gives. No words |
 | `POST /api/lamp/tend` | yes | Tends it once a night; says which night it is and whether one was missed |
+| `POST /api/lamp/close` | yes | `{ id, outcome, day }`: closes a lamp after its seventh night, `returned` (on a later night) or `tied`. Once only |
 | `POST /api/event` | yes | One funnel event, from a fixed list, with fixed property names |
 
 Everything else is the web page (`../web/`), plus the guardian plates and fonts read straight from the iOS package's resources.
 
 ## What is kept, and what is not
 
-- **Kept:** invitations; accounts (an id, the invitation used, the mansion and guardian); sessions, as a SHA-256 hash of the token only; lamps (enumerated fields only); tends; daily usage counts; funnel events (whitelisted fields only).
-- **Never kept:** her words, the restated line, the model's output, the birth date, names. Logs carry the model name, status and time of each call, never the text.
+- **Kept:** invitations; accounts (an id, the invitation used, the mansion and guardian); sessions, as a SHA-256 hash of the token only; lamps (enumerated fields only, and how and when each one closed); tends; daily usage counts; funnel events (whitelisted fields only).
+- **Never kept:** her words, the restated line, the model's output, the birth date, the other person's birthday, what she gives to the lamp at night, names. Logs carry the model name, status and time of each call, never the text.
 - The birth date, the matter in her own words and the reading stay in the browser's `localStorage`.
 
 ## Security notes
 
 - **The model is only reachable through `/api/restate` and `/api/reading`**, and only with a session. Each takes a fixed shape of input (door, shadow and her words, at most 800 characters) and builds the prompt itself, so the server cannot be used as a general model proxy.
-- **Limits:** per person per day, a global cap on model calls a day, one request at a time per person, a 16 KB body limit, and new sessions per IP per hour.
+- **Limits:** per person per day, per matter (3 restatements, 1 reading), a global cap on model calls a day, one request at a time per person, a 16 KB body limit, and new sessions per IP per hour.
 - **Crisis words are checked before anything reaches the model** (`../web/js/safety.js`, shared with the page). The model's own `is_crisis` is checked too. Either one sends her to the help page.
 - **Session cookie:** `HttpOnly`, `SameSite=Lax`, `Secure` when `COOKIE_SECURE=1`, 365 days. A `Bearer` header works too, for the iOS app later.
 - **Headers:** a strict Content-Security-Policy (`script-src 'self'`, no inline scripts), `nosniff`, `no-referrer`, `frame-ancestors 'none'`.
@@ -115,4 +116,4 @@ Everything else is the web page (`../web/`), plus the guardian plates and fonts 
 npm test
 ```
 
-The rules (mansions, the lot, the night it gives, the remedies), the copy (complete, no Chinese characters), the crisis check, and the API (sessions, origin, limits, what is and is not stored), with a stand-in model.
+The rules (mansions, the lot, the night it gives, the night to act, the current between two stars, the remedies, the later nights' questions and lines), the copy (complete, no Chinese characters), the crisis check, and the API (sessions, origin, limits, what is and is not stored), with a stand-in model.
