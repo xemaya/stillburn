@@ -1,0 +1,81 @@
+{
+ "view": "notice",
+ "W": 375,
+ "H": 667,
+ "T": 20,
+ "B": 0,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": "Before you tell me",
+   "x": 110,
+   "y": 66.7,
+   "w": 155,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "What you write next is read by an AI.",
+   "x": 43.6,
+   "y": 102.5,
+   "w": 287.8,
+   "h": 27.3,
+   "font": "italic 400 21px/27.3px Cormorant",
+   "ls": "0.105px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.notice-body.fade.on",
+   "text": "A model from Example Provider reads it. It write",
+   "x": 26,
+   "y": 147.8,
+   "w": 323,
+   "h": 293.6,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.fade.notice-rest.on",
+   "text": "I agree to my words being sent to Example Provid",
+   "x": 26,
+   "y": 459.5,
+   "w": 323,
+   "h": 428.5,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn",
+   "text": "Agree",
+   "x": 26,
+   "y": 719.5,
+   "w": 104.3,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.22"
+  },
+  {
+   "el": "button.btn.quiet",
+   "text": "Keep my words here",
+   "x": 26,
+   "y": 771.5,
+   "w": 177.7,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

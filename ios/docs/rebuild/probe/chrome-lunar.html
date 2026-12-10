@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script>
+var f = new Intl.DateTimeFormat('en-u-ca-chinese', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' });
+var days = ['1954-02-03','1955-03-01','1987-07-26','1987-08-15','1999-02-01','2012-08-17','2018-11-07','2027-02-06','2027-02-20','2027-03-07','2030-02-02','2030-02-15','2057-09-28','2097-08-07','2026-12-10'];
+var out = [navigator.userAgent.replace(/^.*(Chrome\/[0-9.]+).*$/, '$1')];
+days.forEach(function (k) { var p = k.split('-').map(Number); var parts = f.formatToParts(new Date(Date.UTC(p[0], p[1] - 1, p[2], 4))); var g = function (t) { var x = parts.find(function (q) { return q.type === t; }); return x ? x.value : '?'; }; out.push(k + ' ' + g('month') + '/' + g('day') + ' ' + g('relatedYear')); });
+document.getElementById('o').textContent = out.join('\n');
+</script>

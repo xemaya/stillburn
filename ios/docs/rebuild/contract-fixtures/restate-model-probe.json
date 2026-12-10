@@ -1,0 +1,19 @@
+{
+  "line": null,
+  "needMore": true,
+  "probe": {
+    "question": "Tired from what?",
+    "options": [
+      "Too much work",
+      "Not sleeping",
+      "Carrying everyone"
+    ]
+  },
+  "crisis": false,
+  "route": "knot",
+  "act": null,
+  "occasion": false,
+  "occasionInDays": null,
+  "source": "model",
+  "matter": "8b004aa8-33ee-411a-a0c8-e1469711b5ef"
+}

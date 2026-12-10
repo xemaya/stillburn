@@ -1,0 +1,93 @@
+{
+ "view": "shadows",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": "Work",
+   "x": 183.8,
+   "y": 140.7,
+   "w": 34.5,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "There's a shadow on it. Which one?",
+   "x": 60.6,
+   "y": 184.5,
+   "w": 280.8,
+   "h": 29.3,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.cards.fade.on",
+   "text": "One above youOne beside youThe one withinNo one.",
+   "x": 26,
+   "y": 239.8,
+   "w": 350,
+   "h": 279.6,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.card",
+   "text": "One above you",
+   "x": 26,
+   "y": 239.8,
+   "w": 350,
+   "h": 62.4,
+   "font": "400 22px/26.4px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.card",
+   "text": "One beside you",
+   "x": 26,
+   "y": 312.2,
+   "w": 350,
+   "h": 62.4,
+   "font": "400 22px/26.4px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.card",
+   "text": "The one within",
+   "x": 26,
+   "y": 384.5,
+   "w": 350,
+   "h": 62.4,
+   "font": "400 22px/26.4px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.card",
+   "text": "No one. The season",
+   "x": 26,
+   "y": 456.9,
+   "w": 350,
+   "h": 62.4,
+   "font": "400 22px/26.4px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  }
+ ]
+}

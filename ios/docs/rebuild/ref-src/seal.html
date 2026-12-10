@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; }
+  .row { display: flex; }
+  svg { width: 134px; height: 134px; display: block; overflow: visible; }
+</style></head><body>
+<!-- The seal of web/js/glyphs.js, split in two layers, without the syllable and the progress ring:
+     left, the two rough rings (the seal before it is stamped); right, the rough disc at full strength
+     (the app shows it at .94 once stamped, under the rings). Same filter, same seed. -->
+<div class="row">
+<svg viewBox="0 0 120 120"><defs><filter id="r1"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></defs>
+  <circle cx="60" cy="60" r="54" fill="none" stroke="#C8372D" stroke-width="4.5" filter="url(#r1)"/>
+  <circle cx="60" cy="60" r="47" fill="none" stroke="#C8372D" stroke-width="1" opacity=".7" filter="url(#r1)"/></svg>
+<svg viewBox="0 0 120 120"><defs><filter id="r2"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></defs>
+  <circle cx="60" cy="60" r="54" fill="#C8372D" filter="url(#r2)"/></svg>
+</div>
+<script>window.__ready = true;</script>
+</body></html>

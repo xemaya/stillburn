@@ -1,0 +1,57 @@
+{
+ "view": "sky-born",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.slot",
+   "text": "The night you were born, the sky stood at The Ro",
+   "x": 26,
+   "y": 154.6,
+   "w": 350,
+   "h": 118.4,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "The night you were born, the sky stood at The Ro",
+   "x": 26,
+   "y": 214.5,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.ring-wrap.fade.on",
+   "text": "clusternetbeakthreewellghostwillowstarbowwingsch",
+   "x": 28.1,
+   "y": 299,
+   "w": 345.7,
+   "h": 349.7,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.fade.on",
+   "text": "Your starthe scales of Libra",
+   "x": 146.6,
+   "y": 674.8,
+   "w": 108.7,
+   "h": 36.6,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  }
+ ]
+}

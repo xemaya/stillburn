@@ -1,0 +1,618 @@
+[
+ {
+  "name": "01-gate",
+  "view": "gate",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "02-arrival",
+  "view": "arrival",
+  "wait": 6000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "03-breath",
+  "view": "breath",
+  "wait": 7000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "04-take",
+  "view": "take",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "05-take-lifted",
+  "view": "take-lifted",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "06-birth",
+  "view": "birth",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "07-plate-haze",
+  "view": "plate-haze",
+  "wait": 6000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "08-plate-eyes",
+  "view": "plate-eyes",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "09-plate-name",
+  "view": "plate-name",
+  "wait": 9000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "10-seal-invite",
+  "view": "seal-invite",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "11-doors",
+  "view": "doors",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "12-doors-chosen",
+  "view": "doors-chosen",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "13-shadows",
+  "view": "shadows",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "14-notice",
+  "view": "notice",
+  "wait": 6000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "15-tell",
+  "view": "tell",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "16-listening",
+  "view": "listening",
+  "wait": 2500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "17-confirm",
+  "view": "confirm",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "18-probe",
+  "view": "probe",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "19-sealed",
+  "view": "sealed",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "20-paywall",
+  "view": "paywall",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "21-plan",
+  "view": "plan",
+  "wait": 9000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "22-between",
+  "view": "between",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "23-declined",
+  "view": "declined",
+  "wait": 7000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "24-sky-born",
+  "view": "sky-born",
+  "wait": 5000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "25-sky-lot",
+  "view": "sky-lot",
+  "wait": 6000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "26-reading",
+  "view": "reading",
+  "wait": 17000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "27-burn",
+  "view": "burn",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "28-seal",
+  "view": "seal",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "29-untie",
+  "view": "untie",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "30-lamp-act",
+  "view": "lamp-act",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "31-callback",
+  "view": "callback",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "32-mark-trace",
+  "view": "mark-trace",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "33-mark-again",
+  "view": "mark-again",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "34-lamp-first",
+  "view": "lamp-first",
+  "wait": 6000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "35-lamp-rest",
+  "view": "lamp-rest",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "36-night-ask",
+  "view": "night-ask",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "37-night-gift",
+  "view": "night-gift",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "38-night-giftwords",
+  "view": "night-giftwords",
+  "wait": 2500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "39-night-tend",
+  "view": "night-tend",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "40-night-seventh",
+  "view": "night-seventh",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "41-vow-gold",
+  "view": "vow-gold",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "42-vow-returned",
+  "view": "vow-returned",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "43-shop",
+  "view": "shop",
+  "wait": 4000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "44-sanctuary",
+  "view": "sanctuary",
+  "wait": 4500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "45-crisis",
+  "view": "crisis",
+  "wait": 2500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34,
+  "tz": "America/New_York"
+ },
+ {
+  "name": "46-privacy",
+  "view": "privacy",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "47-privacy-erase",
+  "view": "privacy-erase",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "48-privacy-help",
+  "view": "privacy-help",
+  "wait": 3500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34,
+  "tz": "America/New_York"
+ },
+ {
+  "name": "49-type",
+  "view": "type",
+  "wait": 3000,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "50-controls",
+  "view": "controls",
+  "wait": 2500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "51-lights",
+  "view": "lights",
+  "wait": 2500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "52-seals",
+  "view": "seals",
+  "wait": 2500,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "23b-reading-full",
+  "view": "reading",
+  "wait": 17000,
+  "fullPage": true,
+  "w": 402,
+  "h": 874,
+  "t": 62,
+  "b": 34
+ },
+ {
+  "name": "se-02-arrival",
+  "view": "arrival",
+  "wait": 6000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-06-birth",
+  "view": "birth",
+  "wait": 4500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-08-plate-eyes",
+  "view": "plate-eyes",
+  "wait": 4500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-09-plate-name",
+  "view": "plate-name",
+  "wait": 9000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-11-doors",
+  "view": "doors",
+  "wait": 3500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-14-notice",
+  "view": "notice",
+  "wait": 6000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-15-tell",
+  "view": "tell",
+  "wait": 4500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-25-sky-lot",
+  "view": "sky-lot",
+  "wait": 6000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-26-reading",
+  "view": "reading",
+  "wait": 17000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-36-night-ask",
+  "view": "night-ask",
+  "wait": 3500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-37-night-gift",
+  "view": "night-gift",
+  "wait": 4500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-35-lamp-rest",
+  "view": "lamp-rest",
+  "wait": 3000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-45-crisis",
+  "view": "crisis",
+  "wait": 2500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0,
+  "tz": "America/New_York"
+ },
+ {
+  "name": "se-46-privacy",
+  "view": "privacy",
+  "wait": 3000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-49-type",
+  "view": "type",
+  "wait": 3000,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ }
+]

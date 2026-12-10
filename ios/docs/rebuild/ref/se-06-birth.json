@@ -1,0 +1,93 @@
+{
+ "view": "birth",
+ "W": 375,
+ "H": 667,
+ "T": 20,
+ "B": 0,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "Every guardian knows its own by the night they w",
+   "x": 26,
+   "y": 205.8,
+   "w": 323,
+   "h": 54.6,
+   "font": "italic 400 21px/27.3px Cormorant",
+   "ls": "0.105px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.datebox.fade.on",
+   "text": "MonthJanuaryFebruaryMarchAprilMayJuneJulyAugustS",
+   "x": 40.7,
+   "y": 286.4,
+   "w": 293.6,
+   "h": 40,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "select.month.unset",
+   "text": "MonthJanuaryFebruaryMarchAprilMayJuneJulyAugustS",
+   "x": 40.7,
+   "y": 286.4,
+   "w": 131.2,
+   "h": 40,
+   "font": "400 16px/normal \"JetBrains Mono\"",
+   "ls": "1.28px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "select.day.unset",
+   "text": "Day123456789101112131415161718192021222324252627",
+   "x": 185.9,
+   "y": 286.4,
+   "w": 57.6,
+   "h": 40,
+   "font": "400 16px/normal \"JetBrains Mono\"",
+   "ls": "1.28px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "select.year.unset",
+   "text": "Year20082007200620052004200320022001200019991998",
+   "x": 257.5,
+   "y": 286.4,
+   "w": 76.8,
+   "h": 40,
+   "font": "400 16px/normal \"JetBrains Mono\"",
+   "ls": "1.28px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.note.fade.on",
+   "text": "It stays on this phone.",
+   "x": 122.6,
+   "y": 352.4,
+   "w": 129.7,
+   "h": 18.8,
+   "font": "400 12.5px/18.75px Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.fade.on",
+   "text": "Give it",
+   "x": 131.4,
+   "y": 397.2,
+   "w": 112.3,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.22"
+  }
+ ]
+}

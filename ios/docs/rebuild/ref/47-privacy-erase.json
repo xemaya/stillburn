@@ -1,0 +1,105 @@
+{
+ "view": "privacy-erase",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": "Privacy & help",
+   "x": 26,
+   "y": 123.2,
+   "w": 350,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "h1",
+   "text": "Erase everything?",
+   "x": 26,
+   "y": 155,
+   "w": 350,
+   "h": 35.6,
+   "font": "500 31px/35.65px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "Your account is erased from our server, with all",
+   "x": 26,
+   "y": 208.7,
+   "w": 350,
+   "h": 67.4,
+   "font": "300 14.5px/22.475px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "What this phone keeps is cleared too: your birth",
+   "x": 26,
+   "y": 290.1,
+   "w": 350,
+   "h": 44.9,
+   "font": "300 14.5px/22.475px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "It cannot be undone.",
+   "x": 26,
+   "y": 349,
+   "w": 350,
+   "h": 22.5,
+   "font": "300 14.5px/22.475px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.left",
+   "text": "Keep it",
+   "x": 26,
+   "y": 385.5,
+   "w": 114.6,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.quiet.left.danger",
+   "text": "Yes, erase it all",
+   "x": 26,
+   "y": 447.5,
+   "w": 148.6,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.forget-status",
+   "text": "",
+   "x": 26,
+   "y": 509.5,
+   "w": 350,
+   "h": 21.8,
+   "font": "300 14.5px/22.475px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  }
+ ]
+}

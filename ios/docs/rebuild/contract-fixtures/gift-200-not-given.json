@@ -1,0 +1,17 @@
+{
+  "given": false,
+  "wallet": {
+    "balance": 3,
+    "free": 1,
+    "bought": 3,
+    "refunded": 0,
+    "given": 0,
+    "used": 1,
+    "products": [
+      "stillburn.lamp.one",
+      "stillburn.lamp.three"
+    ],
+    "purchases": true,
+    "gift": true
+  }
+}

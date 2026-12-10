@@ -1,0 +1,57 @@
+{
+ "view": "breath",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "Rest your thumb on the light. Breathe in until y",
+   "x": 26,
+   "y": 295.7,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.orb-hit",
+   "text": "",
+   "x": 106,
+   "y": 380.3,
+   "w": 190,
+   "h": 190,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.orb.idle",
+   "text": "",
+   "x": 189.5,
+   "y": 463.7,
+   "w": 23,
+   "h": 23,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.952966"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Press and hold the light",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.99564"
+  }
+ ]
+}

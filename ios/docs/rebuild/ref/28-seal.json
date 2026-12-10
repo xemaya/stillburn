@@ -1,0 +1,57 @@
+{
+ "view": "seal",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "Close the door on it. Press the seal, and hold.",
+   "x": 26,
+   "y": 241.2,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.paperline",
+   "text": "The one above you is pressing on you, and you've",
+   "x": 36,
+   "y": 325.7,
+   "w": 330,
+   "h": 139.1,
+   "font": "400 22px/29.7px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div",
+   "text": "त्राः",
+   "x": 134,
+   "y": 490.8,
+   "w": 134,
+   "h": 134,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Press and hold the seal",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.996993"
+  }
+ ]
+}

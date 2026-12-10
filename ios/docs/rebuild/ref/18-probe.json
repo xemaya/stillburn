@@ -1,0 +1,69 @@
+{
+ "view": "probe",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "Is it something they said, or something they did",
+   "x": 26,
+   "y": 140.7,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.stack.fade.on",
+   "text": "Something they saidSomething they didNone of the",
+   "x": 26,
+   "y": 225.2,
+   "w": 350,
+   "h": 164,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn",
+   "text": "Something they said",
+   "x": 26,
+   "y": 225.2,
+   "w": 350,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn",
+   "text": "Something they did",
+   "x": 26,
+   "y": 283.2,
+   "w": 350,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.quiet",
+   "text": "None of these",
+   "x": 26,
+   "y": 341.2,
+   "w": 350,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

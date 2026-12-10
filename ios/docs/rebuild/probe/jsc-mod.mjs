@@ -1,0 +1,11 @@
+import * as R from '../../../../web/js/rules.js';
+import * as C from '../../../../web/js/copy.js';
+import { flagsCrisis } from '../../../../web/js/safety.js';
+import { declineOf } from '../../../../web/js/bounds.js';
+import { countryOf } from '../../../../web/js/where.js';
+print(R.MANSIONS[R.mansionOf({ y: 2027, m: 2, d: 20 })], R.chartOf({ y: 2027, m: 2, d: 6 }).guardian);
+print(flagsCrisis('honestly kms'), declineOf('will bitcoin go up'), countryOf('Europe/London', []));
+print(JSON.stringify(new Date(Date.UTC(2026, 11, 10, 2, 5)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })));
+print(typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone').length : 'no supportedValuesOf');
+print(C.arrivalMeta({ date: new Date(Date.UTC(2026, 11, 10, 21, 5)), weekday: 4, phase: 'Full moon' }).split('').map((ch) => ch.charCodeAt(0) > 127 ? 'U+' + ch.charCodeAt(0).toString(16) : ch).join(''));
+print(typeof writeFile, typeof readFile, typeof load);

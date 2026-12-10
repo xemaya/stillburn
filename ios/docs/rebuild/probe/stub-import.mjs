@@ -1,0 +1,18 @@
+globalThis.window = { devicePixelRatio: 1 };
+globalThis.matchMedia = () => ({ matches: false });
+globalThis.location = { search: '' };
+const W = new URL('../../../../web/js/', import.meta.url).pathname;
+const R = await import(W + 'rules.js');
+const reading = await import(W + 'reading.js');
+const asking = await import(W + 'asking.js');
+const mark = await import(W + 'mark.js');
+const sealed = { y: 2026, m: 12, d: 10 };
+const sk = R.skeleton({ door: 'work', shadowKey: 'above', line: 'The one above you takes the credit for your work.', natal: 4, sealed });
+const r = { block: R.blockFor(R.shadowOf('work', 'above'), sk.lot.grade), focus: null, line: null, source: 'local', ...R.chooseRemedy({ candidates: ['burn', 'seal'], object: 'key', pick: null, still: sk.still }) };
+const plan = { route: 'when', act: 'speak', occasion: false, occasionInDays: null };
+const rd = reading.compose({ sk, r, chart: { natal: 4, guardian: 'acala' }, warm: { object: 'key' }, sealed, line: 'The one above you takes the credit for your work.', plan });
+const out = { ...rd, plan };
+const log = typeof print === 'function' && typeof process === 'undefined' ? print : console.log;
+log(JSON.stringify(out, null, 1).slice(0, 1800));
+log(JSON.stringify(mark.markOf({ plan, reading: rd, chart: { natal: 4, guardian: 'acala' }, sealed })));
+log(asking.markFor({ route: 'knot', act: null, occasion: true, occasionInDays: 3 }, sealed));

@@ -1,0 +1,57 @@
+{
+ "view": "plate-eyes",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.slot",
+   "text": "An image is only wood until its eyes are opened.",
+   "x": 26,
+   "y": 97,
+   "w": 350,
+   "h": 118.4,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "An image is only wood until its eyes are opened.",
+   "x": 26,
+   "y": 156.8,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plate.closeup",
+   "text": "",
+   "x": 60.3,
+   "y": 233.3,
+   "w": 281.4,
+   "h": 376.9,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Touch its eyes",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.528349"
+  }
+ ]
+}

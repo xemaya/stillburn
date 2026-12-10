@@ -1,0 +1,105 @@
+{
+ "view": "doors",
+ "W": 375,
+ "H": 667,
+ "T": 20,
+ "B": 0,
+ "out": [
+  {
+   "el": "button.corner",
+   "text": "Privacy & help",
+   "x": 232.6,
+   "y": 26,
+   "w": 134.4,
+   "h": 44,
+   "font": "400 9.5px/normal \"JetBrains Mono\"",
+   "ls": "1.9px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice",
+   "text": "Bring me what weighs on you.",
+   "x": 63.6,
+   "y": 176.7,
+   "w": 247.9,
+   "h": 29.9,
+   "font": "italic 400 23px/29.9px Cormorant",
+   "ls": "0.115px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.doors.fade.on",
+   "text": "WorkLoveFamilyMyself",
+   "x": 47.5,
+   "y": 240.6,
+   "w": 280,
+   "h": 167,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.door.lit",
+   "text": "Work",
+   "x": 47.5,
+   "y": 240.6,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.door",
+   "text": "Love",
+   "x": 121.5,
+   "y": 240.6,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.door",
+   "text": "Family",
+   "x": 195.5,
+   "y": 240.6,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.door",
+   "text": "Myself",
+   "x": 269.5,
+   "y": 240.6,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.note.plain.fade.doors-note.on",
+   "text": "A new matter takes a new lamp.",
+   "x": 93.5,
+   "y": 455.6,
+   "w": 188,
+   "h": 18.8,
+   "font": "400 12.5px/18.75px Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

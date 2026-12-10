@@ -1,0 +1,69 @@
+{
+ "view": "tell",
+ "W": 375,
+ "H": 667,
+ "T": 20,
+ "B": 0,
+ "out": [
+  {
+   "el": "div.anchor",
+   "text": "One above you",
+   "x": 137.4,
+   "y": 80,
+   "w": 100.1,
+   "h": 23,
+   "font": "italic 400 19px/normal Cormorant",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "Tell me. However it comes out.",
+   "x": 72.7,
+   "y": 129,
+   "w": 229.6,
+   "h": 27.3,
+   "font": "italic 400 21px/27.3px Cormorant",
+   "ls": "0.105px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "textarea.tell",
+   "text": "",
+   "x": 26,
+   "y": 182.3,
+   "w": 323,
+   "h": 150,
+   "font": "400 23px/31.74px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.note.plain",
+   "text": "An AI model reads this, not a person. No names n",
+   "x": 26,
+   "y": 358.3,
+   "w": 323,
+   "h": 37.5,
+   "font": "400 12.5px/18.75px Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn",
+   "text": "Give it to me",
+   "x": 104,
+   "y": 421.8,
+   "w": 167,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.22"
+  }
+ ]
+}

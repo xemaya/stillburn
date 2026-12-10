@@ -1,0 +1,45 @@
+{
+ "view": "untie",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "A knot comes loose at its heart. Hold the heart ",
+   "x": 26,
+   "y": 270.7,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "canvas.knot",
+   "text": "",
+   "x": 81,
+   "y": 355.3,
+   "w": 240,
+   "h": 240,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Press and hold the centre",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.998932"
+  }
+ ]
+}

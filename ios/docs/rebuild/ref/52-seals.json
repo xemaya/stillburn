@@ -1,0 +1,81 @@
+{
+ "view": "seals",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div",
+   "text": "त्राः त्राः",
+   "x": 52,
+   "y": 123.2,
+   "w": 298,
+   "h": 134,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.meta",
+   "text": ".seal held 62% · .seal.stamped",
+   "x": 71.8,
+   "y": 269.2,
+   "w": 258.3,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div",
+   "text": "त्राः त्राः",
+   "x": 35,
+   "y": 299,
+   "w": 332,
+   "h": 87,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plan-row.on",
+   "text": "त्राः",
+   "x": 129,
+   "y": 319.5,
+   "w": 46,
+   "h": 46,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.meta",
+   "text": ".seal.small · plan-row seal · .hex · .hex.small",
+   "x": 26,
+   "y": 398,
+   "w": 350,
+   "h": 35.7,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.bija-mark.on",
+   "text": "त्राः",
+   "x": 191.3,
+   "y": 445.7,
+   "w": 19.3,
+   "h": 28,
+   "font": "400 18px/normal \"Noto Serif Devanagari\"",
+   "ls": "normal",
+   "color": "rgb(200, 55, 45)",
+   "opacity": "1"
+  }
+ ]
+}

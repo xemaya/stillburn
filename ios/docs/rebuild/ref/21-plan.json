@@ -1,0 +1,93 @@
+{
+ "view": "plan",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": "Here's what we'll do",
+   "x": 114.9,
+   "y": 275,
+   "w": 172.2,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plan",
+   "text": "We'll cast your lot. It names what holds you. Th",
+   "x": 33,
+   "y": 318.9,
+   "w": 336,
+   "h": 272.1,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plan-row.on",
+   "text": "We'll cast your lot. It names what holds you.",
+   "x": 33,
+   "y": 318.9,
+   "w": 336,
+   "h": 53,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plan-row.on",
+   "text": "Then we'll ask the stars which night to say it.",
+   "x": 33,
+   "y": 391.9,
+   "w": 336,
+   "h": 53,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plan-row.on",
+   "text": "त्राःFor Saturday, I'll draw you a mark to carry",
+   "x": 33,
+   "y": 464.9,
+   "w": 336,
+   "h": 53,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plan-row.on",
+   "text": "Then you'll break its hold, and I'll keep the la",
+   "x": 33,
+   "y": 538,
+   "w": 336,
+   "h": 53,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Tap to go on",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.43061"
+  }
+ ]
+}

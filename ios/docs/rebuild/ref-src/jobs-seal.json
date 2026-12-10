@@ -1,0 +1,4 @@
+[{"name":"seal-rings@3x","page":"seal.html","w":268,"h":134,"dsf":3,"transparent":true,"wait":800,"clip":{"x":0,"y":0,"width":134,"height":134,"scale":1}},
+ {"name":"seal-disc@3x","page":"seal.html","w":268,"h":134,"dsf":3,"transparent":true,"wait":800,"clip":{"x":134,"y":0,"width":134,"height":134,"scale":1}},
+ {"name":"seal-rings@2x","page":"seal.html","w":268,"h":134,"dsf":2,"transparent":true,"wait":800,"clip":{"x":0,"y":0,"width":134,"height":134,"scale":1}},
+ {"name":"seal-disc@2x","page":"seal.html","w":268,"h":134,"dsf":2,"transparent":true,"wait":800,"clip":{"x":134,"y":0,"width":134,"height":134,"scale":1}}]

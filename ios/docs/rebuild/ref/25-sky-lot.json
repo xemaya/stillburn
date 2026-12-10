@@ -1,0 +1,69 @@
+{
+ "view": "sky-lot",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.slot",
+   "text": "Tonight the sky stands at The Maiden. For you, a",
+   "x": 26,
+   "y": 146.2,
+   "w": 350,
+   "h": 118.4,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "Tonight the sky stands at The Maiden. For you, a",
+   "x": 26,
+   "y": 206,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.ring-wrap.fade.on",
+   "text": "clusternetbeakthreewellghostwillowstarbowwingsch",
+   "x": 28.1,
+   "y": 290.6,
+   "w": 345.7,
+   "h": 349.7,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.fade.on",
+   "text": "Lot 17 · Following the HourCast from the night, ",
+   "x": 26,
+   "y": 666.3,
+   "w": 350,
+   "h": 53.5,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Tap to go on",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.69679"
+  }
+ ]
+}

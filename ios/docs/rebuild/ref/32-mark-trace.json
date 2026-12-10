@@ -1,0 +1,45 @@
+{
+ "view": "mark-trace",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "For Friday, a mark to carry in.",
+   "x": 75.3,
+   "y": 216.4,
+   "w": 251.3,
+   "h": 29.3,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "canvas.mark",
+   "text": "",
+   "x": 80.4,
+   "y": 271.7,
+   "w": 241.2,
+   "h": 377.9,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.hint.on",
+   "text": "Trace the light, top to bottom",
+   "x": 0,
+   "y": 801,
+   "w": 402,
+   "h": 13,
+   "font": "400 10px/normal \"JetBrains Mono\"",
+   "ls": "2.4px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "0.59895"
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "view": "crisis",
+ "W": 375,
+ "H": 667,
+ "T": 20,
+ "B": 0,
+ "out": [
+  {
+   "el": "h1",
+   "text": "You don't have to carry this alone tonight.",
+   "x": 26,
+   "y": 80,
+   "w": 323,
+   "h": 71.3,
+   "font": "500 31px/35.65px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "What you wrote sounds heavier than a lamp can ho",
+   "x": 26,
+   "y": 169.3,
+   "w": 323,
+   "h": 69.8,
+   "font": "400 15px/23.25px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Call or text 988988 Lifeline",
+   "x": 26,
+   "y": 257,
+   "w": 323,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Text HOME to 741741Crisis Text Line",
+   "x": 26,
+   "y": 329,
+   "w": 323,
+   "h": 74,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "If you are in danger right now:",
+   "x": 26,
+   "y": 421,
+   "w": 323,
+   "h": 23.3,
+   "font": "400 15px/23.25px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Call 911Emergency",
+   "x": 26,
+   "y": 462.3,
+   "w": 323,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a.more",
+   "text": "Lines in other countries",
+   "x": 26,
+   "y": 534.3,
+   "w": 155.2,
+   "h": 41,
+   "font": "400 14px/normal Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.quiet",
+   "text": "I'm safe. Take me back.",
+   "x": 26,
+   "y": 593.3,
+   "w": 323,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

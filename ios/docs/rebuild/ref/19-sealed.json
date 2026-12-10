@@ -1,0 +1,57 @@
+{
+ "view": "sealed",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": "The matter",
+   "x": 157.9,
+   "y": 285.9,
+   "w": 86.1,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.matter",
+   "text": "The one above you is pressing on you, and you've",
+   "x": 26,
+   "y": 329.8,
+   "w": 350,
+   "h": 105,
+   "font": "400 27.336px/34.9901px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.seal.small.stamped",
+   "text": "त्राः",
+   "x": 169,
+   "y": 460.8,
+   "w": 64,
+   "h": 64,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "Then this is the matter.",
+   "x": 107.1,
+   "y": 550.8,
+   "w": 187.8,
+   "h": 29.3,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  }
+ ]
+}

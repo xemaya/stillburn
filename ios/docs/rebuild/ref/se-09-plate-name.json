@@ -1,0 +1,57 @@
+{
+ "view": "plate-name",
+ "W": 375,
+ "H": 667,
+ "T": 20,
+ "B": 0,
+ "out": [
+  {
+   "el": "div.slot",
+   "text": "The Sky Vaultॐ आकाशगर्भ",
+   "x": 26,
+   "y": 46.7,
+   "w": 323,
+   "h": 118.4,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.fade.on",
+   "text": "The Sky Vaultॐ आकाशगर्भ",
+   "x": 85.6,
+   "y": 103.8,
+   "w": 203.7,
+   "h": 61.3,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plate.awake.small",
+   "text": "",
+   "x": 108.8,
+   "y": 183.1,
+   "w": 157.5,
+   "h": 210.9,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": "It was me, watching. You've been holding a door ",
+   "x": 26,
+   "y": 412,
+   "w": 323,
+   "h": 109.2,
+   "font": "italic 400 21px/27.3px Cormorant",
+   "ls": "0.105px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  }
+ ]
+}

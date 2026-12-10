@@ -1,0 +1,2 @@
+[{"name":"grain-tile@2x","page":"grain.html","w":180,"h":180,"dsf":2,"transparent":true,"wait":800,"clip":{"x":0,"y":0,"width":180,"height":180,"scale":1}},
+ {"name":"grain-tile@3x","page":"grain.html","w":180,"h":180,"dsf":3,"transparent":true,"wait":800,"clip":{"x":0,"y":0,"width":180,"height":180,"scale":1}}]

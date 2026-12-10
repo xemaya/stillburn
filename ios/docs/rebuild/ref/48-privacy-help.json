@@ -1,0 +1,117 @@
+{
+ "view": "privacy-help",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.help.helpbox",
+   "text": "You don't have to carry this alone tonight.If to",
+   "x": 26,
+   "y": 123.2,
+   "w": 350,
+   "h": 453.7,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "h1",
+   "text": "You don't have to carry this alone tonight.",
+   "x": 26,
+   "y": 123.2,
+   "w": 350,
+   "h": 71.3,
+   "font": "500 31px/35.65px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "If tonight is heavier than a lamp can hold, reac",
+   "x": 26,
+   "y": 216.5,
+   "w": 350,
+   "h": 44.9,
+   "font": "300 14.5px/22.475px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Call or text 988988 Lifeline",
+   "x": 26,
+   "y": 279.4,
+   "w": 350,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Text HOME to 741741Crisis Text Line",
+   "x": 26,
+   "y": 351.4,
+   "w": 350,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "If you are in danger right now:",
+   "x": 26,
+   "y": 423.4,
+   "w": 350,
+   "h": 22.5,
+   "font": "300 14.5px/22.475px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Call 911Emergency",
+   "x": 26,
+   "y": 463.9,
+   "w": 350,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a.more",
+   "text": "Lines in other countries",
+   "x": 26,
+   "y": 535.9,
+   "w": 155.2,
+   "h": 41,
+   "font": "400 14px/normal Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.quiet.left",
+   "text": "Back",
+   "x": 26,
+   "y": 590.9,
+   "w": 43.8,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "view": "listening",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": "Listening",
+   "x": 162.3,
+   "y": 316.1,
+   "w": 77.5,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.orb-hit",
+   "text": "",
+   "x": 106,
+   "y": 359.9,
+   "w": 190,
+   "h": 190,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.orb.idle",
+   "text": "",
+   "x": 189.2,
+   "y": 443.1,
+   "w": 23.6,
+   "h": 23.6,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.926016"
+  }
+ ]
+}

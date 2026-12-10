@@ -1,0 +1,42 @@
+{
+ "engine": {
+  "name": "JavaScriptCore (system ICU)",
+  "path": "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
+  "os": "27.2",
+  "defaultLocale": "zh-CN"
+ },
+ "sources": {
+  "web/js/rules.js": "eaa456fa7afba4a80845279fb11b73c7c60f103c0de2fe787a0f04d44f1e4b76",
+  "web/js/copy.js": "1f802dd4bc4fbe53263a84bf6b78a22cca9663bcc49230646d40ae3b9936fa5a",
+  "web/js/safety.js": "074663bbb8b93baccff3474bdb27de0225b29ddab45be91e3acbaab3f4983862",
+  "web/js/bounds.js": "9f330401f061e969d4380dc3ab9f63bd449253cafbb98ce4733eccf8f571cd12",
+  "web/js/where.js": "034d653f5554e74d0bfae50403940a58631618572049add7336712de0b9baa88",
+  "web/js/glyphs.js": "51ca54520d690c73bf78c186da24e10fb9aaa612531d36210af355e4539287aa",
+  "web/js/reading.js": "e9ffd6147238103712cb9da1b6f448df26d5ca74ff5d8b8832a7a568d4d88e23",
+  "web/js/mark.js": "18de231dd52321156a64f48492300f31c90a9a39cb20345b564327cc50711450",
+  "web/js/asking.js": "2023c881bf92aab9f1ecd93d5856d09baf66633f06f2c95a40383d086080fced",
+  "server/test/safety.test.js": "2473acf3b640a8002cb5fa1858e1ae65a44e47ee25e794616f438d05c1953fff",
+  "server/test/bounds.test.js": "82351db648a3dcaf5e3ae416818798c1e9f837d1c9a0a0defc9d5a9553dc0052",
+  "server/test/rules.test.js": "bf96da270fd4b33b6b32e2c569dc58bf1b96e9a79b85b59c1f2a54697a31b525",
+  "server/eval/cases/checks.jsonl": "eedd2ca4be93d0cb4c101201e75ce7a7aca5944ac1ecf8dc1d17ebf223db2a28",
+  "server/eval/cases/crisis.jsonl": "5eed862e3d199218cbb0716e0836a6e180ec60d39366a97b59ae16e040e149a9",
+  "server/eval/cases/decline.jsonl": "e6f1fdcaff70146d271e72c8614e001ba945243b6552c3d0c45324a3cd9db278",
+  "server/eval/cases/reading.jsonl": "9f1782d994ceccc73e761c99c039e4aa9aa1818532a667980a4afc5675a730aa",
+  "server/eval/cases/restate.jsonl": "55e09638d0d578d64a6dbb1a530cb6162051cf55a0abdc1e9aa2d3928a2992a7"
+ },
+ "files": {
+  "bounds.json": "ed24a25b900b0641db5c5ac8dbc859494cd8ede6871174e356eaaf0f77d2bec5",
+  "calendar.json": "3b443f305ac90730a730f648648f455079329dcf14a6de2d90fc8209f730e9bb",
+  "civil.json": "c8fa1b9c94405c08e7f4d0f47cb473bdcbb6764bbffa9d1f21a4d70d7b4707f8",
+  "copy.json": "8ca8f751b9a8576dceb43585dae273354572203d882677c750a01ee230f03e3d",
+  "glyphs.json": "83604f9d76ac63d79b4cda1a30e2c972f2bf15f1ff539780e1fc4b89029469d6",
+  "kinds.json": "85d0f300658395819dc4af39555a26f452506e4139f42026bb2c5b3f8dadc455",
+  "lots.json": "5e3b6d670730044f188bdabe04b912d80da8d9e2f2bf33bc7669ecce9384eb1b",
+  "moon.json": "bdfa7a604111e0d10a643b09a5d37d6de032de506d9c6e39148393ab82b6f151",
+  "nights.json": "16647b2fbf4609d4af57715ba97529455a78f4c2fa0d72f75d45fcc82fa8d85a",
+  "readings.json": "f08a99f5ce421fd405484553ab954576272215795dcbaac87206101f07512049",
+  "safety.json": "5c25afe39cbe1002599b9f6f080dbcdff31e962a58c5a7799f4b1a030cb0db4f",
+  "tonight.json": "424cfa8de6d82e8cb913f80fbffb3fdf26cb98a6ccc737ea95b89e9acb681f61",
+  "where.json": "0193937a9f5a4ab2228d42a55cbafe6547c8960358c69cbd89dc79186b9869fe"
+ }
+}

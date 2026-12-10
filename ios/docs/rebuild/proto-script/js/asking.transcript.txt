@@ -1,0 +1,23 @@
+      0  screen centred
+      0  + button.corner
+      0  + p.voice "Bring me what weighs on you."
+      0  + div.doors [Work* Love Family Myself]
+    860  on #div.doors
+   2060  choose -> Love
+   2060  chosen #div.doors
+   2060  event door door=love hit=false
+   2060  vanish p.voice 400
+   2460  + p.voice.small "Not that one, then. That one can wait. This one first."
+   6780  screen top
+   6780  + div.meta "Love"
+   6780  + p.voice.small "There's a shadow on it. Which one?"
+   6780  + div.cards [One who won't choose | One who left | One between you | The one within]
+   8640  on #div.cards
+   9840  choose -> One who left
+   9840  chosen #div.cards
+   9840  event shadow door=love shadow=left
+   9840  vanish p.voice.small 400
+  10240  + p.voice "Someone gone, and a door still open."
+  11100  + div.hint "Tap to go on"
+  13600  tap
+  13600  -> love/left

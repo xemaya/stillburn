@@ -1,0 +1,81 @@
+{
+ "view": "doors-chosen",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "p.voice.small",
+   "text": "I thought so.",
+   "x": 151,
+   "y": 317.9,
+   "w": 100.1,
+   "h": 29.3,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.doors.fade.on.chosen",
+   "text": "WorkLoveFamilyMyself",
+   "x": 61,
+   "y": 381.1,
+   "w": 280,
+   "h": 167,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.door.open",
+   "text": "Work",
+   "x": 61,
+   "y": 381.1,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.door",
+   "text": "Love",
+   "x": 135,
+   "y": 381.1,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.12"
+  },
+  {
+   "el": "button.door",
+   "text": "Family",
+   "x": 209,
+   "y": 381.1,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.12"
+  },
+  {
+   "el": "button.door",
+   "text": "Myself",
+   "x": 283,
+   "y": 381.1,
+   "w": 58,
+   "h": 167,
+   "font": "400 13.3333px/normal Arial",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.12"
+  }
+ ]
+}

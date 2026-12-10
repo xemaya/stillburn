@@ -1,0 +1,105 @@
+{
+ "view": "crisis",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "h1",
+   "text": "You don't have to carry this alone tonight.",
+   "x": 26,
+   "y": 140.7,
+   "w": 350,
+   "h": 71.3,
+   "font": "500 31px/35.65px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "What you wrote sounds heavier than a lamp can ho",
+   "x": 26,
+   "y": 229.9,
+   "w": 350,
+   "h": 69.8,
+   "font": "400 15px/23.25px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Call or text 988988 Lifeline",
+   "x": 26,
+   "y": 317.7,
+   "w": 350,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Text HOME to 741741Crisis Text Line",
+   "x": 26,
+   "y": 389.7,
+   "w": 350,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p",
+   "text": "If you are in danger right now:",
+   "x": 26,
+   "y": 461.7,
+   "w": 350,
+   "h": 23.3,
+   "font": "400 15px/23.25px Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a",
+   "text": "Call 911Emergency",
+   "x": 26,
+   "y": 502.9,
+   "w": 350,
+   "h": 54,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "a.more",
+   "text": "Lines in other countries",
+   "x": 26,
+   "y": 574.9,
+   "w": 155.2,
+   "h": 41,
+   "font": "400 14px/normal Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.quiet",
+   "text": "I'm safe. Take me back.",
+   "x": 26,
+   "y": 633.9,
+   "w": 350,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

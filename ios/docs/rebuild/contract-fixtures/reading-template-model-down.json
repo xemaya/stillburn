@@ -1,0 +1,12 @@
+{
+  "block": "drinker",
+  "focus": null,
+  "line": null,
+  "emotion": "other",
+  "crisis": false,
+  "source": "template",
+  "remedy": "lamp",
+  "foretold": false,
+  "reason": "timeout",
+  "matter": "78c2f27a-6a36-4554-a449-18bb7e6f643a"
+}

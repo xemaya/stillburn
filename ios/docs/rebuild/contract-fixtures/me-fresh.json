@@ -1,0 +1,31 @@
+{
+  "user": {
+    "id": "7c96183f-83d3-4178-9ab9-97131fb1cdcb",
+    "since": 1796910377451,
+    "guardian": null,
+    "mansion": null
+  },
+  "lamps": [],
+  "model": true,
+  "ai": {
+    "on": true,
+    "provider": "Example Model Co",
+    "version": "ai-2026-12-09"
+  },
+  "consent": null,
+  "wallet": {
+    "balance": 1,
+    "free": 1,
+    "bought": 0,
+    "refunded": 0,
+    "given": 0,
+    "used": 0,
+    "products": [
+      "stillburn.lamp.one",
+      "stillburn.lamp.three"
+    ],
+    "purchases": true,
+    "gift": true
+  },
+  "appAccountToken": "866b27ee-b4e7-4a72-876f-883b34cd8f45"
+}

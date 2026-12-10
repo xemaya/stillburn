@@ -1,0 +1,153 @@
+{
+ "view": "type",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "div.meta",
+   "text": ".meta Night 3 of 7",
+   "x": 123.5,
+   "y": 123.2,
+   "w": 155,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.meta.red",
+   "text": ".meta.red A Tight Knot",
+   "x": 106.3,
+   "y": 155,
+   "w": 189.4,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgb(200, 55, 45)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice",
+   "text": ".voice Bring me what weighs on you.",
+   "x": 31.7,
+   "y": 186.9,
+   "w": 338.7,
+   "h": 34,
+   "font": "italic 400 26.13px/33.969px Cormorant",
+   "ls": "0.13065px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small",
+   "text": ".voice.small It has waited a long time. This sen",
+   "x": 26,
+   "y": 234.8,
+   "w": 350,
+   "h": 58.5,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small.dim",
+   "text": ".voice.small.dim (opacity .28)",
+   "x": 84.9,
+   "y": 307.3,
+   "w": 232.2,
+   "h": 29.3,
+   "font": "italic 400 22.512px/29.2656px Cormorant",
+   "ls": "0.11256px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "0.28"
+  },
+  {
+   "el": "div",
+   "text": "The Sky Vaultॐ आकाशगर्भ",
+   "x": 91.8,
+   "y": 350.6,
+   "w": 218.4,
+   "h": 64,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.matter",
+   "text": ".matter The one above you is pressing on you.",
+   "x": 26,
+   "y": 428.6,
+   "w": 350,
+   "h": 70,
+   "font": "400 27.336px/34.9901px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.anchor",
+   "text": ".anchor One above you",
+   "x": 123.7,
+   "y": 512.6,
+   "w": 154.7,
+   "h": 23,
+   "font": "italic 400 19px/normal Cormorant",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.note",
+   "text": ".note It stays on this phone.",
+   "x": 119.5,
+   "y": 549.6,
+   "w": 163,
+   "h": 18.8,
+   "font": "400 12.5px/18.75px Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.note.plain",
+   "text": ".note.plain An AI model reads this, not a person",
+   "x": 59.7,
+   "y": 582.4,
+   "w": 282.6,
+   "h": 18.8,
+   "font": "400 12.5px/18.75px Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.date-big",
+   "text": "March 15 1998",
+   "x": 86.6,
+   "y": 615.1,
+   "w": 228.8,
+   "h": 29,
+   "font": "400 22px/normal \"JetBrains Mono\"",
+   "ls": "4.4px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.giftline",
+   "text": ".giftline The email I never sent",
+   "x": 77.1,
+   "y": 658.1,
+   "w": 247.9,
+   "h": 28.3,
+   "font": "400 21px/28.35px Cormorant",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  }
+ ]
+}
