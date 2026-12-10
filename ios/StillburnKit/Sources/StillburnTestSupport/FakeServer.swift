@@ -403,7 +403,7 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
     }
 
     /// app.js normalizeInvite: letters and digits, upper case, "XXXX-XXXX".
-    static func normalizeInvite(_ code: String?) -> String? {
+    public static func normalizeInvite(_ code: String?) -> String? {
         let s = String((code ?? "").uppercased().unicodeScalars.filter {
             ("A"..."Z").contains($0) || ("0"..."9").contains($0)
         }.map(Character.init))
