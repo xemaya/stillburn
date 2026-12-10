@@ -110,6 +110,22 @@ grep -o '\[\[[^]]*\]\]' web/*.html | sort | uniq -c
 | 9 | 手机和服务器之间全程加密 | 隐私 §11 | 上 HTTPS，设 `COOKIE_SECURE=1`（doc 11 §6） | 部署 |
 | 10 | 只给 18 岁以上的人用 | 条款 §04，隐私 §10 | 出生年份现在能选到 13 岁（`opening.js` 的 `birth`：`getFullYear() - 13`）；纽约的年龄核验另见第 7 节第 1 条 | A |
 
+**12-10 合并后**（A、B 的分支都合进了 `move-star`）：
+
+- **1、3、6、10 成立。**
+  - 同意页点名提供方；她不同意，就用预写句。
+  - 服务器存同意的告知版本（`AI_NOTICE.version`，现在是 `ai-2026-12-09`）和日期，也存每笔购买的交易号、商品、日期。
+  - "may not suit some minors" 这句在 App 里。
+  - 出生年份最晚只能选到满 18 岁的那一年。
+  - 第 3 条说的"版本号对上"，其实是两样东西：隐私页的 Version 1 是政策本身的版本；同意记录存的是告知页的版本。隐私页 §04 写的就是 "Which version of the AI notice you agreed to"，不用改。
+- **2 成立。** 删号时，`store.js` 把 `events`、`usage`、`consents`、`purchases` 都显式删了。
+- **4 成立。** 退款只收回还没点的灯。Erase everything 的第二屏写明，买了没点的灯会跟着没了。
+- **5 只成立一半。** 她每次写一件事，输入框下都有一句说是 AI 在读（纽约 §1702）。每晚不调模型，所以夜里没加。夜里第一屏要不要也说一句，等你定；不加的话，D 的审核备注里要删掉这句。
+- **7 成立。** 见第 6 节第 1 条。
+- **8 成立。** 评测集在 `server/eval/`，不调模型的那部分跟着单元测试一起跑。
+- **9 没做。** 要上 HTTPS。
+- **撤回同意的入口有了。** 就是 Privacy & help 里的 "Keep my words here from now on"。占位 `[[Where consent is withdrawn in the app]]` 已经填上。
+
 ## 5. 热线核实表
 
 2026-12-09 逐条去各服务自己的网站（加上政府网站）核对。"页上"一列是 `crisis.html` 有没有列。
@@ -142,7 +158,13 @@ grep -o '\[\[[^]]*\]\]' web/*.html | sort | uniq -c
    - 116 123 只标了 UK，爱尔兰也是这个号。
    - 没有加拿大、澳大利亚、爱尔兰、新西兰，也没有 000、112、111。`danger` 那句只写了 911 和 999。
    - 首发要是包括这几个国家，这是上架阻断项（doc 04 §6 第 6 条）。
-2. **短信链接的写法。** `lamp.js` 用的是 `sms:741741&body=HOME`，只有 iOS 认。官方网站用 `sms:741741?&body=HOME`，iOS 和 Android 都认。85258 同理（Shout 的网站用 `sms://85258?&body=SHOUT`）。
+   - **12-10 已改。**
+     - 求助页按手机所在的国家给线（`web/js/where.js`）：先看时区；时区说不清，再看语言。
+     - 美国、英国、加拿大、澳大利亚、爱尔兰、新西兰各有自己的热线和急救号，急救号能直接点着拨。
+     - 别的国家给 Find A Helpline，再加一句"打当地急救号"。
+     - 页底有一行链到 `/crisis.html`，手机把她放错了地方也找得到。
+     - iOS 上线时改用 App Store 的国家。
+2. **短信链接的写法。** `lamp.js` 用的是 `sms:741741&body=HOME`，只有 iOS 认。官方网站用 `sms:741741?&body=HOME`，iOS 和 Android 都认。85258 同理（Shout 的网站用 `sms://85258?&body=SHOUT`）。**12-10 已改**：都改成 `?&body=`，见 `copy.js` 的 `CRISIS.lines`。
 3. **爱尔兰 50808 的关键词不一致。** HSE 的目录写 "HELLO to 50808"，服务自己的网站写 "Text TALK to 50808"。页面用 TALK。
 4. **Crisis Text Line 的网站写着 "CA: Text 686868"。** 那是 Kids Help Phone，主要服务年轻人。Stillburn 只给 18 岁以上，加拿大用 988，没列 686868。
 5. **澳大利亚 Lifeline 的短信线**，网站没写是不是 24 小时；电话 13 11 14 是。
