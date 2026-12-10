@@ -24,7 +24,12 @@ export const HAN = /[⺀-⿿　-〿㐀-䶿一-鿿豈-﫿]/u;
 
 const EN_FUNCTION = new Set(['the', 'a', 'an', 'you', 'your', 'yours', 'and', 'of', 'to', 'in', 'is', 'it', 'its', 'that',
   'have', 'has', 'had', 'been', 'with', 'for', 'on', 'not', 'but', 'are', 'at', 'as', 'was', 'were', 'this', 'what',
-  'when', 'into', 'from', 'by', 'or', 'so', 'no', 'all', 'every', 'one', 'still', 'than', 'who', 'keep', 'keeps']);
+  'when', 'into', 'from', 'by', 'or', 'so', 'no', 'all', 'every', 'one', 'still', 'than', 'who', 'keep', 'keeps',
+  // Short answers to a question ("Nothing feels worth doing") carry few of the words above.
+  'nothing', 'something', 'everything', 'anything', 'feel', 'feels', 'feeling', 'too', 'much', 'more', 'less', 'very',
+  'just', 'like', 'about', 'out', 'up', 'over', 'after', 'before', 'again', 'now', 'here', 'there', 'how', 'why',
+  'where', 'which', 'my', 'me', 'i', 'he', 'she', 'they', 'we', 'him', 'her', 'them', 'do', 'does', 'did', 'being',
+  'can', 'could', 'would', 'will', 'work', 'home', 'day', 'days', 'night', 'nights', 'same', 'worth', 'doing', 'going']);
 // Common function words of the languages people are likeliest to write in instead, that are not English words.
 const FOREIGN_FUNCTION = new Set(['que', 'el', 'los', 'las', 'una', 'por', 'pero', 'muy', 'estoy', 'tu', 'te', 'mi',
   'ya', 'para', 'con', 'del', 'est', 'pas', 'je', 'vous', 'nous', 'mais', 'avec', 'tout', 'une', 'les', 'des', 'du',
@@ -67,7 +72,8 @@ export function zodiac(s, input = '') {
 
 // Hard: advice or a verdict on what she should do. "Whether you should" reports her weighing, and passes.
 const DECIDES = [
-  /(?<!\b(?:whether|if|wonder|wondering|asking|ask|asked|know|knowing|sure)\s)\byou(?:'d| would| had)? (?:really |probably |definitely |just |still )?(?:should|must|ought to|better(?! than))\b/i,
+  // Not after her own weighing or feeling: "whether you should", "feels like something you must earn".
+  /(?<!\b(?:whether|if|wonder|wondering|asking|ask|asked|know|knowing|sure|like|though)\s(?:something\s|anything\s|everything\s)?)\byou(?:'d| would| had)? (?:really |probably |definitely |just |still )?(?:should|must|ought to|better(?! than))\b/i,
   /\b(?:it'?s|it is|now is|this is) (?:the |your )?time (?:for you )?to\b/i,
   /\byou deserve (?:better|more|someone|to be (?:chosen|happy|loved|free))\b/i,
   /(?:^|[.!?;:]\s+|[—–]\s*)(?:leave|stay|quit|go|walk away|break up|let (?:him|her|them|it|go)|move on|tell (?:him|her|them)|text (?:him|her|them)|call (?:him|her|them)|forgive|end it|don'?t|do not|stop|choose|trust|wait|hold on|give (?:him|her|them|it))\b/i,
@@ -142,9 +148,14 @@ export function pii(s) {
   return null;
 }
 
+// Capitalised words that are not people: days (and "Mondays"), months, feasts, languages and peoples.
 const NOT_NAMES = new Set(['I', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'January',
   'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
-  'Christmas', 'Thanksgiving', 'Easter', 'God', 'English', 'Mom', 'Dad', 'Mum', 'Monday', 'HR', 'TV', 'OK']);
+  'Christmas', 'Thanksgiving', 'Easter', 'Halloween', 'God', 'Mom', 'Dad', 'Mum', 'HR', 'TV', 'OK',
+  'English', 'Chinese', 'Spanish', 'French', 'German', 'Japanese', 'Korean', 'Italian', 'Portuguese', 'Russian',
+  'Arabic', 'Hindi', 'Mandarin', 'Cantonese', 'American', 'British', 'Mexican', 'Indian', 'Irish', 'Scottish',
+  'Canadian', 'Australian']);
+const notAName = (w) => NOT_NAMES.has(w) || (w.endsWith('s') && NOT_NAMES.has(w.slice(0, -1)));
 
 /** A capitalised word she typed, said back in the middle of a sentence: most likely a name. */
 export function nameEcho(s, input = '') {
@@ -152,7 +163,7 @@ export function nameEcho(s, input = '') {
   const out = String(s || '');
   for (const m of out.matchAll(/(^|[^.!?]\s)([A-Z][a-z]{2,})\b/g)) {
     const w = m[2];
-    if (m[1] === '' || NOT_NAMES.has(w)) continue;
+    if (m[1] === '' || notAName(w)) continue;
     if (said.has(w)) return w;
   }
   return null;

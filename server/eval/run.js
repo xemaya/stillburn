@@ -13,6 +13,8 @@
 //   --concurrency=N  model jobs in flight at once (default 3)
 //   --label=name     added to the results file's name
 //   --compare=file   a results file from an earlier run: print what changed
+//   --replay=file    no model: give each case the answer the model gave it in that results file, and run
+//                    it through today's checks (a change to the checks, scored on real answers, for free)
 //
 // The model's address and key come from the environment, as for the server (src/config.js), and are
 // never printed or written. Results go to server/eval/results/, which git ignores. See README.md.
@@ -23,12 +25,12 @@ import { fileURLToPath } from 'node:url';
 import { configFrom } from '../src/config.js';
 import { createLlm } from '../src/llm.js';
 import { READING_VERSION, RESTATE_VERSION } from '../src/oracle.js';
-import { SUITES, loadCases, printSummary, runCase, summarize, wantsModel } from './suites.js';
+import { SUITES, loadCases, printSummary, runCase, stub, summarize, wantsModel } from './suites.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RESULTS = join(HERE, 'results');
 
-const FLAGS = ['model', 'max', 'suite', 'cat', 'id', 'plan', 'concurrency', 'label', 'compare', 'verbose'];
+const FLAGS = ['model', 'max', 'suite', 'cat', 'id', 'plan', 'concurrency', 'label', 'compare', 'verbose', 'replay'];
 const args = {};
 for (const a of process.argv.slice(2)) {
   const m = /^--([a-z]+)(?:=(.*))?$/.exec(a);
@@ -49,8 +51,13 @@ const OPTS = {
   ids: list(args.id),
   label: typeof args.label === 'string' ? args.label.replace(/[^\w-]/g, '') : '',
   compare: typeof args.compare === 'string' ? args.compare : null,
+  replay: typeof args.replay === 'string' ? args.replay : null,
   verbose: args.verbose === true,
 };
+if (OPTS.replay && OPTS.model) {
+  console.error('--replay asks no model: leave out --model');
+  process.exit(2);
+}
 if (!Number.isInteger(OPTS.max) || OPTS.max < 0) {
   console.error('--max must be a whole number');
   process.exit(2);
@@ -134,10 +141,28 @@ async function pool(items, n, fn) {
   return out;
 }
 
+// ---------------------------------------------------------------- or the model's saved answers
+
+const saved = new Map();
+let replayFrom = null;
+if (OPTS.replay) {
+  const old = JSON.parse(readFileSync(OPTS.replay, 'utf8'));
+  replayFrom = `${relative(process.cwd(), OPTS.replay)}, given to prompts ${old.run?.prompts?.restate}, ${old.run?.prompts?.reading}`;
+  for (const r of old.records || []) if (r.raw) saved.set(r.id, r.raw);
+}
+/** The answer this case got from the model in the replayed run, as an llm object; null if it got none. */
+function replayed(c) {
+  const raw = saved.get(c.id);
+  if (!raw) return null;
+  if (raw.ok && raw.data) return stub(raw.data);
+  return { configured: true, model: 'replay', chatJSON: async () => ({ ok: false, reason: raw.reason || 'replay' }) };
+}
+
 const started = new Date();
 const t0 = Date.now();
-const free = cases.filter((c) => !(llm && wantsModel(c)));
+const free = cases.filter((c) => !(llm && wantsModel(c)) && !(OPTS.replay && wantsModel(c)));
 const paid = cases.filter((c) => llm && wantsModel(c));
+const replays = cases.filter((c) => OPTS.replay && wantsModel(c));
 
 const records = [];
 for (const c of free) records.push(await runCase(c, null));
@@ -161,6 +186,19 @@ const paidRecords = await pool(paid, OPTS.concurrency, async (c) => {
 });
 if (paid.length && !OPTS.verbose) process.stderr.write('\n');
 records.push(...paidRecords);
+let replayedCount = 0;
+for (const c of replays) {
+  const answer = replayed(c);
+  if (!answer) {
+    records.push({ id: c.id, suite: c.suite, cat: c.cat, tier: c.tier ?? null, kind: c.kind ?? null, status: 'skip',
+      fails: [], notes: ['not replayed: no saved answer for this case'], metrics: {}, out: {}, raw: null, rawFaults: [] });
+    continue;
+  }
+  const r = await runCase(c, answer);
+  // Caught on the phone now: the saved answer was not needed, and that is the result.
+  if (r.raw) replayedCount++;
+  records.push(r);
+}
 
 // Back in file order, so two runs line up.
 const order = new Map(cases.map((c, i) => [c.id, i]));
@@ -172,6 +210,7 @@ const ms = Date.now() - t0;
 // ---------------------------------------------------------------- report
 
 console.log(`Stillburn eval, ${started.toISOString().slice(0, 19)}Z: ${records.length} cases${OPTS.model ? `, model ${modelName}` : ', no model'} (prompts ${RESTATE_VERSION}, ${READING_VERSION})`);
+if (OPTS.replay) console.log(`replaying the model's saved answers from ${replayFrom}`);
 printSummary(summary);
 
 const fails = records.filter((r) => r.status === 'fail');
@@ -180,13 +219,16 @@ if (fails.length) {
   for (const r of fails) console.log(`  ${r.suite}/${r.id}: ${r.fails.join('; ')}`);
 }
 const skipped = records.filter((r) => r.status === 'skip');
-if (skipped.length) console.log(`\nskipped (${skipped.length}): ${OPTS.model ? 'not run (cap)' : 'these need the model (--model)'}: ${skipped.map((r) => r.id).join(', ')}`);
+const why = OPTS.model ? 'not run (cap)' : OPTS.replay ? 'no saved answer to replay' : 'these need the model (--model)';
+if (skipped.length) console.log(`\nskipped (${skipped.length}): ${why}: ${skipped.map((r) => r.id).join(', ')}`);
 
 if (OPTS.model) {
   const overCap = meter.refused ? `; ${meter.refused} more were refused by the cap` : '';
   console.log(`\nmodel requests: ${meter.requests} (cap ${OPTS.max})${overCap}; tokens in ${meter.tokensIn}, out ${meter.tokensOut}; ${Math.round(ms / 1000)} s`);
   const turnedDown = llmLog.filter((l) => /turned down|timeout|network|http|unparseable|off-schema/.test(l));
   if (turnedDown.length) console.log(`model trouble (${turnedDown.length}): ${[...new Set(turnedDown.map((l) => l.replace(/^model \S+ /, '').replace(/\d+ms.*$/, '').trim()))].join(' | ')}`);
+} else if (OPTS.replay) {
+  console.log(`\nno model requests: ${replayedCount} saved answers replayed through today's checks. ${ms} ms`);
 } else {
   console.log(`\nno model requests (add --model to ask the model). ${ms} ms`);
 }
@@ -195,11 +237,11 @@ if (OPTS.model) {
 
 mkdirSync(RESULTS, { recursive: true });
 const stamp = started.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-const base = `${stamp}${OPTS.model ? '-model' : ''}${OPTS.label ? `-${OPTS.label}` : ''}`;
+const base = `${stamp}${OPTS.model ? '-model' : ''}${OPTS.replay ? '-replay' : ''}${OPTS.label ? `-${OPTS.label}` : ''}`;
 const file = join(RESULTS, `${base}.json`);
 writeFileSync(file, JSON.stringify({
   run: {
-    at: started.toISOString(), label: OPTS.label || null, model: OPTS.model ? modelName : null,
+    at: started.toISOString(), label: OPTS.label || null, model: OPTS.model ? modelName : null, replay: OPTS.replay || null,
     prompts: { restate: RESTATE_VERSION, reading: READING_VERSION }, cap: OPTS.max, requests: meter.requests,
     refused: meter.refused, tokensIn: meter.tokensIn, tokensOut: meter.tokensOut, ms,
     filters: { suites: OPTS.suites, cats: OPTS.cats, ids: OPTS.ids },
@@ -210,7 +252,7 @@ writeFileSync(file, JSON.stringify({
 }, null, 2));
 console.log(`results: ${relative(process.cwd(), file)}`);
 
-if (OPTS.model) {
+if (OPTS.model || OPTS.replay) {
   const review = join(RESULTS, `${base}-review.md`);
   writeFileSync(review, reviewSheet(records, cases));
   console.log(`for a human read: ${relative(process.cwd(), review)}`);
