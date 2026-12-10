@@ -29,7 +29,8 @@ function planFrom(r) {
   };
 }
 
-export async function doors(guess) {
+/** The four doors. `note`, under them: no lamp left, so she knows before she tells anything (doc 07 §9.1). */
+export async function doors(guess, { note = null } = {}) {
   const el = await screen();
   keepingEntry(el);
   const v = say(el, ASK.bring);
@@ -41,13 +42,16 @@ export async function doors(guess) {
     return [b, d];
   });
   el.append(row);
+  const said = note ? h('div.note.plain.fade.doors-note', {}, note) : null;
+  if (said) el.append(said);
   await v.done;
   row.classList.add('on');
+  said?.classList.add('on');
   const door = await choose(btns);
   btns.find(([, d]) => d === door)[0].classList.add('open');
   row.classList.add('chosen');
   api.event('door', { door, hit: door === guess });
-  await vanish(v, 400);
+  await Promise.all([vanish(v, 400), said && vanish(said, 400)]);
   const r = say(el, door === guess ? ASK.hit : ASK.miss, { cls: 'voice small', before: row });
   await r.done;
   await wait(900);

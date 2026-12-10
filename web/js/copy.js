@@ -697,6 +697,16 @@ export const VOW = {
   rest: 'Nothing is burning now. When something weighs on you, bring it to me.',
 };
 
+// The next lamp, for a new matter once the free one has been lit (doc 07 §9.1). The doors say it
+// first; it is offered once she has been heard, before the lot.
+export const PAYWALL = {
+  doors: 'A new matter takes a new lamp.',
+  meta: 'The next lamp',
+  line: 'Each matter has its own lamp and its own seven nights. This one needs a new lamp.',
+  previewOff: 'Purchases come with the app.',
+  light: 'Light it',
+};
+
 // One thing from today, given to the lamp. The words burn on the phone; they are never sent or kept.
 export const GIFT = {
   ask: 'If there is one thing from today you want to set down, give it to the lamp.',
@@ -722,7 +732,7 @@ export const KEEPING = {
   entry: 'Privacy & help',
   title: 'What is kept',
   phone: 'Your birth date, your words and your readings are kept on this phone.',
-  server: 'Our server keeps an anonymous account: your star, your guardian, your answer to the notice about the AI, and your lamps, with the nights you kept them and how each one ended. Never your words.',
+  server: 'Our server keeps an anonymous account: your star, your guardian, your answer to the notice about the AI, your lamps, with the nights you kept them and how each one ended, and the lamps you bought. Never your words.',
   aiMeta: 'The AI',
   aiOn: (p) => `What you write about a matter goes to a model from ${p}, to write the lines that speak of it. Stillburn keeps none of it.`,
   aiOff: 'Nothing you write leaves this phone. The lines you see are written ones.',
@@ -730,9 +740,10 @@ export const KEEPING = {
   stop: 'Keep my words here from now on',
   forget: 'Erase everything',
   forgetTitle: 'Erase everything?',
-  forgetServer: 'Your account is erased from our server, with all it keeps: your star, your guardian, your answer about the AI, and your lamps.',
+  forgetServer: 'Your account is erased from our server, with all it keeps: your star, your guardian, your answer about the AI, and your lamps, lit and bought.',
   forgetPhone: 'What this phone keeps is cleared too: your birth date, your words and your readings.',
   forgetLamp: 'The lamp you are keeping goes out.',
+  forgetBought: 'Lamps you bought and have not lit are lost with it.',
   forgetUndo: 'It cannot be undone.',
   forgetYes: 'Yes, erase it all',
   forgetNo: 'Keep it',

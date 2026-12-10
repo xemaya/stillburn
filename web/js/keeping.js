@@ -94,12 +94,15 @@ async function noticeView() {
 }
 
 /** The second ask: what goes, that it cannot be undone. Then the server forgets her, and so does this phone. */
-function forgetView() {
+async function forgetView() {
+  const me = await api.me().catch(() => account.get());
   const el = view();
   if (!el) return;
   el.append(h('div.meta', {}, KEEPING.entry), h('h1', {}, KEEPING.forgetTitle), h('p', {}, KEEPING.forgetServer),
     h('p', {}, KEEPING.forgetPhone));
   if (local.get().lamp) el.append(h('p', {}, KEEPING.forgetLamp));
+  const w = me?.wallet;
+  if (w && w.bought - w.refunded > 0 && w.balance > 0) el.append(h('p', {}, KEEPING.forgetBought));
   el.append(h('p', {}, KEEPING.forgetUndo));
   const status = h('p.forget-status', { role: 'status' });
   const no = button(KEEPING.forgetNo, '.left', () => mainView());

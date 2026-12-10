@@ -9,10 +9,12 @@ import { gate, arrival, breath, take, warmClose, birth, inviteGuardian } from '.
 import { doors, shadows, tell, confirm, declined, planAhead, theirStar } from './asking.js';
 import { turnAndRead } from './reading.js';
 import { clearing } from './clearing.js';
-import { firstLamp, nightly } from './lamp.js';
+import { firstLamp, nightly, sanctuary } from './lamp.js';
 import { crisis } from './help.js';
 import { beforeTelling } from './consent.js';
 import { giveMark, markOf } from './mark.js';
+import { lampFor, lampsLeft } from './paywall.js';
+import { PAYWALL } from './copy.js';
 
 /** Turned away (doc 12 §10): say so, and go back to the doors. Where it was noticed is all that is kept. */
 async function turnAway(out) {
@@ -22,7 +24,8 @@ async function turnAway(out) {
 }
 
 async function askAndRead(chart, warm) {
-  const door = await doors(guessDoor(new Date()));
+  const left = await lampsLeft();
+  const door = await doors(guessDoor(new Date()), { note: left && left.balance < 1 ? PAYWALL.doors : null });
   const shadow = await shadows(door);
   // The first time her words would go to the model, she is told where they go, and asked (doc 04 §6).
   const ai = await beforeTelling();
@@ -32,6 +35,9 @@ async function askAndRead(chart, warm) {
   const matter = await confirm({ door, shadow, text: told.text, guardian: chart.guardian, ai });
   if (matter.crisis) return matter;
   if (matter.decline) return turnAway(matter);
+  // A new matter needs a lamp of its own. The first is free; past it, the next is offered here, once
+  // she has been heard and before the lot (doc 07 §9.1). Set down for now, she rests.
+  if (!(await lampFor())) return { rested: true };
   const sealed = civilOf(new Date());
   let { plan } = matter;
   await planAhead({ plan, guardian: chart.guardian, sealed });
@@ -89,6 +95,10 @@ async function boot() {
   for (;;) {
     const out = await askAndRead(chart, warm || {});
     if (out.again) continue;
+    if (out.rested) {
+      await sanctuary();
+      continue;
+    }
     if (!out.crisis) break;
     api.event('crisis', { where: 'phone' });
     await crisis();

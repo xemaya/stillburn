@@ -209,6 +209,7 @@ input.code {
 /* ---------------------------------------------------------------- doors and shadows */
 
 .doors { display: flex; gap: 16px; justify-content: center; margin-top: 8px; }
+.doors-note { margin-top: 22px; text-align: center; }
 .door { appearance: none; background: transparent; border: none; padding: 0; color: var(--pearl); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .7s; }
 .door .frame {
   position: relative; width: 58px; height: 142px; border-radius: 29px 29px 3px 3px;

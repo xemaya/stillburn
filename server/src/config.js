@@ -45,6 +45,18 @@ export function configFrom(env = process.env) {
       timeoutMs: Number(env.LLM_TIMEOUT_MS || 15000),
       dailyCap: Number(env.LLM_DAILY_CAP || 600), // model calls a day for everyone; templates after that
     },
+    // Lamps bought in the app (server/src/iap.js). Without a bundle ID and a trusted root, purchases are off.
+    iap: {
+      // The app's Bundle ID as registered with Apple; a transaction for any other app is refused.
+      bundleId: (env.APPLE_BUNDLE_ID || '').trim(),
+      // Apple Root CA - G3 (PEM or DER), downloaded from Apple and checked by hand. Comma-separated for more than one.
+      rootCaPaths: (env.APPLE_ROOT_CA_PATH || '').split(',').map((s) => s.trim()).filter(Boolean),
+      // App Review buys in the sandbox, so both are accepted unless this says otherwise.
+      environments: (env.APPLE_ENVIRONMENTS || 'Production,Sandbox').split(',').map((s) => s.trim()).filter(Boolean),
+    },
+    // The web preview has no App Store. With PREVIEW_FREE_LAMPS=1 the next lamp is given, once she has none.
+    // Never in production.
+    previewFreeLamps: env.PREVIEW_FREE_LAMPS === '1',
     limits: {
       restatePerDay: Number(env.LIMIT_RESTATE || 40),
       readingPerDay: Number(env.LIMIT_READING || 12),

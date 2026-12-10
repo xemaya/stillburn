@@ -38,6 +38,8 @@ export const api = {
   lamp: (p) => post('/api/lamp', p),
   tend: (p) => post('/api/lamp/tend', p),
   close: (p) => post('/api/lamp/close', p),
+  /** In the web preview only, when the server allows it: the next lamp, given. */
+  gift: () => post('/api/lamp/gift', {}),
   event: (name, props) => post('/api/event', { name, props }).catch(() => {}),
   /** Delete the account and every row the server keeps for it. Already gone counts as done. */
   async deleteAccount() {

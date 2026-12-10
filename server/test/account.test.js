@@ -66,10 +66,11 @@ test('that the help page was shown is counted, never tied to her account', async
 const HERS = {
   users: 'id = ?', sessions: 'user_id = ?', matters: 'user_id = ?', lamps: 'user_id = ?', consents: 'user_id = ?',
   usage: 'user_id = ?', events: 'user_id = ?', tends: 'lamp_id IN (SELECT id FROM lamps WHERE user_id = ?)',
+  purchases: 'user_id = ?',
 };
 
 test('deleting the account removes every row kept for it, in every table, and ends the session', async () => {
-  const s = await startServer();
+  const s = await startServer({ env: { PREVIEW_FREE_LAMPS: '1' } });
   const rowsOf = (id) => Object.fromEntries(Object.entries(HERS).map(([t, where]) =>
     [t, s.store.db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE ${where}`).get(id).n]));
 
@@ -89,6 +90,7 @@ test('deleting the account removes every row kept for it, in every table, and en
     cookie,
   });
   assert.equal(lamp.status, 201);
+  assert.equal((await s.call('/api/lamp/gift', { body: {}, cookie })).body.given, true);
   for (const [t, n] of Object.entries(rowsOf(id))) assert.ok(n > 0, `${t} has her rows before`);
   const othersBefore = rowsOf(otherId);
 

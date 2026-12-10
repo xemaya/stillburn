@@ -8,6 +8,7 @@ import { configFrom, loadDotEnv } from './config.js';
 import { openStore } from './store.js';
 import { createLlm } from './llm.js';
 import { createApp, newInviteCode } from './app.js';
+import { createIap, loadRoots } from './iap.js';
 
 loadDotEnv();
 const cfg = configFrom();
@@ -15,7 +16,14 @@ const log = (msg) => console.log(`${new Date().toISOString().slice(11, 19)} ${ms
 
 const store = openStore(cfg.dbPath);
 const llm = createLlm(cfg.llm, log);
-const server = http.createServer(createApp({ store, llm, cfg, log }));
+let roots = [];
+try {
+  roots = loadRoots(cfg.iap.rootCaPaths);
+} catch (e) {
+  log(`APPLE_ROOT_CA_PATH could not be read (${e.code || e.message}): purchases are off`);
+}
+const iap = createIap({ bundleId: cfg.iap.bundleId, roots, environments: cfg.iap.environments });
+const server = http.createServer(createApp({ store, llm, cfg, log, iap }));
 server.headersTimeout = 20_000;
 server.requestTimeout = 30_000;
 
@@ -24,6 +32,9 @@ server.listen(cfg.port, cfg.host, () => {
   if (llm.configured && !cfg.llm.providerName) {
     log('LLM_PROVIDER_NAME is not set: the notice before her words go to the model shows a placeholder');
   }
+  log(iap.configured ? `purchases on for ${cfg.iap.bundleId} (${cfg.iap.environments.join(', ')})`
+    : 'purchases off: set APPLE_BUNDLE_ID and APPLE_ROOT_CA_PATH');
+  if (cfg.previewFreeLamps) log('PREVIEW_FREE_LAMPS=1: a lamp is given when she has none (preview only)');
   if (!cfg.printInvite) return;
   const invite = store.openInvite() || store.createInvite({ code: newInviteCode(), label: 'dev', maxUses: 25 });
   const hosts = ['localhost'];
