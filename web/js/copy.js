@@ -767,12 +767,22 @@ export const KEEPING = {
 export const CRISIS = {
   title: "You don't have to carry this alone tonight.",
   body: 'What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night.',
-  lines: [
-    ['US', 'Call or text 988'],
-    ['US', 'Text HOME to 741741'],
-    ['UK', 'Call Samaritans on 116 123'],
-    ['UK', 'Text SHOUT to 85258'],
-  ],
-  danger: 'If you are in danger right now, call 911 in the US or 999 in the UK.',
+  // The lines where she is (where.js picks the country). Each was checked on the service's own site
+  // on 2026-12-09 (doc 13 §5): what she taps, who answers, the link. Texts use "?&body=", which
+  // both iPhone and Android read.
+  lines: {
+    US: [['Call or text 988', '988 Lifeline', 'tel:988'], ['Text HOME to 741741', 'Crisis Text Line', 'sms:741741?&body=HOME']],
+    GB: [['Call 116 123', 'Samaritans', 'tel:116123'], ['Text SHOUT to 85258', 'Shout', 'sms:85258?&body=SHOUT']],
+    CA: [['Call or text 988', '9-8-8', 'tel:988']],
+    AU: [['Call 13 11 14', 'Lifeline', 'tel:131114'], ['Text 0477 13 11 14', 'Lifeline', 'sms:0477131114']],
+    IE: [['Call 116 123', 'Samaritans', 'tel:116123'], ['Text TALK to 50808', 'Text About It', 'sms:50808?&body=TALK']],
+    NZ: [['Call or text 1737', '1737', 'tel:1737']],
+    other: [['Find a line where you are', 'Find A Helpline', 'https://findahelpline.com/']],
+  },
+  emergency: { US: ['911'], GB: ['999'], CA: ['911'], AU: ['000'], IE: ['112', '999'], NZ: ['111'] },
+  emergencyName: 'Emergency',
+  danger: 'If you are in danger right now:',
+  dangerElsewhere: 'If you are in danger right now, call your local emergency number.',
+  everywhere: 'Lines in other countries',
   back: "I'm safe. Take me back.",
 };

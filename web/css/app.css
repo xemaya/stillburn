@@ -351,6 +351,8 @@ input.gift::placeholder { color: var(--pearl-faint); font-style: italic; }
 .help p { font-size: 15px; line-height: 1.55; color: var(--pearl); margin: 0; }
 .help a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid rgba(234, 230, 221, .3); border-radius: 12px; color: var(--pearl); text-decoration: none; font-size: 16px; }
 .help a span { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; color: var(--pearl-faint); }
+/* Every country's lines, on the public page: a plain link under hers, tall enough for a finger. */
+.help a.more { display: inline-block; align-self: flex-start; border: none; border-radius: 0; padding: 12px 0; font-size: 14px; color: var(--pearl-dim); text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------------------------------------------------------------- before her words go to the model */
 

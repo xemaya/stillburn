@@ -157,4 +157,6 @@ Not done: answering `CONSUMPTION_REQUEST` (it needs an App Store Server API key)
 npm test
 ```
 
-The rules (mansions, the lot, the night it gives, the night to act, the current between two stars, the remedies, the later nights' questions and lines), the copy (complete, no Chinese characters), the crisis check, and the API (sessions, origin, limits, what is and is not stored), with a stand-in model. Also: the notice and its answers (`account.test.js`), erasing an account, and purchases (`iap.test.js`), against a stand-in App Store whose root, intermediate and leaf certificates the tests make themselves (`test/helpers/apple.js`).
+The rules (mansions, the lot, the night it gives, the night to act, the current between two stars, the remedies, the later nights' questions and lines), the copy (complete, no Chinese characters), the crisis check, and the API (sessions, origin, limits, what is and is not stored), with a stand-in model. Also: the notice and its answers (`account.test.js`), erasing an account, and purchases (`iap.test.js`), against a stand-in App Store whose root, intermediate and leaf certificates the tests make themselves (`test/helpers/apple.js`). The help lines follow the country (`where.test.js`).
+
+The eval and red-team set lives in `server/eval/` (see its README). `node server/eval/run.js` runs the part that needs no model, which `eval.test.js` also runs with the tests. `--model` asks the model, with a cap on calls.

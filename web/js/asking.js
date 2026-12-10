@@ -255,8 +255,9 @@ const STARS_SVG = `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" st
 export async function planAhead({ plan, guardian, sealed }) {
   const el = await screen();
   el.append(h('div.meta', {}, PLAN.meta));
-  const icon = (node) => h('div.ic', {}, node);
-  const svg = (markup) => { const d = h('div.ic'); d.innerHTML = markup; return d; };
+  // Pictures only: the words beside them say it, so a screen reader skips them (no "Lot 0").
+  const icon = (node) => h('div.ic', { 'aria-hidden': 'true' }, node);
+  const svg = (markup) => h('div.ic', { 'aria-hidden': 'true', svg: markup });
   const lot = hexagram({ number: 0, lines: [1, 0, 1, 1, 0, 1], moving: 0 }, { small: true, shown: true });
   const rows = [[icon(lot), PLAN.lot]];
   if (plan.route === 'when') rows.push([svg(STARS_SVG), PLAN.when(plan.act)]);

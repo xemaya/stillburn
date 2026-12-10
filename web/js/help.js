@@ -3,19 +3,23 @@
 
 import { h, screen } from './ui.js';
 import { CRISIS } from './copy.js';
+import { countryOf } from './where.js';
 
-const LINKS = {
-  'Call or text 988': 'tel:988',
-  'Text HOME to 741741': 'sms:741741&body=HOME',
-  'Call Samaritans on 116 123': 'tel:116123',
-  'Text SHOUT to 85258': 'sms:85258&body=SHOUT',
-};
+const away = { target: '_blank', rel: 'noopener' };
+const line = (what, who, href) => h('a', { href, ...(href.startsWith('https:') ? away : {}) }, what, h('span', {}, who));
 
-/** The help lines, in el: a title, a word, the numbers, and what to do in danger. */
+/**
+ * The help lines, in el: a title, a word, the lines where she is, what to do in danger, and the
+ * public page with every country's lines, in case the phone has her in the wrong place.
+ */
 export function helpLines(el, { body = CRISIS.body } = {}) {
+  const where = countryOf();
   el.append(h('h1', {}, CRISIS.title), h('p', {}, body));
-  for (const [where, what] of CRISIS.lines) el.append(h('a', { href: LINKS[what] }, what, h('span', {}, where)));
-  el.append(h('p', {}, CRISIS.danger));
+  for (const [what, who, href] of CRISIS.lines[where] || CRISIS.lines.other) el.append(line(what, who, href));
+  const sos = CRISIS.emergency[where];
+  if (sos) el.append(h('p', {}, CRISIS.danger), line(`Call ${sos.join(' or ')}`, CRISIS.emergencyName, `tel:${sos[0]}`));
+  else el.append(h('p', {}, CRISIS.dangerElsewhere));
+  el.append(h('a.more', { href: '/crisis.html', ...away }, CRISIS.everywhere));
 }
 
 /** When the words are heavier than a lamp can hold. */
