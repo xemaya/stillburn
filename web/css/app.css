@@ -209,6 +209,7 @@ input.code {
 /* ---------------------------------------------------------------- doors and shadows */
 
 .doors { display: flex; gap: 16px; justify-content: center; margin-top: 8px; }
+.doors-note { margin-top: 22px; text-align: center; }
 .door { appearance: none; background: transparent; border: none; padding: 0; color: var(--pearl); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .7s; }
 .door .frame {
   position: relative; width: 58px; height: 142px; border-radius: 29px 29px 3px 3px;
@@ -266,6 +267,7 @@ textarea.tell {
 
 canvas.mark { width: min(60vw, 250px); aspect-ratio: 300 / 470; touch-action: none; cursor: pointer; transition: filter 1.2s ease; }
 canvas.mark.lit { filter: drop-shadow(0 0 22px rgba(242, 226, 196, .16)); cursor: default; }
+.sheet-in.mark-again { align-items: center; justify-content: center; text-align: center; gap: 22px; }
 
 /* ---------------------------------------------------------------- what the guardian will bring */
 
@@ -349,6 +351,60 @@ input.gift::placeholder { color: var(--pearl-faint); font-style: italic; }
 .help p { font-size: 15px; line-height: 1.55; color: var(--pearl); margin: 0; }
 .help a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid rgba(234, 230, 221, .3); border-radius: 12px; color: var(--pearl); text-decoration: none; font-size: 16px; }
 .help a span { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; color: var(--pearl-faint); }
+
+/* ---------------------------------------------------------------- before her words go to the model */
+
+/* Plain, readable words: this page is read, not felt. Nothing on it is faint. */
+.notice { gap: 18px; text-align: left; align-items: stretch; }
+.notice > .meta, .notice > .voice { text-align: center; align-self: center; }
+.notice-body, .notice-rest { display: flex; flex-direction: column; gap: 12px; }
+.notice-rest { gap: 10px; }
+.notice-body p, .sheet p { margin: 0; font-family: var(--sans); font-size: 14.5px; font-weight: 300; line-height: 1.55; color: var(--pearl); }
+.notice .row { flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
+.notice .row .btn.quiet { padding-left: 0; padding-right: 0; }
+p.notice-foot { margin: 0; font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--pearl-dim); }
+.tick {
+  appearance: none; -webkit-appearance: none; cursor: pointer; display: flex; gap: 14px; align-items: flex-start;
+  background: transparent; color: var(--pearl); border: 1px solid rgba(234, 230, 221, .22); border-radius: 12px;
+  padding: 14px 16px; text-align: left; font-family: var(--sans); font-size: 14px; line-height: 1.5;
+  transition: border-color .3s, background .3s;
+}
+.tick .box { flex: 0 0 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 1px solid rgba(234, 230, 221, .6); display: grid; place-items: center; transition: background .2s, border-color .2s; }
+.tick.on { border-color: rgba(234, 230, 221, .5); background: rgba(234, 230, 221, .03); }
+.tick.on .box { background: var(--cinnabar); border-color: var(--cinnabar); }
+.tick.on .box::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--paper); }
+.links { display: flex; flex-wrap: wrap; column-gap: 24px; justify-content: flex-start; }
+.links a {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--pearl);
+  text-decoration: underline; text-underline-offset: 5px; text-decoration-color: rgba(234, 230, 221, .35); padding: 12px 0;
+}
+
+/* Privacy & help: the quiet word in the corner, and the sheet over the screen. */
+.corner {
+  position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 8px; z-index: 3;
+  appearance: none; -webkit-appearance: none; background: transparent; border: none; cursor: pointer;
+  min-height: 44px; padding: 12px 14px; color: var(--pearl-dim);
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase;
+}
+.sheet {
+  position: fixed; inset: 0; z-index: 8; display: flex; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: #090a0c; opacity: 0; transition: opacity .4s ease; outline: none;
+}
+.sheet.in { opacity: 1; }
+.sheet-in {
+  width: 100%; max-width: 460px; height: max-content; min-height: 100%;
+  padding: calc(env(safe-area-inset-top) + 7vh) 26px calc(env(safe-area-inset-bottom) + 48px);
+  display: flex; flex-direction: column; gap: 14px; text-align: left;
+}
+.sheet h1 { font-family: var(--serif); font-weight: 500; font-size: 31px; line-height: 1.15; margin: 0 0 4px; }
+.sheet h2 { margin: 18px 0 0; font-family: var(--mono); font-size: 10.5px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--pearl-dim); }
+.btn.left { align-self: flex-start; }
+.note.plain { color: var(--pearl-dim); }
+.btn.quiet.left { padding-left: 0; padding-right: 0; }
+.helpbox { display: flex; flex-direction: column; }
+/* Deleting the account: the one word on the sheet marked in cinnabar (under it: cinnabar text would be faint), and what happened, said plainly. */
+.btn.danger { color: var(--pearl); text-decoration: underline; text-decoration-color: var(--cinnabar); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.sheet p.forget-status { color: var(--pearl); min-height: 1.5em; }
 
 @media (prefers-reduced-motion: reduce) {
   .obj, .orb.idle, .orb.flicker, .door.lit .frame::after, .eye i, .hint.on { animation: none !important; }

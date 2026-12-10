@@ -187,7 +187,7 @@ export async function birth() {
   };
   const month = select('month', 'Month', MONTHS.map((m, i) => [i + 1, m]));
   const day = select('day', 'Day', Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]));
-  const top = new Date().getFullYear() - 13;
+  const top = new Date().getFullYear() - 18; // 18 and over (doc 04 §6 item 16)
   const year = select('year', 'Year', Array.from({ length: top - 1930 + 1 }, (_, i) => [top - i, top - i]));
   const box = h('div.datebox.fade', {}, month, day, year);
   const note = h('div.note.fade', {}, INVITE.birthNote);

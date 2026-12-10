@@ -1,8 +1,12 @@
 // SQLite storage. What is kept: invitations, anonymous accounts, sessions (hashed), the derived
 // chart (mansion and guardian, never the birth date), matters (only how many model calls each has
 // had, and the route the guardian took), lamps (door, shadow, block, remedy, lot: no words), nights
-// tended, usage counters, and funnel events with small enumerated props.
+// tended, usage counters, funnel events with small enumerated props, her answers to the notice
+// before her words go to the model (version, provider named, the two agreements, when), and the lamps
+// she bought (Apple's transaction number, the product, how many lamps, the environment, when, and
+// whether it was refunded). Never her Apple Account or payment details: we never receive them.
 // Nothing she types is ever stored, and nor is why a matter was turned away.
+// Deleting an account removes its rows from every table (deleteUser); deleted rows are overwritten.
 
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -79,19 +83,55 @@ CREATE TABLE IF NOT EXISTS events (
   name TEXT NOT NULL,
   props TEXT
 );
+-- Her answers to the notice before her words go to the model: which version of the notice, the
+-- provider it named, each of the two agreements, and when. A new row each time she answers, so
+-- what she agreed to can always be shown; the latest row is the one that counts.
+CREATE TABLE IF NOT EXISTS consents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  version TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  ai INTEGER NOT NULL,
+  health INTEGER NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS consents_user ON consents(user_id, id);
+-- Lamps bought in the app, one row per App Store transaction (and, in the web preview only, a lamp
+-- given on the house: environment 'Preview'). A refund takes back the lamps not yet lit (revoked_lamps).
+CREATE TABLE IF NOT EXISTS purchases (
+  transaction_id TEXT PRIMARY KEY,
+  original_transaction_id TEXT,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL,
+  lamps INTEGER NOT NULL,
+  environment TEXT NOT NULL,
+  purchased_at INTEGER,
+  at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  revoked_lamps INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS purchases_user ON purchases(user_id);
 `;
+
+// The first lamp is free.
+export const FREE_LAMPS = 1;
 
 export function openStore(path) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
+  // What is deleted is overwritten, not left in free pages.
+  db.exec('PRAGMA secure_delete = ON;');
   db.exec(SCHEMA);
   // Columns added after the first prototype.
   const has = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col);
   if (!has('lamps', 'matter_id')) db.exec('ALTER TABLE lamps ADD COLUMN matter_id TEXT');
   // status: lit, then returned (the vow, the night after "It has") or tied (the seventh night, "Not yet").
   if (!has('lamps', 'closed_day')) db.exec('ALTER TABLE lamps ADD COLUMN closed_day TEXT');
+  // The UUID the app passes to the App Store with each purchase, so a transaction names its account.
+  if (!has('users', 'app_account_token')) db.exec('ALTER TABLE users ADD COLUMN app_account_token TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_token ON users(app_account_token)');
 
   const q = (sql) => db.prepare(sql);
   const s = {
@@ -124,7 +164,44 @@ export function openStore(path) {
     closeLamp: q("UPDATE lamps SET status = ?, closed_day = ? WHERE id = ? AND status = 'lit'"),
     insertTend: q('INSERT INTO tends (lamp_id, night, day, at) VALUES (?, ?, ?, ?)'),
     insertEvent: q('INSERT INTO events (user_id, at, name, props) VALUES (?, ?, ?, ?)'),
+    insertConsent: q('INSERT INTO consents (user_id, version, provider, ai, health, at) VALUES (?, ?, ?, ?, ?, ?)'),
+    consent: q('SELECT * FROM consents WHERE user_id = ? ORDER BY id DESC LIMIT 1'),
+    setToken: q('UPDATE users SET app_account_token = ? WHERE id = ? AND app_account_token IS NULL'),
+    userByToken: q('SELECT * FROM users WHERE app_account_token = ?'),
+    litLamp: q("SELECT * FROM lamps WHERE user_id = ? AND status = 'lit' ORDER BY created_at DESC LIMIT 1"),
+    lampCount: q('SELECT COUNT(*) AS n FROM lamps WHERE user_id = ?'),
+    insertPurchase: q(`INSERT INTO purchases (transaction_id, original_transaction_id, user_id, product_id, lamps, environment, purchased_at, at, revoked_at, revoked_lamps)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (transaction_id) DO NOTHING`),
+    purchase: q('SELECT * FROM purchases WHERE transaction_id = ?'),
+    bought: q(`SELECT COALESCE(SUM(lamps), 0) AS lamps, COALESCE(SUM(revoked_lamps), 0) AS revoked
+               FROM purchases WHERE user_id = ? AND environment != 'Preview'`),
+    given: q("SELECT COALESCE(SUM(lamps - revoked_lamps), 0) AS n FROM purchases WHERE user_id = ? AND environment = 'Preview'"),
+    revoke: q('UPDATE purchases SET revoked_at = ?, revoked_lamps = ? WHERE transaction_id = ? AND revoked_at IS NULL'),
+    unrevoke: q('UPDATE purchases SET revoked_at = NULL, revoked_lamps = 0 WHERE transaction_id = ?'),
+    // Everything kept for one account, table by table, the account last.
+    forget: [
+      q('DELETE FROM purchases WHERE user_id = ?'),
+      q('DELETE FROM tends WHERE lamp_id IN (SELECT id FROM lamps WHERE user_id = ?)'),
+      q('DELETE FROM lamps WHERE user_id = ?'),
+      q('DELETE FROM matters WHERE user_id = ?'),
+      q('DELETE FROM consents WHERE user_id = ?'),
+      q('DELETE FROM usage WHERE user_id = ?'),
+      q('DELETE FROM events WHERE user_id = ?'),
+      q('DELETE FROM sessions WHERE user_id = ?'),
+      q('DELETE FROM users WHERE id = ?'),
+    ],
   };
+
+  /**
+   * Her lamps: one free, those bought and not taken back by a refund, those given in the preview,
+   * less every lamp she has lit. A refund takes back only what is left, so this never goes below 0.
+   */
+  function wallet(userId) {
+    const b = s.bought.get(userId);
+    const given = s.given.get(userId).n;
+    const used = s.lampCount.get(userId).n;
+    return { balance: FREE_LAMPS + b.lamps - b.revoked + given - used, free: FREE_LAMPS, bought: b.lamps, refunded: b.revoked, given, used };
+  }
 
   return {
     db,
@@ -194,5 +271,59 @@ export function openStore(path) {
     closeLamp: (lampId, status, day) => s.closeLamp.run(status, day, lampId),
 
     addEvent: (userId, name, props) => s.insertEvent.run(userId, Date.now(), name, props ? JSON.stringify(props) : null),
+
+    /** Her answer to the notice. Never overwritten: the latest one counts. */
+    addConsent(userId, { version, provider, ai, health }) {
+      s.insertConsent.run(userId, version, provider, ai ? 1 : 0, health ? 1 : 0, Date.now());
+    },
+    consentOf: (userId) => s.consent.get(userId) || null,
+
+    /** The UUID the app hands the App Store with her purchases. Made the first time it is asked for. */
+    appAccountToken(userId) {
+      s.setToken.run(randomUUID(), userId);
+      return s.user.get(userId)?.app_account_token || null;
+    },
+    userByToken: (token) => (typeof token === 'string' ? s.userByToken.get(token.toLowerCase()) || null : null),
+    /** The lamp burning now, if any. */
+    litLamp: (userId) => s.litLamp.get(userId) || null,
+
+    wallet,
+    purchase: (transactionId) => s.purchase.get(transactionId) || null,
+    /** Count a transaction once. False if it was already counted. */
+    addPurchase(userId, t) {
+      const revoked = t.revoked ? t.lamps : 0;
+      return s.insertPurchase.run(t.transactionId, t.originalTransactionId || null, userId, t.productId, t.lamps,
+        t.environment, t.purchasedAt ?? null, Date.now(), t.revoked ? Date.now() : null, revoked).changes === 1;
+    },
+    /** A refund: take back as many of its lamps as are still unlit. Resolves with how many were taken. */
+    revokePurchase(transactionId) {
+      const p = s.purchase.get(transactionId);
+      if (!p || p.revoked_at != null) return 0;
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const left = wallet(p.user_id).balance;
+        const taken = Math.max(0, Math.min(p.lamps, left));
+        s.revoke.run(Date.now(), taken, transactionId);
+        db.exec('COMMIT');
+        return taken;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
+    /** A refund reversed: what it took is given back. */
+    restorePurchase: (transactionId) => s.unrevoke.run(transactionId).changes === 1,
+
+    /** Delete an account and every row kept for it, in one go: all of it, or nothing. */
+    deleteUser(userId) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        for (const st of s.forget) st.run(userId);
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
   };
 }

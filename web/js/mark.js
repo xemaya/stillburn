@@ -12,6 +12,7 @@ import { markFor } from './asking.js';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const stampOf = (date, label) => (date ? `${DAY_NAMES[weekdayOf(date)]} · ${MONTHS[date.m - 1]} ${date.d}` : label);
 
 /**
  * The mark for this matter, if it has one: for the day she walks in, or for the night the stars chose
@@ -29,7 +30,25 @@ export function markOf({ plan, reading, chart, sealed }) {
     natal: chart.natal,
     label,
     day: date ? dayKey(date) : null,
-    stamp: date ? `${DAY_NAMES[weekdayOf(date)]} · ${MONTHS[date.m - 1]} ${date.d}` : label,
+    stamp: stampOf(date, label),
+  };
+}
+
+/**
+ * The mark of the lamp she is keeping, made again from what the lamp keeps (its lot, the mark's label
+ * and day) and her chart. Null if the lamp was given no mark. It goes when the lamp closes.
+ */
+export function markOfLamp(lamp, chart) {
+  const m = lamp?.reading?.mark;
+  const lot = lamp?.reading?.lot;
+  if (!m?.label || !Array.isArray(lot?.lines) || !chart || !GUARDIANS[chart.guardian]) return null;
+  return {
+    bija: GUARDIANS[chart.guardian].bija,
+    lot,
+    natal: chart.natal,
+    label: m.label,
+    day: m.day || null,
+    stamp: stampOf(m.day ? parseDayKey(m.day) : null, m.label),
   };
 }
 
@@ -275,4 +294,50 @@ export async function giveMark(mark) {
   }
   api.event('mark', { saved });
   await wait(200);
+}
+
+let showing = false;
+
+/**
+ * The mark again, opened from the lamp at rest: lit as she traced it, with its day, over the lamp.
+ * She may keep the picture, or go back to the lamp.
+ */
+export async function showMark(mark) {
+  if (showing) return;
+  showing = true;
+  const from = document.activeElement;
+  await document.fonts.load('600 30px "Noto Serif Devanagari"').catch(() => {});
+  const canvas = h('canvas.mark.lit', { role: 'img', 'aria-label': MARK.aria });
+  const save = h('button.btn', { type: 'button' }, MARK.save);
+  const back = h('button.btn.quiet', { type: 'button' }, MARK.back);
+  const inner = h('div.sheet-in.mark-again', {}, h('div.meta', {}, mark.stamp), canvas, h('div.row', {}, save, back));
+  const sheet = h('div.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': MARK.aria, tabindex: '-1' }, inner);
+  document.body.append(sheet);
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  drawMark(canvas.getContext('2d'), mark, { s: (r.width / W) * dpr, lit: 1 });
+  sheet.classList.add('in');
+  sheet.focus();
+
+  const onKey = (e) => { if (e.key === 'Escape') back.click(); };
+  document.addEventListener('keydown', onKey);
+  const blob = markImage(mark);
+  let saved = false;
+  for (;;) {
+    const pick = await choose([[save, 'save'], [back, 'back']]);
+    if (pick === 'back') break;
+    saved = (await keep(await blob)) || saved;
+    if (saved) {
+      save.textContent = MARK.saved;
+      save.disabled = true;
+    }
+  }
+  document.removeEventListener('keydown', onKey);
+  api.event('markAgain', { saved });
+  sheet.classList.remove('in');
+  setTimeout(() => sheet.remove(), 400);
+  from?.focus?.();
+  showing = false;
 }

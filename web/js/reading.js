@@ -17,12 +17,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** Turn the sky, cast the lot, and read. Resolves with the reading once she chooses to clear it. */
 export async function turnAndRead({
-  chart, warm, door, shadow, text, line, plan, between = null, matter, sealed = civilOf(new Date()),
+  chart, warm, door, shadow, text, line, plan, between = null, matter, sealed = civilOf(new Date()), ai = false,
 }) {
   const sk = skeleton({ door, shadowKey: shadow, line, natal: chart.natal, sealed });
-  const asked = api.reading({
+  // Without ai her words are not sent, and the reading is the rules' and the prewritten lines'.
+  const asked = ai ? api.reading({
     door, shadow, grade: sk.lot.grade, line, text, object: warm.object || null, still: sk.still, matter,
-  }).catch(() => null);
+  }).catch(() => null) : Promise.resolve(null);
 
   await turnSky(sk, chart);
 
@@ -32,7 +33,7 @@ export async function turnAndRead({
   if (r?.decline) return { decline: r.decline };
   if (!r) {
     const sh = shadowOf(door, shadow);
-    r = { block: blockFor(sh, sk.lot.grade), focus: null, line: null, source: 'offline',
+    r = { block: blockFor(sh, sk.lot.grade), focus: null, line: null, source: ai ? 'offline' : 'local',
       ...chooseRemedy({ candidates: sh.remedies, object: warm.object, pick: null, still: sk.still }) };
   }
   api.event('reading', { source: r.source, grade: sk.lot.grade, lot: sk.lot.number });

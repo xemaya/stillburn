@@ -11,6 +11,7 @@ import { flagsCrisis } from './safety.js';
 import { declineOf } from './bounds.js';
 import { OBJECT_SVG, hexagram, seal } from './glyphs.js';
 import { dissolveToPoint, flare } from './fx.js';
+import { keepingEntry } from './keeping.js';
 
 // What the guardian brings when the model has said nothing: the lot, the clearing, the lamp.
 export const PLAIN_PLAN = Object.freeze({ route: 'knot', act: null, occasion: false, occasionInDays: null });
@@ -28,8 +29,10 @@ function planFrom(r) {
   };
 }
 
-export async function doors(guess) {
+/** The four doors. `note`, under them: no lamp left, so she knows before she tells anything (doc 07 §9.1). */
+export async function doors(guess, { note = null } = {}) {
   const el = await screen();
+  keepingEntry(el);
   const v = say(el, ASK.bring);
   const row = h('div.doors.fade');
   const btns = DOORS.map((d) => {
@@ -39,13 +42,16 @@ export async function doors(guess) {
     return [b, d];
   });
   el.append(row);
+  const said = note ? h('div.note.plain.fade.doors-note', {}, note) : null;
+  if (said) el.append(said);
   await v.done;
   row.classList.add('on');
+  said?.classList.add('on');
   const door = await choose(btns);
   btns.find(([, d]) => d === door)[0].classList.add('open');
   row.classList.add('chosen');
   api.event('door', { door, hit: door === guess });
-  await vanish(v, 400);
+  await Promise.all([vanish(v, 400), said && vanish(said, 400)]);
   const r = say(el, door === guess ? ASK.hit : ASK.miss, { cls: 'voice small', before: row });
   await r.done;
   await wait(900);
@@ -78,14 +84,16 @@ export async function shadows(door) {
   return key;
 }
 
-export async function tell(door, shadow) {
+/** Her words. With ai, they will go to the model once she gives them; without, they stay here. */
+export async function tell(door, shadow, { ai = false } = {}) {
   const el = await screen('top');
   el.append(h('div.anchor', {}, shadowOf(door, shadow).label));
   const v = say(el, ASK.tell, { cls: 'voice small' });
   const starter = `${STARTERS[`${door}/${shadow}`]} `;
   const ta = h('textarea.tell', { rows: '4', maxlength: '600', 'aria-label': 'Tell it', autocapitalize: 'sentences' });
   ta.value = starter;
-  const note = h('div.note', {}, ASK.tellNote);
+  // That an AI reads it is a disclosure, so it is not faint.
+  const note = h(ai ? 'div.note.plain' : 'div.note', {}, ai ? ASK.tellNote : ASK.tellNoteLocal);
   const give = h('button.btn', { disabled: true }, ASK.give);
   el.append(ta, note, give);
   await v.done;
@@ -112,8 +120,9 @@ async function listening() {
 /**
  * Say it back until she recognises it: at most one question, and after two misses she says it herself.
  * Resolves with the line, the guardian's plan for it (doc 12 §4) and the matter's id on the server.
+ * Without ai her words are not sent: the prewritten line for the block, and the plain plan.
  */
-export async function confirm({ door, shadow, text, guardian }) {
+export async function confirm({ door, shadow, text, guardian, ai = false }) {
   const rejected = [];
   let probe = null;
   let attempt = 0;
@@ -125,11 +134,11 @@ export async function confirm({ door, shadow, text, guardian }) {
     attempt++;
     await listening();
     const t0 = performance.now();
-    let r;
-    try {
-      r = await api.restate({ door, shadow, text, probe, rejected, matter, today });
-    } catch {
-      r = { line: RESTATE_FALLBACK[shadowOf(door, shadow).block], source: 'template' };
+    let r = { line: RESTATE_FALLBACK[shadowOf(door, shadow).block], source: ai ? 'template' : 'local' };
+    if (ai) {
+      try {
+        r = await api.restate({ door, shadow, text, probe, rejected, matter, today });
+      } catch { /* the prewritten line */ }
     }
     await wait(Math.max(0, 1800 - (performance.now() - t0)));
     if (r.matter) matter = r.matter;
@@ -167,7 +176,7 @@ export async function confirm({ door, shadow, text, guardian }) {
     }
 
     rejected.push(r.line);
-    if (rejected.length >= 2 || r.source === 'template') {
+    if (rejected.length >= 2 || r.source !== 'model') {
       const edited = await sayItYourWay(r.line);
       // Her own words now: the same checks as when she first told it.
       if (flagsCrisis(edited)) return { crisis: true };

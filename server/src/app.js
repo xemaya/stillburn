@@ -3,6 +3,16 @@
 // Login, for now: an invitation link creates an anonymous account and a session. The session
 // token lives in an httpOnly cookie (or a Bearer header, for the iOS app later); the server keeps
 // only its SHA-256. Nothing personal is asked for, and the birth date never arrives here.
+//
+// Her words reach the model only once she has agreed to the notice that names its provider
+// (POST /api/consent). Without that, the model's two jobs answer with the prewritten lines.
+//
+// She can delete her account (POST /api/account/delete): every row kept for it goes, in every
+// table, and the session cookie with it. Only an anonymous count that an account was deleted stays.
+//
+// Lamps (doc 07 §9.1): the first is free; after that, lighting one takes a lamp bought in the app
+// (StoreKit 2, checked in iap.js) and only one burns at a time. The server checks at the reading
+// and again when the lamp is lit. App Store Server Notifications take back what a refund returns.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
@@ -13,11 +23,15 @@ import {
 } from '../../web/js/rules.js';
 import { flagsCrisis } from '../../web/js/safety.js';
 import { declineOf } from '../../web/js/bounds.js';
+import { AI_NOTICE } from '../../web/js/copy.js';
 import { reading, restate } from './oracle.js';
+import { createIap, IapError, PRODUCTS } from './iap.js';
 
 const COOKIE = 'sb_session';
 const SESSION_TTL = 365 * 86400_000;
 const OBJECTS = new Set(['lamp', 'key', 'thread', 'paper']);
+// A lit lamp left untended this many days no longer stops another from being lit: it lapses.
+export const LAPSE_DAYS = 14;
 
 // Model calls per matter (doc 12 §8): the restatement once, plus a question and a "Not quite";
 // the reading once. Past these the prewritten lines are used, and nothing is refused.
@@ -30,12 +44,18 @@ const EVENTS = {
   confirm: ['attempt', 'edited'], turn: [], reading: ['source', 'grade', 'lot'], clear: ['remedy'],
   lamp: ['night'], tend: ['night'], vow: ['answer'], crisis: ['where'],
   // Why a matter was turned away is not kept, only where it was noticed.
-  decline: ['where'], plan: ['route', 'act', 'occasion'], between: ['given'], mark: ['saved'],
+  decline: ['where'], plan: ['route', 'act', 'occasion'], between: ['given'], mark: ['saved'], markAgain: ['saved'],
   // A later night: what she tapped, whether she broke it again, whether she gave the lamp something (never what).
   night: ['answer', 'again', 'gave'],
   // The lamp closed (returned or tied), and what she chose at the shop after a returned vow.
   close: ['outcome'], shop: ['choice'],
+  // A new matter with no lamp left: what she chose where the next lamp is offered.
+  paywall: ['choice'],
 };
+
+// That the help page was shown says something about her health, so it is counted, never tied to her
+// account: she may not have agreed to anything like that being kept (doc 04 §6 item 15).
+const UNTIED = new Set(['crisis']);
 
 class HttpError extends Error {
   constructor(status, code) { super(code); this.status = status; this.code = code; }
@@ -69,7 +89,7 @@ export function newInviteCode() {
   return `${s.slice(0, 4)}-${s.slice(4)}`;
 }
 
-export function createApp({ store, llm, cfg, log = () => {} }) {
+export function createApp({ store, llm, cfg, log = () => {}, iap = createIap() }) {
   const sessionWindow = new Window(cfg.limits.sessionsPerHourPerIp, 3600_000);
   const inflight = new Set();
 
@@ -106,6 +126,19 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
   }
 
   const publicUser = (u) => ({ id: u.id, since: u.created_at, guardian: u.guardian, mansion: u.mansion });
+
+  // Her words go to the model only with both agreements, given to the notice as it reads now, naming
+  // the provider the model comes from now. A new notice or a new provider asks her again.
+  const provider = cfg.llm.providerName || '';
+  const consentCounts = (c) => Boolean(c && c.version === AI_NOTICE.version && c.provider === provider);
+  const consented = (c) => consentCounts(c) && c.ai === 1 && c.health === 1;
+  const publicConsent = (c) => (c ? {
+    version: c.version, provider: c.provider || null, ai: c.ai === 1, health: c.health === 1, at: c.at,
+    current: consentCounts(c), granted: consented(c),
+  } : null);
+  const publicWallet = (userId) => ({
+    ...store.wallet(userId), products: Object.keys(PRODUCTS), purchases: iap.configured, gift: cfg.previewFreeLamps,
+  });
   const publicLamp = (l) => ({
     id: l.id, sealedDay: l.sealed_day, door: l.door, shadow: l.shadow, block: l.block, remedy: l.remedy,
     lot: l.lot, grade: l.grade, loosenNight: l.loosen_night, status: l.status,
@@ -144,6 +177,30 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
 
     if (method === 'GET' && path === '/api/health') return send(res, 200, { ok: true, model: llm.configured });
 
+    // App Store Server Notifications V2, from Apple's servers: signed, so no session. A refund takes
+    // back the lamps of that purchase she has not lit yet; a refund reversed gives them back.
+    if (method === 'POST' && path === '/api/apple/notifications') {
+      const b = await readJson(req, 64 * 1024);
+      let n;
+      try {
+        n = iap.notification(b.signedPayload);
+      } catch (e) {
+        if (e instanceof IapError) throw new HttpError(400, 'notification');
+        throw e;
+      }
+      const t = n.transaction;
+      if (t && n.type === 'REFUND') {
+        if (store.purchase(t.transactionId)) store.revokePurchase(t.transactionId);
+        else {
+          // Refunded before the app sent it: kept as refunded, so it can never be counted later.
+          const owner = store.userByToken(t.appAccountToken);
+          if (owner) store.addPurchase(owner.id, { ...t, revoked: true });
+        }
+      } else if (t && n.type === 'REFUND_REVERSED') store.restorePurchase(t.transactionId);
+      log(`apple ${n.type}${n.subtype ? ` ${n.subtype}` : ''}`);
+      return send(res, 200, { ok: true });
+    }
+
     if (method === 'POST' && path === '/api/session') {
       const body = await readJson(req);
       const current = authenticate(req);
@@ -165,7 +222,67 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
     const route = `${method} ${path}`;
 
     if (route === 'GET /api/me') {
-      return send(res, 200, { user: publicUser(user), lamps: store.lampsOf(user.id).map(publicLamp), model: llm.configured });
+      return send(res, 200, {
+        user: publicUser(user), lamps: store.lampsOf(user.id).map(publicLamp), model: llm.configured,
+        // What the notice names, and her last answer to it.
+        ai: { on: llm.configured, provider: provider || null, version: AI_NOTICE.version },
+        consent: publicConsent(store.consentOf(user.id)),
+        // Her lamps, and the UUID the app passes to the App Store so a purchase names this account.
+        wallet: publicWallet(user.id), appAccountToken: store.appAccountToken(user.id),
+      });
+    }
+
+    // A purchase from the app: the App Store's signed transaction, checked, counted once.
+    if (route === 'POST /api/iap/verify') {
+      if (!iap.configured) throw new HttpError(503, 'purchases off');
+      const b = await readJson(req, 64 * 1024);
+      let t;
+      try {
+        t = iap.transaction(b.signedTransaction);
+      } catch (e) {
+        if (e instanceof IapError) return send(res, 400, { error: 'purchase', reason: e.code });
+        throw e;
+      }
+      // Bought for this account, and no other: the app passes her token to the App Store.
+      if (!t.appAccountToken || t.appAccountToken !== store.appAccountToken(user.id)) throw new HttpError(403, 'account');
+      const known = store.purchase(t.transactionId);
+      if (known && known.user_id !== user.id) throw new HttpError(409, 'owned');
+      const added = store.addPurchase(user.id, t);
+      return send(res, 200, { added, lamps: t.revoked ? 0 : t.lamps, wallet: publicWallet(user.id) });
+    }
+
+    // The web preview has no App Store: with PREVIEW_FREE_LAMPS=1 the next lamp is on the house,
+    // once she has none left.
+    if (route === 'POST /api/lamp/gift') {
+      if (!cfg.previewFreeLamps) throw new HttpError(404, 'not found');
+      let given = false;
+      if (store.wallet(user.id).balance < 1) {
+        given = store.addPurchase(user.id, {
+          transactionId: `gift-${randomBytes(12).toString('hex')}`, productId: 'preview.gift', lamps: 1, environment: 'Preview',
+        });
+      }
+      return send(res, 200, { given, wallet: publicWallet(user.id) });
+    }
+
+    // Her answer to the notice: both agreements, or not. Only the notice as it reads now can be answered.
+    if (route === 'POST /api/consent') {
+      const b = await readJson(req);
+      if (typeof b.ai !== 'boolean' || typeof b.health !== 'boolean') throw new HttpError(400, 'input');
+      if (b.version !== AI_NOTICE.version) throw new HttpError(409, 'version');
+      store.addConsent(user.id, { version: AI_NOTICE.version, provider, ai: b.ai, health: b.health });
+      return send(res, 200, { consent: publicConsent(store.consentOf(user.id)) });
+    }
+
+    // Deleting the account (App Review 5.1.1(v)). The page asks twice before it calls this, and it
+    // must say what it is doing. Not while one of her model jobs is still running: its rows would follow.
+    if (route === 'POST /api/account/delete') {
+      const b = await readJson(req);
+      if (b.confirm !== 'delete') throw new HttpError(400, 'input');
+      if (inflight.has(user.id)) throw new HttpError(429, 'busy');
+      store.deleteUser(user.id);
+      store.addEvent(null, 'deleted', null);
+      res.setHeader('Set-Cookie', clearCookie());
+      return send(res, 200, { ok: true });
     }
 
     if (route === 'POST /api/logout') {
@@ -211,8 +328,8 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       const out = await modelJob(user, 'restate', cfg.limits.restatePerDay, (useModel) => {
         if (useModel) store.countRestate(matter.id);
         return restate(llm, { door: b.door, shadow: b.shadow, text, probe, rejected, today, useModel });
-      }, { allowed: matter.restates < MATTER_LIMITS.restate });
-      if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'restate-model' });
+      }, { allowed: matter.restates < MATTER_LIMITS.restate && consented(store.consentOf(user.id)) });
+      if (out.crisis) store.addEvent(null, 'crisis', { where: 'restate-model' });
       if (out.decline) {
         store.setDeclined(matter.id);
         store.addEvent(user.id, 'decline', { where: 'model' });
@@ -237,11 +354,13 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
         store.addEvent(user.id, 'decline', { where: 'server' });
         return send(res, 200, { decline: declineOf(text) || declineOf(line), matter: matter.id });
       }
+      // The reading is where a new matter needs its lamp (doc 07 §9.1). Never before the help page.
+      if (store.wallet(user.id).balance < 1) throw new HttpError(402, 'lamp');
       const out = await modelJob(user, 'reading', cfg.limits.readingPerDay, (useModel) => {
         if (useModel) store.countReading(matter.id);
         return reading(llm, { door: b.door, shadow: b.shadow, grade: b.grade, line, text, object, still: b.still, useModel });
-      }, { allowed: matter.readings < MATTER_LIMITS.reading });
-      if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'reading-model' });
+      }, { allowed: matter.readings < MATTER_LIMITS.reading && consented(store.consentOf(user.id)) });
+      if (out.crisis) store.addEvent(null, 'crisis', { where: 'reading-model' });
       return send(res, 200, { ...out, matter: matter.id });
     }
 
@@ -254,6 +373,15 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
         || !Number.isInteger(b.loosenNight) || b.loosenNight < 2 || b.loosenNight > 7) {
         throw new HttpError(400, 'input');
       }
+      // One lamp burns at a time. One left untended for LAPSE_DAYS no longer counts, and is closed as lapsed.
+      const burning = store.litLamp(user.id);
+      if (burning) {
+        const last = store.lastTend(burning.id);
+        const idle = daysBetween(parseDayKey(last?.day || burning.sealed_day), sealed);
+        if (idle <= LAPSE_DAYS) throw new HttpError(409, 'lit');
+        store.closeLamp(burning.id, 'lapsed', dayKey(sealed));
+      }
+      if (store.wallet(user.id).balance < 1) throw new HttpError(402, 'lamp');
       const id = store.addLamp(user.id, {
         sealedDay: dayKey(sealed), door: b.door, shadow: b.shadow, block: b.block, remedy: b.remedy,
         lot: b.lot, grade: b.grade, loosenNight: b.loosenNight, matterId: store.matter(b.matter, user.id)?.id,
@@ -309,7 +437,7 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
           else if (typeof v === 'string' && /^[a-z0-9_-]{1,24}$/i.test(v)) props[k] = v;
         }
       }
-      store.addEvent(user.id, b.name, props);
+      store.addEvent(UNTIED.has(b.name) ? null : user.id, b.name, props);
       return send(res, 200, { ok: true });
     }
 

@@ -1,15 +1,19 @@
-// The lamp: the first night, the nights after, and the page for when a lamp is not enough.
+// The lamp: the first night, the nights after, returning the vow.
 
 import { h, screen, say, tap, wait, holdHint, hold, vanish, choose, clicked, centreOf } from './ui.js';
-import { api, local } from './api.js';
+import { api, account, local } from './api.js';
 import { civilOf, daysBetween, dayKey, parseDayKey, shadowOf, tonightOf } from './rules.js';
 import {
-  ANSWERS, CRISIS, GIFT, GUARDIANS, LAMP, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, READING, VOW, tonightLine,
+  ANSWERS, GIFT, GUARDIANS, LAMP, MARK, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, PAYWALL, READING, VOW, tonightLine,
 } from './copy.js';
 import { flagsCrisis } from './safety.js';
+import { crisis } from './help.js';
+import { keepingEntry } from './keeping.js';
 import { dissolveToPoint, flare } from './fx.js';
 import { clearAgain } from './clearing.js';
 import { seal } from './glyphs.js';
+import { packs as packList } from './paywall.js';
+import { markOfLamp, showMark } from './mark.js';
 
 function lampView(el, night, { lit = true } = {}) {
   const orb = h(`div.orb${lit ? '.flicker' : '.out'}`, { style: { '--s': '1.7' } });
@@ -33,10 +37,12 @@ export async function firstLamp({ reading, warm }) {
     });
     id = res.id;
   } catch { /* kept on this phone even if the server missed it */ }
+  // The lamp she took in the warm-up foretold this one: said of her first lamp only.
+  const first = !(local.get().past || []).length;
   local.set({ lamp: { id, night: 1, lastDay: reading.sealedDay, lastAt: Date.now(), reading } });
   api.event('lamp', { night: 1 });
   const words = [LAMP.first];
-  if (warm.object === 'lamp' && reading.remedy !== 'lamp') words.push(READING.foretold('lamp'));
+  if (first && warm.object === 'lamp' && reading.remedy !== 'lamp') words.push(READING.foretold('lamp'));
   const v = say(el, words.join(' '), { cls: 'voice small', stagger: 1400 });
   await v.done;
   await tap(el, { text: 'Rest' });
@@ -46,10 +52,18 @@ export async function firstLamp({ reading, warm }) {
 /** The lamp, lit, until tomorrow night. */
 export async function resting(lamp) {
   const el = await screen();
+  keepingEntry(el);
   lampView(el, lamp.night);
   const words = lamp.night < 7 || !lamp.vow ? LAMP.resting : lamp.vow === 'yes' ? NIGHTLY.saidYes : NIGHTLY.saidNo;
   el.append(h('p.voice.small', {}, words));
   el.append(h('div.note', { style: { maxWidth: '18em' } }, lamp.reading?.line || ''));
+  // The mark given with this lamp, to see again or keep, until the lamp closes.
+  const mark = markOfLamp(lamp, local.get().chart);
+  if (mark) {
+    const again = h('button.btn.quiet', { type: 'button' }, MARK.again(mark.label));
+    again.addEventListener('click', () => showMark(mark));
+    el.append(again);
+  }
   return new Promise(() => {});
 }
 
@@ -184,14 +198,16 @@ async function returnVow(lamp, today) {
   return shop();
 }
 
-/** The shop, in the moment after a returned vow, and only then (doc 07 §9.1). Purchases are item 3. */
+/**
+ * The shop, in the moment after a returned vow, and only then (doc 07 §9.1). In the app the packs are
+ * bought here; in the web preview they are shown, and the next lamp is given when a new matter needs it.
+ */
 async function shop() {
   const el = await screen();
   el.append(h('div.meta', {}, VOW.shopMeta));
   await say(el, VOW.shop, { cls: 'voice small' }).done;
-  const packs = h('div.packs.fade', {},
-    ...VOW.packs.map(([name, note]) => h('div.pack', {}, h('div.pack-name', {}, name), h('div.note', {}, note))));
-  const preview = h('div.note.fade', {}, VOW.preview);
+  const packs = packList();
+  const preview = h('div.note.fade', {}, account.get()?.wallet?.gift ? VOW.preview : PAYWALL.previewOff);
   const bring = h('button.btn', {}, VOW.bring);
   const later = h('button.btn.quiet', {}, VOW.later);
   const row = h('div.row.fade', {}, bring, later);
@@ -207,6 +223,7 @@ async function shop() {
 export async function sanctuary() {
   const { chart } = local.get();
   const el = await screen();
+  keepingEntry(el);
   if (chart) {
     const s = seal(GUARDIANS[chart.guardian].bija, { small: true });
     s.removeAttribute('role');
@@ -346,19 +363,3 @@ async function tend(room, lamp, today, now) {
   return next;
 }
 
-/** When the words are heavier than a lamp can hold. */
-export async function crisis() {
-  const el = await screen('top', 'help');
-  el.append(h('h1', {}, CRISIS.title), h('p', {}, CRISIS.body));
-  const links = {
-    'Call or text 988': 'tel:988',
-    'Text HOME to 741741': 'sms:741741&body=HOME',
-    'Call Samaritans on 116 123': 'tel:116123',
-    'Text SHOUT to 85258': 'sms:85258&body=SHOUT',
-  };
-  for (const [where, what] of CRISIS.lines) el.append(h('a', { href: links[what] }, what, h('span', {}, where)));
-  el.append(h('p', {}, CRISIS.danger));
-  const back = h('button.btn.quiet', {}, CRISIS.back);
-  el.append(back);
-  await new Promise((r) => back.addEventListener('click', r, { once: true }));
-}
