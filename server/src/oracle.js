@@ -141,9 +141,11 @@ export async function restate(llm, { door, shadow, text, probe, rejected = [], t
   if (probe) lines.push(`They answered your question ${JSON.stringify(probe.question)} with: ${JSON.stringify(probe.answer)}`);
   for (const r of rejected) lines.push(`Not quite it: ${JSON.stringify(r)}`);
 
+  // The cap leaves room for a reasoning model's thinking, which counts against it: at low effort one
+  // took up to 600 tokens here, and a reply cut off there is lost (the hardest matters think longest).
   const r = await llm.chatJSON({
     job: 'restate', version: RESTATE_VERSION, system: RESTATE_SYSTEM, user: lines.join('\n'),
-    schema: RESTATE_SCHEMA, maxTokens: 600,
+    schema: RESTATE_SCHEMA, maxTokens: 1500,
   });
   if (!r.ok) return { ...fallback, reason: r.reason };
   const d = r.data;
@@ -224,6 +226,7 @@ export async function reading(llm, { door, shadow, grade, line, text, object, st
 
   const r = await llm.chatJSON({
     job: 'reading', version: READING_VERSION, system: READING_SYSTEM, user, schema: readingSchema(candidates),
+    maxTokens: 1500, // room for thinking, as for the restatement
   });
   if (!r.ok) return { ...fallback, reason: r.reason };
   const d = r.data;
