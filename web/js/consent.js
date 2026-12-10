@@ -40,7 +40,8 @@ function tick(text, onChange) {
 
 export function legalLinks() {
   const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
-  return h('div.links', {}, link('/privacy.html', AI_NOTICE.privacy), link('/terms.html', AI_NOTICE.terms));
+  return h('div.links', {}, link('/privacy.html', AI_NOTICE.privacy), link('/health-data.html', AI_NOTICE.healthData),
+    link('/terms.html', AI_NOTICE.terms));
 }
 
 /**
@@ -54,7 +55,7 @@ export async function notice(el, { me = account.get(), quick = false } = {}) {
   const title = quick ? h('p.voice.small', {}, AI_NOTICE.title) : say(el, AI_NOTICE.title, { cls: 'voice small' });
   if (quick) el.append(title);
   const body = h('div.notice-body.fade', {},
-    h('p', {}, AI_NOTICE.what(p)), h('p', {}, AI_NOTICE.who), h('p', {}, AI_NOTICE.kept(p)));
+    h('p', {}, AI_NOTICE.what(p)), h('p', {}, `${AI_NOTICE.who} ${AI_NOTICE.minors}`), h('p', {}, AI_NOTICE.kept(p)));
   const agree = h('button.btn', { type: 'button', disabled: true }, AI_NOTICE.agree);
   const ticks = [];
   const update = () => { agree.disabled = !ticks.every((t) => t.classList.contains('on')); };

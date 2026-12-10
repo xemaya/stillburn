@@ -88,7 +88,8 @@ export async function tell(door, shadow, { ai = false } = {}) {
   const starter = `${STARTERS[`${door}/${shadow}`]} `;
   const ta = h('textarea.tell', { rows: '4', maxlength: '600', 'aria-label': 'Tell it', autocapitalize: 'sentences' });
   ta.value = starter;
-  const note = h('div.note', {}, ai ? ASK.tellNote : ASK.tellNoteLocal);
+  // That an AI reads it is a disclosure, so it is not faint.
+  const note = h(ai ? 'div.note.plain' : 'div.note', {}, ai ? ASK.tellNote : ASK.tellNoteLocal);
   const give = h('button.btn', { disabled: true }, ASK.give);
   el.append(ta, note, give);
   await v.done;

@@ -6,7 +6,7 @@
 
 import { h, FAST } from './ui.js';
 import { api, account, local } from './api.js';
-import { KEEPING } from './copy.js';
+import { AI_NOTICE, KEEPING } from './copy.js';
 import { aiAllowed, legalLinks, notice } from './consent.js';
 import { helpLines } from './help.js';
 
@@ -67,14 +67,14 @@ function mainView() {
   const p = me?.ai?.provider;
   if (!me?.ai?.on) el.append(h('p', {}, KEEPING.aiNone));
   else if (aiAllowed(me)) {
-    el.append(h('p', {}, KEEPING.aiOn(p || KEEPING.unset)));
+    el.append(h('p', {}, KEEPING.aiOn(p || KEEPING.unset)), h('p', {}, AI_NOTICE.minors));
     el.append(button(KEEPING.stop, '.quiet.left', async (e) => {
       e.currentTarget.disabled = true;
       await api.consent({ version: me.ai.version, ai: false, health: false }).catch(() => {});
       mainView();
     }));
   } else {
-    el.append(h('p', {}, KEEPING.aiOff));
+    el.append(h('p', {}, KEEPING.aiOff), h('p', {}, AI_NOTICE.minors));
     el.append(button(KEEPING.read, '.quiet.left', () => noticeView()));
   }
   el.append(legalLinks());
