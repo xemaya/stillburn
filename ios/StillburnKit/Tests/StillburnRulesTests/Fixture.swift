@@ -74,6 +74,26 @@ indirect enum JSON: Decodable, CustomStringConvertible {
     }
 }
 
+extension JSON: Encodable {
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .null: try c.encodeNil()
+        case .bool(let b): try c.encode(b)
+        case .number(let n): try c.encode(n)
+        case .string(let s): try c.encode(s)
+        case .array(let a): try c.encode(a)
+        case .object(let o): try c.encode(o)
+        }
+    }
+}
+
+/// A fixture value as one of the Swift types, through their own Decodable (nil for null).
+func decode<T: Decodable>(_ type: T.Type, _ j: JSON) throws -> T? {
+    if j.isNull { return nil }
+    return try JSONDecoder().decode(T.self, from: JSONEncoder().encode(j))
+}
+
 /// The value of an Encodable as JSON, with its JS key names.
 func json<T: Encodable>(_ v: T) -> JSON {
     let data = try! JSONEncoder().encode(v)
