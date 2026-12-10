@@ -79,7 +79,7 @@ npm run invite -- --list
 npm run invite -- --revoke ABCD-EFGH
 BASE_URL=https://example.com npm run invite -- --uses 5   # print links for another host
 npm run report                                    # people per step, lamps lit, tends per night, how lamps ended,
-                                                  # lamps bought, given, refunded and used, the paywall, erased accounts
+                                                  # lamps bought, given, refunded and used, the paywall, marks, erased accounts
 ```
 
 ## Endpoints
