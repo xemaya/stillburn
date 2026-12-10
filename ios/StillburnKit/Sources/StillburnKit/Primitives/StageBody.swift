@@ -219,21 +219,35 @@ struct ScreenView: View {
 
     @Environment(\.metrics) private var m
     @Environment(\.renderMode) private var mode
+    /// The bottom of the field on this screen, in the screen's own space (live only), for the keyboard lift.
+    @State private var fieldBottom: Double?
 
     var body: some View {
         let f = Family.of(screen, sheet: sheet, m)
         let blocks = Bay.of(screen, f, sheet: sheet)
+        let lift = Self.lift(fieldBottom: mode == .live ? fieldBottom : nil, keyboard: Keyboard.height, height: m.height)
         ZStack(alignment: .topLeading) {
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { tap() }
             content(f, blocks)
+                .coordinateSpace(name: FieldBottomKey.space)
+                .offset(y: -lift)
+                .animation(mode == .live ? .easeOut(duration: 0.25) : nil, value: lift)
+                .onPreferenceChange(FieldBottomKey.self) { b in fieldBottom = b }
             overlays(f)
         }
         .frame(width: m.screenWidth, height: m.height, alignment: .topLeading)
         .offset(x: m.screenX)
         .frame(width: m.width, height: m.height, alignment: .topLeading)
         .clipped()
+    }
+
+    /// How far the column rises so the field's foot sits 16 above the keyboard (the web's page scrolls the focused
+    /// field into view; here the screen keeps its layout and lifts while the keyboard is up).
+    static func lift(fieldBottom: Double?, keyboard: Double, height: Double) -> Double {
+        guard let b = fieldBottom, keyboard > 0 else { return 0 }
+        return max(0, b + 16 - (height - keyboard))
     }
 
     // The column, inside the family's padding: centred or from the top. Live, a screen that scrolls on the web, or
@@ -279,8 +293,8 @@ struct ScreenView: View {
             .frame(width: m.column)
             .frame(minHeight: screen.kind == .night ? 105.6 : 118.4, alignment: .bottom)
         case .below(let items):
-            // `.below`: min 176, its content from the top, centred across.
-            VStack(spacing: 0) {
+            // `.below`: min 176, its content from the top, centred across, 12 apart (`.giftbox`).
+            VStack(spacing: 12) {
                 ForEach(items) { it in itemView(it, f) }
             }
             .frame(width: m.column, alignment: .top)
@@ -298,6 +312,13 @@ struct ScreenView: View {
         let look = ItemLook.of(it, place: p, t: t)
         return ItemView(stage: stage, item: it, t: t)
             .environment(\.place, p)
+            .background {
+                if mode == .live, case .field = it.content {
+                    GeometryReader { g in
+                        Color.clear.preference(key: FieldBottomKey.self, value: Double(g.frame(in: .named(FieldBottomKey.space)).maxY))
+                    }
+                }
+            }
             .frame(maxWidth: stretches(it, p) ? .infinity : nil, alignment: f.left ? .leading : .center)
             .opacity(look.opacity)
             .offset(y: look.rise)
@@ -342,6 +363,15 @@ struct ScreenView: View {
     }
 }
 
+/// The bottom of a live field, for the keyboard lift.
+struct FieldBottomKey: PreferenceKey {
+    static let space = "stillburn.screen"
+    static var defaultValue: Double? { nil }
+    static func reduce(value: inout Double?, nextValue: () -> Double?) {
+        if let n = nextValue() { value = max(value ?? n, n) }
+    }
+}
+
 // MARK: - How an item comes and goes
 
 /// An item's opacity and rise at `t`: the web's `.fade` -> `.on` (1.1 s), the reading's parts (1 s, 6 pt up), and
@@ -367,7 +397,7 @@ struct ItemLook: Equatable {
     /// show at once.
     static func fades(_ c: Content) -> Bool {
         switch c {
-        case .doors, .cards, .objects, .dates, .notice, .packs, .guardianName: return true
+        case .doors, .cards, .objects, .dates, .notice, .packs, .guardianName, .caption: return true
         default: return false
         }
     }

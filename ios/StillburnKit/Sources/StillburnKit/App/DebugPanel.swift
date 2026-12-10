@@ -1,0 +1,82 @@
+// The DEBUG panel (D; architecture.md 2.2, 8.2; design-script 3.10): nights forward, a set hour, the pace, restart
+// and a fresh phone. In the app a long press on the top-left corner opens it; the Desk shows it beside the stage.
+// DEBUG only: the Release build holds none of it (`ios/test.sh --release-check`).
+
+#if DEBUG
+import SwiftUI
+import StillburnFlow
+
+public struct DebugPanel: View {
+    let model: AppModel
+    @State private var note = ""
+
+    public init(model: AppModel) { self.model = model }
+
+    private var host: FlowHost { model.host }
+    private var shifted: ShiftedDayClock? { host.services.day as? ShiftedDayClock }
+    private var live: LiveClock? { host.stage.clock as? LiveClock }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "DEBUG").font(Faces.mono(10)).foregroundStyle(Palette.pearlDim)
+            row("Night +1") { travel { $0.days += 1 } }
+            row("At 21:30") { travel { $0.at = DateComponents(hour: 21, minute: 30) } }
+            row("At 03:59") { travel { $0.at = DateComponents(hour: 3, minute: 59) } }
+            row("Real time") { travel { $0 = TimeTravel() } }
+            HStack(spacing: 8) {
+                row("Normal") { live?.pace = .normal; note = "pace normal" }
+                row("Reduced") { live?.pace = .reduced; note = "pace reduced" }
+                row("Fast") { live?.pace = .fast; note = "pace fast" }
+            }
+            row("Restart") { Task { await host.restart() }; note = "restarted" }
+            row("Fresh phone") {
+                host.services.phone.clear()
+                host.services.tokens.clear()
+                Task { await host.restart() }
+                note = "phone cleared"
+            }
+            Text(verbatim: note).font(Faces.mono(9)).foregroundStyle(Palette.pearlDim)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.night.opacity(0.92)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.hairline(Access()), lineWidth: 1))
+    }
+
+    private func row(_ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: label.uppercased()).font(Faces.mono(10)).tracking(1.2).foregroundStyle(Palette.pearl)
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .overlay(Capsule().strokeBorder(Palette.buttonBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func travel(_ change: (inout TimeTravel) -> Void) {
+        guard let clock = shifted else { note = "no time travel on this clock"; return }
+        change(&clock.travel)
+        host.dayTick()
+        note = "+\(clock.travel.days) nights" + (clock.travel.at.map { String(format: " at %02d:%02d", $0.hour ?? 0, $0.minute ?? 0) } ?? "")
+    }
+}
+
+/// The corner that opens the panel in the app: a long press on the top-left 60 pt.
+struct DebugCorner: View {
+    let model: AppModel
+    @State private var open = false
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+                .frame(width: 60, height: 60)
+                .contentShape(Rectangle())
+                .onLongPressGesture(minimumDuration: 1.2) { open.toggle() }
+                .accessibilityHidden(true)
+            if open {
+                DebugPanel(model: model)
+                    .padding(.top, 64)
+                    .padding(.leading, 12)
+            }
+        }
+    }
+}
+#endif

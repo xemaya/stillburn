@@ -29,6 +29,12 @@ import StillburnFlow
         covered = host.covered
     }
 
+    /// Reduce Motion halves waits and fades (Q32): the live clock's pace follows the system setting.
+    public func reduceMotion(_ on: Bool) {
+        guard let live = host.stage.clock as? LiveClock, live.pace == .normal || live.pace == .reduced else { return }
+        live.pace = on ? .reduced : .normal
+    }
+
     /// The chrome's menu entry -> host.openMenu()
     public func openMenu() { host.openMenu() }
 

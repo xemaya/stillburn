@@ -34,6 +34,7 @@ struct SayView: View {
             }
             .frame(maxWidth: role.maxWidth.map { CGFloat($0) })
             .opacity(dimming(style))
+            .privacySensitive(style == .matter)   // her matter, in her words (E3)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: shown(sentences)))
         }

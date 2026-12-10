@@ -42,7 +42,9 @@ struct MetaView: View {
         case .anchor(let text):
             RoleText(text: text, role: .anchor, color: Palette.pearlDim, align: align)
         case .matter(let text):
+            // Her matter, in her words (E3).
             RoleText(text: text, role: .matter(m), align: align, balanced: true)
+                .privacySensitive()
         case .bigDate(let text):
             RoleText(text: text, role: .dateBig, align: align)
         case .caption(let text):
