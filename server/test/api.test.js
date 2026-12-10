@@ -82,6 +82,14 @@ test('an invitation opens an anonymous account, kept in an httpOnly cookie', asy
   assert.equal(me.body.user.id, r.body.user.id);
 });
 
+test('a revoked invitation opens nothing', async () => {
+  store.createInvite({ code: 'GONE-CODE', maxUses: 5 });
+  assert.equal(store.revokeInvite('GONE-CODE'), true);
+  assert.equal(store.revokeInvite('NONE-SUCH'), false);
+  const r = await call('/api/session', { body: { invite: 'GONE-CODE' } });
+  assert.equal(r.status, 403);
+});
+
 test('a post from another site is refused', async () => {
   const r = await call('/api/profile', { body: { mansion: 3, guardian: 'acala' }, cookie, headers: { origin: 'https://evil.example' } });
   assert.equal(r.status, 403);

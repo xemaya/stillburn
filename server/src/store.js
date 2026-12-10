@@ -139,7 +139,7 @@ export function openStore(path) {
     redeem: q('UPDATE invites SET uses = uses + 1 WHERE code = ? AND revoked = 0 AND uses < max_uses'),
     openInvite: q('SELECT * FROM invites WHERE revoked = 0 AND uses < max_uses ORDER BY created_at LIMIT 1'),
     listInvites: q('SELECT * FROM invites ORDER BY created_at'),
-    revoke: q('UPDATE invites SET revoked = 1 WHERE code = ?'),
+    revokeInvite: q('UPDATE invites SET revoked = 1 WHERE code = ?'),
     insertUser: q('INSERT INTO users (id, created_at, invite_code, last_seen) VALUES (?, ?, ?, ?)'),
     user: q('SELECT * FROM users WHERE id = ?'),
     touch: q('UPDATE users SET last_seen = ? WHERE id = ?'),
@@ -215,7 +215,7 @@ export function openStore(path) {
     redeemInvite: (code) => s.redeem.run(code).changes === 1,
     openInvite: () => s.openInvite.get() || null,
     listInvites: () => s.listInvites.all(),
-    revokeInvite: (code) => s.revoke.run(code).changes === 1,
+    revokeInvite: (code) => s.revokeInvite.run(code).changes === 1,
 
     createUser(inviteCode) {
       const id = randomUUID();
