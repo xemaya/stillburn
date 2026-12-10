@@ -52,7 +52,7 @@ async function askAndRead(chart, warm) {
   await clearing(reading.remedy, { line: matter.line, guardian: chart.guardian });
   // A mark for the day she walks in, or the night the stars chose: given with the lamp.
   const mark = markOf({ plan, reading, chart, sealed });
-  if (mark) await giveMark(mark);
+  if (mark) await giveMark(mark, { lampLit: reading.remedy === 'lamp' });
   await firstLamp({ reading: { ...reading, mark: mark && { label: mark.label, day: mark.day } }, warm });
   return {};
 }

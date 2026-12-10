@@ -196,8 +196,9 @@ async function keep(blob) {
 /**
  * Give the mark: she traces it once, top to bottom, and may keep it.
  * mark: { bija, lot, natal, label ("For Friday"), dayText ("Friday, Dec 11" or null) }
+ * lampLit: the lamp was already lit in the clearing, so she goes back to it rather than lighting it.
  */
-export async function giveMark(mark) {
+export async function giveMark(mark, { lampLit = false } = {}) {
   await document.fonts.load('600 30px "Noto Serif Devanagari"').catch(() => {});
   const el = await screen();
   const v = say(el, MARK.give(mark.label), { cls: 'voice small' });
@@ -279,7 +280,7 @@ export async function giveMark(mark) {
   const d = say(el, MARK.done, { cls: 'voice small', before: canvas });
   await d.done;
   const save = h('button.btn', {}, MARK.save);
-  const next = h('button.btn.quiet', {}, MARK.next);
+  const next = h('button.btn.quiet', {}, lampLit ? MARK.back : MARK.next);
   const row = h('div.row', {}, save, next);
   el.append(row);
   let saved = false;
