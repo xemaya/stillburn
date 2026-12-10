@@ -39,6 +39,15 @@ export const api = {
   tend: (p) => post('/api/lamp/tend', p),
   close: (p) => post('/api/lamp/close', p),
   event: (name, props) => post('/api/event', { name, props }).catch(() => {}),
+  /** Delete the account and every row the server keeps for it. Already gone counts as done. */
+  async deleteAccount() {
+    try {
+      await post('/api/account/delete', { confirm: 'delete' });
+    } catch (e) {
+      if (e.status !== 401) throw e;
+    }
+    me = null;
+  },
 };
 
 /** The account as last fetched, without asking the server again. */

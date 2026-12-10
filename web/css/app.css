@@ -399,6 +399,9 @@ p.notice-foot { margin: 0; font-family: var(--sans); font-size: 13px; line-heigh
 .btn.left { align-self: flex-start; }
 .btn.quiet.left { padding-left: 0; padding-right: 0; }
 .helpbox { display: flex; flex-direction: column; }
+/* Deleting the account: the one word on the sheet marked in cinnabar (under it: cinnabar text would be faint), and what happened, said plainly. */
+.btn.danger { color: var(--pearl); text-decoration: underline; text-decoration-color: var(--cinnabar); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.sheet p.forget-status { color: var(--pearl); min-height: 1.5em; }
 
 @media (prefers-reduced-motion: reduce) {
   .obj, .orb.idle, .orb.flicker, .door.lit .frame::after, .eye i, .hint.on { animation: none !important; }

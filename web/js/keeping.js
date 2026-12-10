@@ -1,10 +1,11 @@
 // Privacy & help: a quiet sheet over whatever screen she is on, reached from a word in the top
 // corner of the resting screens (the doors, the lamp at rest, the sanctuary). It says what is kept
-// and where, lets her change her answer to the notice, links the privacy notice and the terms, and
-// has someone to talk to tonight. Closing it leaves the screen under it as it was.
+// and where, lets her delete all of it (asked twice), lets her change her answer to the notice,
+// links the privacy notice and the terms, and has someone to talk to tonight. Closing it leaves the
+// screen under it as it was.
 
-import { h } from './ui.js';
-import { api, account } from './api.js';
+import { h, FAST } from './ui.js';
+import { api, account, local } from './api.js';
 import { KEEPING } from './copy.js';
 import { aiAllowed, legalLinks, notice } from './consent.js';
 import { helpLines } from './help.js';
@@ -59,6 +60,7 @@ function mainView() {
   if (!el) return;
   const me = account.get();
   el.append(h('div.meta', {}, KEEPING.entry), h('h1', {}, KEEPING.title), h('p', {}, KEEPING.phone), h('p', {}, KEEPING.server));
+  el.append(button(KEEPING.forget, '.quiet.left', () => forgetView()));
 
   // Her answer to the notice, and the way to change it.
   el.append(h('h2', {}, KEEPING.aiMeta));
@@ -89,6 +91,37 @@ async function noticeView() {
   await notice(el, { quick: true });
   el.classList.remove('notice');
   mainView();
+}
+
+/** The second ask: what goes, that it cannot be undone. Then the server forgets her, and so does this phone. */
+function forgetView() {
+  const el = view();
+  if (!el) return;
+  el.append(h('div.meta', {}, KEEPING.entry), h('h1', {}, KEEPING.forgetTitle), h('p', {}, KEEPING.forgetServer),
+    h('p', {}, KEEPING.forgetPhone));
+  if (local.get().lamp) el.append(h('p', {}, KEEPING.forgetLamp));
+  el.append(h('p', {}, KEEPING.forgetUndo));
+  const status = h('p.forget-status', { role: 'status' });
+  const no = button(KEEPING.forgetNo, '.left', () => mainView());
+  const yes = button(KEEPING.forgetYes, '.quiet.left.danger', async () => {
+    yes.disabled = true;
+    no.disabled = true;
+    status.textContent = '';
+    try {
+      await api.deleteAccount();
+    } catch {
+      status.textContent = KEEPING.forgetFailed;
+      yes.disabled = false;
+      no.disabled = false;
+      return;
+    }
+    local.clear();
+    const done = view();
+    if (done) done.append(h('h1', {}, KEEPING.forgetDone));
+    // Back to the door, as someone who has not been here.
+    setTimeout(() => location.replace(location.pathname + (FAST ? '?fast' : '')), FAST ? 400 : 1800);
+  });
+  el.append(no, yes, status);
 }
 
 function helpView() {

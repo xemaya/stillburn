@@ -6,6 +6,9 @@
 //
 // Her words reach the model only once she has agreed to the notice that names its provider
 // (POST /api/consent). Without that, the model's two jobs answer with the prewritten lines.
+//
+// She can delete her account (POST /api/account/delete): every row kept for it goes, in every
+// table, and the session cookie with it. Only an anonymous count that an account was deleted stays.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
@@ -198,6 +201,18 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       if (b.version !== AI_NOTICE.version) throw new HttpError(409, 'version');
       store.addConsent(user.id, { version: AI_NOTICE.version, provider, ai: b.ai, health: b.health });
       return send(res, 200, { consent: publicConsent(store.consentOf(user.id)) });
+    }
+
+    // Deleting the account (App Review 5.1.1(v)). The page asks twice before it calls this, and it
+    // must say what it is doing. Not while one of her model jobs is still running: its rows would follow.
+    if (route === 'POST /api/account/delete') {
+      const b = await readJson(req);
+      if (b.confirm !== 'delete') throw new HttpError(400, 'input');
+      if (inflight.has(user.id)) throw new HttpError(429, 'busy');
+      store.deleteUser(user.id);
+      store.addEvent(null, 'deleted', null);
+      res.setHeader('Set-Cookie', clearCookie());
+      return send(res, 200, { ok: true });
     }
 
     if (route === 'POST /api/logout') {

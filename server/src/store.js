@@ -4,6 +4,7 @@
 // tended, usage counters, funnel events with small enumerated props, and her answers to the notice
 // before her words go to the model (version, provider named, the two agreements, when).
 // Nothing she types is ever stored, and nor is why a matter was turned away.
+// Deleting an account removes its rows from every table (deleteUser); deleted rows are overwritten.
 
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -100,6 +101,8 @@ export function openStore(path) {
   const db = new DatabaseSync(path);
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
+  // What is deleted is overwritten, not left in free pages.
+  db.exec('PRAGMA secure_delete = ON;');
   db.exec(SCHEMA);
   // Columns added after the first prototype.
   const has = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col);
@@ -140,6 +143,17 @@ export function openStore(path) {
     insertEvent: q('INSERT INTO events (user_id, at, name, props) VALUES (?, ?, ?, ?)'),
     insertConsent: q('INSERT INTO consents (user_id, version, provider, ai, health, at) VALUES (?, ?, ?, ?, ?, ?)'),
     consent: q('SELECT * FROM consents WHERE user_id = ? ORDER BY id DESC LIMIT 1'),
+    // Everything kept for one account, table by table, the account last.
+    forget: [
+      q('DELETE FROM tends WHERE lamp_id IN (SELECT id FROM lamps WHERE user_id = ?)'),
+      q('DELETE FROM lamps WHERE user_id = ?'),
+      q('DELETE FROM matters WHERE user_id = ?'),
+      q('DELETE FROM consents WHERE user_id = ?'),
+      q('DELETE FROM usage WHERE user_id = ?'),
+      q('DELETE FROM events WHERE user_id = ?'),
+      q('DELETE FROM sessions WHERE user_id = ?'),
+      q('DELETE FROM users WHERE id = ?'),
+    ],
   };
 
   return {
@@ -216,5 +230,17 @@ export function openStore(path) {
       s.insertConsent.run(userId, version, provider, ai ? 1 : 0, health ? 1 : 0, Date.now());
     },
     consentOf: (userId) => s.consent.get(userId) || null,
+
+    /** Delete an account and every row kept for it, in one go: all of it, or nothing. */
+    deleteUser(userId) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        for (const st of s.forget) st.run(userId);
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
   };
 }
