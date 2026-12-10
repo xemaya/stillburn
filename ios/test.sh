@@ -1,6 +1,6 @@
 #!/bin/sh
-# Stillburn iOS checks on a Mac with only the Command Line Tools (no Xcode licence needed).
-#   ios/test.sh [--walks] [--snapshots] [--live] [--release-check] [--ios-typecheck] [--] [swift test args]
+# Stillburn iOS checks on a Mac with only the Command Line Tools (no Xcode licence needed, except for --ios-build).
+#   ios/test.sh [--walks] [--snapshots] [--live] [--release-check] [--ios-typecheck] [--ios-build] [--] [swift test args]
 # POSIX sh on purpose: TESTFLAGS must word-split, which zsh would not do.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,7 +11,7 @@ export SDKROOT="$CLT/SDKs/MacOSX26.5.sdk"
 F="$CLT/Library/Developer/Frameworks"
 TESTFLAGS="-Xswiftc -F -Xswiftc $F -Xswiftc -plugin-path -Xswiftc $CLT/usr/lib/swift/host/plugins/testing -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $CLT/Library/Developer/usr/lib"
 
-walks=0 snaps=0 live=0 release=0 ios=0
+walks=0 snaps=0 live=0 release=0 ios=0 iosbuild=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --walks) walks=1 ;;
@@ -19,6 +19,7 @@ while [ $# -gt 0 ]; do
     --live) live=1 ;;
     --release-check) release=1 ;;
     --ios-typecheck) ios=1 ;;
+    --ios-build) iosbuild=1 ;;
     --) shift; break ;;
     *) break ;;
   esac
@@ -49,6 +50,19 @@ if [ "$ios" = 1 ]; then
   swiftc -typecheck -swift-version 5 -sdk "$SDKROOT" -target arm64-apple-ios17.0-macabi \
     -Fsystem "$SDKROOT/System/iOSSupport/System/Library/Frameworks" -I "$SDKROOT/System/iOSSupport/usr/lib/swift" \
     Sources/StillburnKit/Platform/iOS/*.swift
+fi
+
+if [ "$iosbuild" = 1 ]; then
+  # The app library (Rules, Wire, Flow, Kit) compiled for iOS devices with Xcode's toolchain and the iPhoneOS SDK.
+  # It needs Xcode's licence accepted, and is skipped with a note otherwise. It builds into .build/ios, so the
+  # Command Line Tools build above is left alone.
+  XC=/Applications/Xcode.app/Contents/Developer
+  if sdk=$(env -u SDKROOT DEVELOPER_DIR="$XC" xcrun --sdk iphoneos --show-sdk-path 2>/dev/null); then
+    env -u SDKROOT DEVELOPER_DIR="$XC" swift build --product StillburnKit --triple arm64-apple-ios17.0 --sdk "$sdk" \
+      --scratch-path .build/ios
+  else
+    echo "test.sh: --ios-build skipped: Xcode's toolchain is not usable here (licence not accepted, or no iPhoneOS SDK)"
+  fi
 fi
 
 if [ "$snaps" = 1 ]; then

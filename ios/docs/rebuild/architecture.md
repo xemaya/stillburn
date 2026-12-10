@@ -152,8 +152,8 @@ Each criterion is scored 1–10, higher is better. For "Risk", 10 means the lowe
 
 **Toolchain:**
 - Every command runs with `DEVELOPER_DIR=/Library/Developer/CommandLineTools` and `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk` (§8).
-- Xcode 27.2 is installed, but its licence is not accepted. Without `DEVELOPER_DIR`, `swift`, `git`, `python3` and `xcrun` exit 69.
-- Never run `sudo xcodebuild -license`, never download a simulator runtime, and never point the compiler at Xcode's iPhoneOS SDK. These wait for the user (§10).
+- Xcode 27.2 is installed. Its licence was not accepted when this was written (`swift`, `git`, `python3` and `xcrun` then exited 69 without `DEVELOPER_DIR`); the user accepted it on 2026-12-10 (§10 status).
+- Never run `sudo`, `xcodebuild` or `xcodebuild -runFirstLaunch`, and never download a simulator runtime. These wait for the user (§10). The iPhoneOS SDK is used only through `ios/test.sh --ios-build`.
 
 **Git:**
 - The integration branch is `ios-rebuild`, cut from `move-star`.
@@ -1956,6 +1956,8 @@ If the SDK or toolchain changed, run `swift package clean` first. The linker war
 
 ### 8.3 `ios/test.sh` (replaces the old one; S0)
 
+2026-12-10: the lead added `--ios-build` (the app library compiled for iOS with Xcode's toolchain; §10 status). The script in the repository is the authority.
+
 ```sh
 #!/bin/sh
 # Stillburn iOS checks on a Mac with only the Command Line Tools (no Xcode licence needed).
@@ -2283,6 +2285,8 @@ If B lags, it can be split at the file boundary without moving any other ownersh
 ## 10. What waits for Xcode
 
 It waits for the user's own actions: `sudo xcodebuild -license accept`, then an iOS simulator runtime downloaded in Xcode's settings. Agents never run either. Until then, nothing is compiled against the iPhoneOS SDK.
+
+**Status, 2026-12-10.** The user accepted the licence. `ios/test.sh --ios-build` now compiles the app library (Rules, Wire, Flow, Kit) for iOS devices with Xcode's toolchain and the iPhoneOS SDK; the S0 skeleton passes it. `xcodebuild` still fails until the user runs `sudo xcodebuild -runFirstLaunch` (CoreSimulator is missing), and there is no simulator runtime yet. Streams keep the Command Line Tools for everything else, run `--ios-build` at milestones, and never run `xcodebuild`.
 
 - **Builds:**
   - the app target (`ios/Stillburn.xcodeproj`);

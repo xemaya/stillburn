@@ -26,13 +26,16 @@ the lead merges, in the order of architecture §9.7, with B last.
 ## Rules for every stream
 
 1. **Toolchain.**
-   - Xcode 27.2 is installed but its licence is not accepted, so only the Command Line Tools work.
-   - Every shell command that runs swift, git, python3 or xcrun needs
+   - Build and test with the Command Line Tools. Xcode 27.2 is installed; the product owner accepted its licence on
+     2026-12-10, but its first-launch install is not done, so `xcodebuild` does not run.
+   - `ios/test.sh --ios-build` compiles the app library for iOS devices with Xcode's toolchain and the iPhoneOS SDK.
+     Run it at every milestone and before you ask for a merge: it catches macOS-only code in the library targets.
+   - Every other shell command that runs swift, git, python3 or xcrun needs
      `export DEVELOPER_DIR=/Library/Developer/CommandLineTools SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`.
-     Without it they exit 69. `ios/test.sh` sets both itself.
+     `ios/test.sh` sets both itself.
    - zsh does not word-split `$VAR`: use arrays or `sh`.
-   - Never run sudo, never accept the Xcode licence, never download a simulator runtime, and never build against
-     Xcode's iPhoneOS SDK. Those wait for the product owner (architecture §10).
+   - Never run sudo, `xcodebuild` or `xcodebuild -runFirstLaunch`, and never download a simulator runtime. Those wait
+     for the product owner (architecture §10). The iPhoneOS SDK is used only through `ios/test.sh --ios-build`.
    - Four other streams build on this Mac at the same time. Use `swift build --target …` and `swift test --filter …`
      for inner loops, and the full `ios/test.sh` at milestones.
 2. **Ownership.**
