@@ -1,6 +1,6 @@
-// LampView (E; architecture.md 3.12): the lamp's seven night dots (lamp.js lampView; the orb and the meta line are
-// items of their own; map-look 3.8). S0 stub (S0 review D1, E1): ItemView calls it with (stage:item:t:); it draws the
-// Placeholder until E writes it.
+// LampView (E; architecture.md 3.12, map-look 3.8): the seven night dots under the lamp, 7 pt and 13 apart. Unlit: a
+// 1 pt ring, pearl-faint. Lit: #FFF6E4 with a warm glow. With `gold` (the vow returned) the lit dots turn gold over
+// .8 s. Read by the meta line beside them, so hidden from VoiceOver.
 
 import SwiftUI
 import StillburnFlow
@@ -11,6 +11,23 @@ struct LampView: View {
     let t: StageMS
 
     var body: some View {
-        Placeholder(stage: stage, item: item, t: t)
+        var lit = 0
+        if case .nights(let n) = item.content { lit = n }
+        let gold = Ease.css(Since.k(t, from: item.flags[.gold], ms: 800))
+        return HStack(spacing: 13) {
+            ForEach(0..<7, id: \.self) { i in
+                if i < lit {
+                    Circle()
+                        .fill(Mix.color(0xFFF6E4, 0xF4CF7E, gold))
+                        .frame(width: 7, height: 7)
+                        .shadow(color: Mix.color(0xFFF0D2, 0xF4CF7E, gold, opacity: 0.7 + 0.1 * gold), radius: 5)
+                } else {
+                    Circle()
+                        .strokeBorder(Palette.pearlFaint, lineWidth: 1)
+                        .frame(width: 7, height: 7)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
