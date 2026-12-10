@@ -4,6 +4,7 @@ The native SwiftUI app is rebuilt to do what the web prototype in `web/` does. T
 every iOS work stream follows.
 
 - `architecture.md`: the plan. Its header gives the order of authority when documents disagree.
+- `streams/`: the brief of each of the five parallel streams (A–E), and the rules they share.
 - `s0-report.md`: what the skeleton (S0) built, its departures from the plan, what each stream must know, and the
   review fixes. For the declarations of the plan's §3, the S0 code is authoritative.
 - `open-questions.md` (in Chinese): the decisions only the product owner can make, each with the default used until
