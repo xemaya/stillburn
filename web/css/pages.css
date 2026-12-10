@@ -1,0 +1,196 @@
+/* Stillburn, the public pages: privacy, consumer health data, terms, the crisis protocol.
+   One leaf of raw xuan paper, pine-soot ink and a cinnabar seal. The calm paper of the help view,
+   not the night of the ritual: these are read, not performed. Phone first. No scripts.
+   Colours and faces follow web/css/app.css; that file is not imported, so these pages stand alone. */
+
+@font-face { font-family: 'Cormorant'; src: url('/assets/fonts/CormorantGaramond-VF.ttf') format('truetype'); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cormorant'; src: url('/assets/fonts/CormorantGaramond-Italic-VF.ttf') format('truetype'); font-weight: 300 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('/assets/fonts/Inter-VF.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/assets/fonts/JetBrainsMono-VF.ttf') format('truetype'); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --paper: #F3EFE6;
+  --paper-2: #EBE5D8;
+  --ink: #18191C;
+  --ink-2: rgba(24, 25, 28, .74);
+  --rule: rgba(24, 25, 28, .16);
+  --rule-strong: rgba(24, 25, 28, .32);
+  --cinnabar: #C8372D;
+  --cinnabar-deep: #B32821;
+  --cinnabar-wash: rgba(200, 55, 45, .09);
+  --night: #0B0C0E;
+  --serif: 'Cormorant', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --sans: 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh;
+  font-family: var(--sans); font-weight: 400; font-size: 16.5px; line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'kern', 'liga';
+}
+/* The fibre of the paper, barely there. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.leaf {
+  max-width: 41rem; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 22px) 22px calc(env(safe-area-inset-bottom) + 48px);
+}
+
+/* ---------------------------------------------------------------- the masthead */
+
+.mast {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--rule);
+}
+.wordmark {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: .3em; text-transform: uppercase; color: var(--ink);
+}
+/* A small cinnabar seal, set a touch askew, as it is in the app. */
+.wordmark::before {
+  content: ''; width: 11px; height: 11px; border-radius: 2px; background: var(--cinnabar); transform: rotate(-4deg);
+}
+.mast .now {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--cinnabar-deep); text-decoration: none; padding: 10px 0 10px 12px; white-space: nowrap;
+}
+.mast .now:hover, .mast .now:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------------------------------------------------------------- type */
+
+.kicker, .meta {
+  font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--ink-2); line-height: 1.7; margin: 0;
+}
+.kicker { margin-top: 38px; }
+h1 {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(36px, 10vw, 50px); line-height: 1.04;
+  letter-spacing: -.005em; margin: 10px 0 14px; text-wrap: balance;
+}
+.lede {
+  font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(21px, 5.6vw, 24px); line-height: 1.36;
+  margin: 18px 0 0; text-wrap: pretty;
+}
+h2 {
+  font-family: var(--serif); font-weight: 600; font-size: clamp(25px, 6.6vw, 29px); line-height: 1.15;
+  margin: 46px 0 12px; text-wrap: balance;
+}
+h2 .n {
+  display: block; margin-bottom: 6px;
+  font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .2em; color: var(--cinnabar-deep);
+}
+h3 { font-family: var(--sans); font-weight: 600; font-size: 16.5px; line-height: 1.4; margin: 26px 0 6px; }
+p { margin: 0 0 14px; text-wrap: pretty; }
+strong { font-weight: 600; }
+em { font-style: italic; }
+small, .small { font-size: 14px; color: var(--ink-2); }
+
+a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cinnabar); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 3px; border-radius: 3px; }
+
+ul, ol { margin: 0 0 16px; padding-left: 1.3em; }
+li { margin: 0 0 8px; padding-left: .2em; }
+ul li::marker { color: var(--cinnabar); }
+ol li::marker { font-family: var(--mono); font-size: .8em; color: var(--cinnabar-deep); }
+
+hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+
+/* What still has to be decided before the page is published. Loud on purpose. */
+mark.todo {
+  background: var(--cinnabar-wash); color: var(--cinnabar-deep);
+  font-family: var(--mono); font-size: max(.82em, 11.5px); letter-spacing: .02em; text-transform: none; font-weight: 400;
+  padding: .05em .35em; border-radius: 3px; outline: 1px dashed var(--cinnabar);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* ---------------------------------------------------------------- blocks */
+
+/* The short version: a slip laid on the page. */
+.slip {
+  background: var(--paper-2); border: 1px solid var(--rule); border-radius: 14px;
+  padding: 18px 20px 6px; margin: 30px 0 8px;
+}
+.slip .meta { margin-bottom: 10px; }
+.slip ul { padding-left: 1.15em; }
+
+/* Stacked rows: a term above, its meaning below. Two columns on a wide screen. */
+dl.rows { margin: 8px 0 18px; border-top: 1px solid var(--rule); }
+dl.rows > div { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+dl.rows dt { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+dl.rows dd { margin: 0; }
+dl.rows dd p:last-child, dl.rows dd ul:last-child { margin-bottom: 0; }
+
+.aside {
+  border-left: 2px solid var(--cinnabar); padding: 2px 0 2px 16px; margin: 18px 0; color: var(--ink);
+}
+.aside p:last-child { margin-bottom: 0; }
+
+/* ---------------------------------------------------------------- help, now */
+
+.now-box {
+  margin: 28px 0 8px; padding: 20px 18px 8px; border-radius: 16px;
+  background: #FBF8F2; border: 1px solid var(--rule-strong);
+}
+.now-box h2 { margin-top: 0; }
+.now-box > p { margin-bottom: 16px; }
+.country { margin: 0 0 18px; }
+.country h3 {
+  margin: 0 0 8px; font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2);
+}
+.line {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; padding: 12px 16px; margin: 0 0 8px;
+  border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--paper);
+  color: var(--ink); text-decoration: none; font-size: 16.5px; font-weight: 500; line-height: 1.3;
+}
+.line:hover { border-color: var(--ink); }
+.line:active { background: var(--paper-2); }
+.line span {
+  flex: 0 0 auto; font-family: var(--mono); font-size: 10.5px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ink-2); text-align: right;
+}
+.line.emergency { border-color: var(--cinnabar); }
+.line.emergency span { color: var(--cinnabar-deep); }
+
+/* ---------------------------------------------------------------- the foot */
+
+.foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.foot nav ul { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.foot nav li { margin: 0; padding: 0; }
+.foot nav a {
+  display: inline-block; padding: 8px 0;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); text-decoration: none;
+}
+.foot nav a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cinnabar); }
+.foot nav a[aria-current='page'] { color: var(--ink); }
+.foot nav a[aria-current='page']::before {
+  content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--cinnabar);
+  margin-right: 8px; vertical-align: 2px;
+}
+.foot p { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
+
+/* ---------------------------------------------------------------- wider screens, print */
+
+@media (min-width: 720px) {
+  body { font-size: 17px; }
+  .leaf { padding-left: 32px; padding-right: 32px; padding-top: calc(env(safe-area-inset-top) + 34px); }
+  dl.rows > div { display: grid; grid-template-columns: 11.5rem 1fr; gap: 20px; }
+  dl.rows dt { margin: 3px 0 0; }
+  .now-box { padding: 26px 26px 12px; }
+  .lines-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+}
+
+@media print {
+  body::before, .mast .now, .foot nav { display: none; }
+  html, .slip, .now-box, .line { background: #fff; }
+  a { text-decoration: none; }
+  a[href^='http']::after { content: ' (' attr(href) ')'; font-size: .85em; color: var(--ink-2); }
+}
