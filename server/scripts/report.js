@@ -38,6 +38,11 @@ console.log(`  at the shop: ${list(byValue('shop', 'choice'))}`);
 console.log(`  where the next lamp is offered: ${list(byValue('paywall', 'choice'))}`);
 console.log(`Nightly answers: ${list(byValue('night', 'answer'))}`);
 console.log(`Routes planned: ${list(byValue('plan', 'route'))}`);
+const marks = db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(json_extract(props, '$.saved')), 0) AS kept
+  FROM events WHERE name = ?`);
+const marked = marks.get('mark');
+const again = marks.get('markAgain');
+console.log(`Marks given: ${marked.n}, kept ${marked.kept}; opened again from the lamp: ${again.n}, kept ${again.kept}`);
 
 // Lamps bought and used (doc 07 §9.1). The first lamp is free; 'Preview' lamps were given in the web preview.
 const row = (sql) => db.prepare(sql).get();

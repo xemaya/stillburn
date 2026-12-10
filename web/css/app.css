@@ -267,6 +267,7 @@ textarea.tell {
 
 canvas.mark { width: min(60vw, 250px); aspect-ratio: 300 / 470; touch-action: none; cursor: pointer; transition: filter 1.2s ease; }
 canvas.mark.lit { filter: drop-shadow(0 0 22px rgba(242, 226, 196, .16)); cursor: default; }
+.sheet-in.mark-again { align-items: center; justify-content: center; text-align: center; gap: 22px; }
 
 /* ---------------------------------------------------------------- what the guardian will bring */
 

@@ -4,7 +4,7 @@ import { h, screen, say, tap, wait, holdHint, hold, vanish, choose, clicked, cen
 import { api, account, local } from './api.js';
 import { civilOf, daysBetween, dayKey, parseDayKey, shadowOf, tonightOf } from './rules.js';
 import {
-  ANSWERS, GIFT, GUARDIANS, LAMP, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, PAYWALL, READING, VOW, tonightLine,
+  ANSWERS, GIFT, GUARDIANS, LAMP, MARK, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, PAYWALL, READING, VOW, tonightLine,
 } from './copy.js';
 import { flagsCrisis } from './safety.js';
 import { crisis } from './help.js';
@@ -13,6 +13,7 @@ import { dissolveToPoint, flare } from './fx.js';
 import { clearAgain } from './clearing.js';
 import { seal } from './glyphs.js';
 import { packs as packList } from './paywall.js';
+import { markOfLamp, showMark } from './mark.js';
 
 function lampView(el, night, { lit = true } = {}) {
   const orb = h(`div.orb${lit ? '.flicker' : '.out'}`, { style: { '--s': '1.7' } });
@@ -56,6 +57,13 @@ export async function resting(lamp) {
   const words = lamp.night < 7 || !lamp.vow ? LAMP.resting : lamp.vow === 'yes' ? NIGHTLY.saidYes : NIGHTLY.saidNo;
   el.append(h('p.voice.small', {}, words));
   el.append(h('div.note', { style: { maxWidth: '18em' } }, lamp.reading?.line || ''));
+  // The mark given with this lamp, to see again or keep, until the lamp closes.
+  const mark = markOfLamp(lamp, local.get().chart);
+  if (mark) {
+    const again = h('button.btn.quiet', { type: 'button' }, MARK.again(mark.label));
+    again.addEventListener('click', () => showMark(mark));
+    el.append(again);
+  }
   return new Promise(() => {});
 }
 

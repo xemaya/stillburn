@@ -521,6 +521,9 @@ export const MARK = {
   saved: 'Kept',
   next: 'Light the lamp',
   file: 'stillburn-mark.png',
+  // On the lamp at rest, to see it again: "Your mark for Friday".
+  again: (label) => `Your mark ${label.replace(/^For /, 'for ')}`,
+  back: 'Back to the lamp',
 };
 
 export const READING = {

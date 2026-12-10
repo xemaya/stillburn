@@ -44,7 +44,7 @@ const EVENTS = {
   confirm: ['attempt', 'edited'], turn: [], reading: ['source', 'grade', 'lot'], clear: ['remedy'],
   lamp: ['night'], tend: ['night'], vow: ['answer'], crisis: ['where'],
   // Why a matter was turned away is not kept, only where it was noticed.
-  decline: ['where'], plan: ['route', 'act', 'occasion'], between: ['given'], mark: ['saved'],
+  decline: ['where'], plan: ['route', 'act', 'occasion'], between: ['given'], mark: ['saved'], markAgain: ['saved'],
   // A later night: what she tapped, whether she broke it again, whether she gave the lamp something (never what).
   night: ['answer', 'again', 'gave'],
   // The lamp closed (returned or tied), and what she chose at the shop after a returned vow.
