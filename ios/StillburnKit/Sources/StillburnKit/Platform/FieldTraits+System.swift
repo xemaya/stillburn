@@ -15,6 +15,17 @@ extension View {
     }
 }
 
+extension View {
+    /// The invitation code's keyboard: capitals, no corrections, Return as "go".
+    func codeTraits() -> some View {
+        #if os(iOS)
+        modifier(IOSCodeTraits())
+        #else
+        self
+        #endif
+    }
+}
+
 enum Keyboard {
     /// The height of the screen the keyboard covers now, in points; 0 where there is none.
     @MainActor static var height: Double {

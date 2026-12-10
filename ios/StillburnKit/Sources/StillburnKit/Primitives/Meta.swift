@@ -72,9 +72,10 @@ struct MetaView: View {
         return false
     }
 
-    /// The resting lamp's line under the dots: a note at most 18em (lamp.js resting).
+    /// The resting lamp's line under the dots: a note at most 18em (lamp.js resting), in the screen itself (the gift's
+    /// note under its field is a plain one).
     private var restingNote: Bool {
-        guard let s = stage.screens.first(where: { $0.id == item.region.screen }) else { return false }
+        guard item.region.slot == .main, let s = stage.screens.first(where: { $0.id == item.region.screen }) else { return false }
         return s.items.contains { if case .nights = $0.content { return true } else { return false } }
     }
 

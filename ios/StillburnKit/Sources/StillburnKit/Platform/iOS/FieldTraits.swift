@@ -18,6 +18,17 @@ struct IOSFieldTraits: ViewModifier {
     }
 }
 
+/// The invitation code: capitals, as the web asks (`autocapitalize: characters`), and no corrections or spelling.
+struct IOSCodeTraits: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled(true)
+            .keyboardType(.asciiCapable)
+            .submitLabel(.go)
+    }
+}
+
 /// How much of the screen the keyboard covers, from its frame notifications. Read every frame by the live stage
 /// (its TimelineView redraws continuously), so it needs no observation.
 @MainActor final class IOSKeyboard {

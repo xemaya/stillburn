@@ -49,21 +49,23 @@ struct ReadingView: View {
             .frame(maxWidth: m.column)
             .accessibilityElement(children: .combine)
         case .poem(let lines):
-            VStack(spacing: 0) {
-                ForEach(lines.indices, id: \.self) { i in RoleText(text: lines[i], role: .poem.with(maxWidth: nil)) }
+            FitContent(max: TextRole.poem.maxWidth) {
+                VStack(spacing: 0) {
+                    ForEach(lines.indices, id: \.self) { i in RoleText(text: lines[i], role: .poem.with(maxWidth: nil)) }
+                }
             }
-            .frame(maxWidth: TextRole.poem.maxWidth.map { CGFloat($0) })
             .accessibilityElement(children: .combine)
         case .block(let text):
             RoleText(text: text, role: .blockName(m), balanced: true)
         case .verdict(let sentences):
             let role = TextRole.verdict(m)
-            VStack(spacing: 0) {
-                ForEach(sentences.indices, id: \.self) { i in
-                    RoleText(text: sentences[i], role: role.with(maxWidth: nil)).padding(.bottom, 8)
+            FitContent(max: role.maxWidth) {
+                VStack(spacing: 0) {
+                    ForEach(sentences.indices, id: \.self) { i in
+                        RoleText(text: sentences[i], role: role.with(maxWidth: nil)).padding(.bottom, 8)
+                    }
                 }
             }
-            .frame(maxWidth: role.maxWidth.map { CGFloat($0) })
             .accessibilityElement(children: .combine)
         case .loosen(let text):
             RoleText(text: text, role: .gives(m))

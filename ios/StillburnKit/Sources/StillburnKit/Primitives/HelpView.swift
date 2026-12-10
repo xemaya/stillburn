@@ -52,9 +52,10 @@ struct HelpView: View {
 
     private func line(_ what: String, _ who: String, _ target: LinkTarget) -> some View {
         Button { actions.open(target) } label: {
+            // `justify-content: space-between; gap: 12px`: one gap between the two, the rest of the room between them.
             HStack(alignment: .center, spacing: 12) {
                 RoleText(text: what, role: .helpLink, align: .leading)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 RoleText(text: who, role: .helpService, color: Palette.faint(access), align: .trailing)
                     .fixedSize()
             }

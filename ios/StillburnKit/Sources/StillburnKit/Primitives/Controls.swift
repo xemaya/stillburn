@@ -45,13 +45,15 @@ struct Btn: View {
     let spec: ButtonSpec
     var stretch = false
     var disabled: Bool? = nil
+    /// No side padding on a quiet button, as `.quiet.left` and the notice's row have it.
+    var flush = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(verbatim: TextRole.button.shown(spec.label))
         }
-        .buttonStyle(BtnStyle(quiet: spec.quiet, left: spec.left, danger: spec.danger, stretch: stretch))
+        .buttonStyle(BtnStyle(quiet: spec.quiet, left: spec.left || flush, danger: spec.danger, stretch: stretch))
         .disabled(disabled ?? spec.disabled)
         .accessibilityLabel(Text(verbatim: spec.label))
     }
@@ -65,7 +67,8 @@ struct RowFlow: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = BalancedText.finite(proposal.width) ?? .infinity
         let lines = Self.lines(subviews.map { $0.sizeThatFits(.unspecified) }, width: width, spacing: spacing)
-        let w = lines.map(\.width).max() ?? 0
+        // fit-content, as the web's flex row is boxed: one line is as wide as it is; a row that wraps takes the room.
+        let w = lines.count > 1 && width.isFinite ? width : lines.map(\.width).max() ?? 0
         let h = lines.map(\.height).reduce(0, +) + spacing * Double(max(0, lines.count - 1))
         return CGSize(width: w, height: h)
     }

@@ -109,6 +109,8 @@ extension TextRole {
     public static let tell = TextRole(.cormorant, 23, lineHeight: 1.38)
     /// `input.gift`: Cormorant 21.
     public static let gift = TextRole(.cormorant, 21)
+    /// `input.code`: the gate's invitation code.
+    public static let code = TextRole(.mono, 20, tracking: 0.3, uppercase: true)
     /// `.giftline`: Cormorant 21; 1.35.
     public static let giftLine = TextRole(.cormorant, 21, lineHeight: 1.35)
     /// `.datebox select`: Mono 16; .08em.
@@ -199,8 +201,8 @@ struct RoleStyle: ViewModifier {
     }
 }
 
-/// Staged text in a role: `Text(verbatim:)` (R12), uppercased as the CSS shows it, coloured, aligned, and no wider than
-/// the role's measure. Roles whose line box is smaller than SwiftUI's line are set line by line (LineText).
+/// Staged text in a role: `Text(verbatim:)` (R12), uppercased as the CSS shows it, coloured, aligned, and boxed as the
+/// web boxes it (fit-content, no wider than the role's measure). Roles whose line box is smaller than SwiftUI's line are set line by line (LineText).
 struct RoleText: View {
     let text: String
     let role: TextRole
@@ -211,7 +213,7 @@ struct RoleText: View {
     @Environment(\.access) private var access
 
     var body: some View {
-        Group {
+        FitContent(max: role.maxWidth, align: align) {
             if role.leading(bold: access.boldText) < -0.5 {
                 LineText(text: role.shown(text), role: role, color: color, align: align, balanced: balanced)
             } else if balanced {
@@ -220,7 +222,6 @@ struct RoleText: View {
                 plain
             }
         }
-        .frame(maxWidth: role.maxWidth.map { CGFloat($0) })
     }
 
     private var plain: some View {

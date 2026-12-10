@@ -57,7 +57,8 @@ struct ButtonsView: View {
         ForEach(shown, id: \.self) { i in
             let spec = g.buttons[i]
             let bound = !own.contains(i) ? submit : nil
-            Btn(spec: spec, stretch: stretch, disabled: bound.map { spec.quiet ? false : $0.value(t: t) == nil }) {
+            Btn(spec: spec, stretch: stretch, disabled: bound.map { spec.quiet ? false : $0.value(t: t) == nil },
+                flush: place.notice) {
                 press(i, spec, bound)
             }
         }

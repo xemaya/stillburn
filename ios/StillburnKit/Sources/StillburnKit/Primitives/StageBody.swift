@@ -319,11 +319,21 @@ struct ScreenView: View {
                     }
                 }
             }
-            .frame(maxWidth: stretches(it, p) ? .infinity : nil, alignment: f.left ? .leading : .center)
+            .frame(maxWidth: stretches(it, p) || centredOnNotice(it, p) ? .infinity : nil,
+                   alignment: f.left && !centredOnNotice(it, p) ? .leading : .center)
             .opacity(look.opacity)
             .offset(y: look.rise)
             .allowsHitTesting(look.opacity > 0.01 && it.fade == nil)
             .accessibilityHidden(look.opacity < 0.01)
+    }
+
+    /// The notice's meta and voice stay centred on a page otherwise at the left (`.notice > .meta, .voice`).
+    private func centredOnNotice(_ it: Item, _ p: Place) -> Bool {
+        guard p.notice else { return false }
+        switch it.content {
+        case .meta, .voice: return true
+        default: return false
+        }
     }
 
     /// `align-items: stretch` on the left-aligned families, except the meta and voice of the notice (centred) and

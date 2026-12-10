@@ -1,6 +1,7 @@
 // FieldsView (D; architecture.md 3.12, map-look 2.11, deviation privacy-cover): her words. `textarea.tell` (no box:
 // Cormorant 23 / 1.38, a hair underline, at least 150 tall, the caret cinnabar), and the lamp room's one-line gift
-// field (`input.gift`: Cormorant 21, centred, 320 wide at most, an italic faint placeholder). The text lives in the
+// field (`input.gift`: Cormorant 21, centred, 320 wide at most, an italic faint placeholder), and the gate's invitation
+// code (`input.code`: mono 20, .3em, uppercase, centred, 12em wide). The text lives in the
 // stage's Drafts until a button gives it; Return in the gift field gives it too. Every field is privacySensitive.
 // In a snapshot the platform field is drawn as its face (ImageRenderer draws TextField and TextEditor as a yellow box).
 
@@ -21,11 +22,25 @@ struct FieldsView: View {
     var body: some View {
         if case .field(let spec) = item.content {
             Group {
-                if spec.multiline { tell(spec) } else { gift(spec) }
+                switch Self.face(spec) {
+                case .tell: tell(spec)
+                case .code: code(spec)
+                case .gift: gift(spec)
+                }
             }
             .privacySensitive()
             .accessibilityLabel(Text(verbatim: spec.label))
         }
+    }
+
+    enum Face { case tell, gift, code }
+
+    /// Which field this is. S0's FieldSpec has no kind (design-script's `kind: .tell/.yourWay/.gift/.code` is a LEAD
+    /// REQUEST), so: several lines is the telling field, one line of at most 12 characters the gate's code (its web
+    /// `maxlength`), any other line the gift.
+    static func face(_ spec: FieldSpec) -> Face {
+        if spec.multiline { return .tell }
+        return spec.maxLength <= 12 ? .code : .gift
     }
 
     private func text(_ spec: FieldSpec) -> Binding<String> {
@@ -94,6 +109,38 @@ struct FieldsView: View {
         .padding(.bottom, 10)
         .frame(maxWidth: 320)
         .frame(height: 44 - 1, alignment: .center)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline(access)).frame(height: 1).offset(y: 1) }
+        .padding(.bottom, 1)
+    }
+
+    // `input.code`: 12em (240) wide, padding 10 0, mono 20 with .3em after each letter, uppercase, centred, a hair
+    // underline; 47 tall. Its placeholder is the browser's own grey, drawn faint.
+    @ViewBuilder private func code(_ spec: FieldSpec) -> some View {
+        let role = TextRole.code
+        let value = text(spec)
+        Group {
+            if mode == .snapshot {
+                Text(verbatim: role.shown(value.wrappedValue.isEmpty ? spec.placeholder : value.wrappedValue))
+                    .role(role)
+                    .foregroundStyle(value.wrappedValue.isEmpty ? Palette.faint(access) : Palette.pearl)
+            } else {
+                TextField(text: value, prompt: Text(verbatim: role.shown(spec.placeholder)).foregroundStyle(Palette.faint(access))) {
+                    Text(verbatim: spec.label)
+                }
+                .textFieldStyle(.plain)
+                .font(role.font(bold: access.boldText))
+                .tracking(role.kerning)
+                .foregroundStyle(Palette.pearl)
+                .multilineTextAlignment(.center)
+                .tint(Palette.cinnabar)
+                .codeTraits()
+                .focused($focused)
+                .onSubmit(give)
+            }
+        }
+        .lineLimit(1)
+        .padding(.vertical, 10)
+        .frame(width: 240, height: 47 - 1, alignment: .center)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline(access)).frame(height: 1).offset(y: 1) }
         .padding(.bottom, 1)
     }

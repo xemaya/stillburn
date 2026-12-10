@@ -43,6 +43,35 @@ struct BalancedText: Layout {
     }
 }
 
+/// CSS `width: fit-content` under a `max-width`, as every text box of a centred screen is (a flex column centring its
+/// children): as wide as the content on one line, but no wider than the room offered or `max`, and text that wraps
+/// gets all of that room, as a block box does. The content is placed in the box by `align`.
+struct FitContent: Layout {
+    var max: Double?
+    var align: TextAlignment = .center
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let s = subviews.first else { return .zero }
+        let w = Self.width(room: BalancedText.finite(proposal.width), max: max, ideal: Double(s.sizeThatFits(.unspecified).width))
+        return CGSize(width: w, height: s.sizeThatFits(ProposedViewSize(width: w, height: nil)).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let s = subviews.first else { return }
+        let p = ProposedViewSize(width: bounds.width, height: nil)
+        switch align {
+        case .leading: s.place(at: bounds.origin, anchor: .topLeading, proposal: p)
+        case .trailing: s.place(at: CGPoint(x: bounds.maxX, y: bounds.minY), anchor: .topTrailing, proposal: p)
+        default: s.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: p)
+        }
+    }
+
+    /// min(max-content, room, max).
+    static func width(room: Double?, max: Double?, ideal: Double) -> Double {
+        Swift.min(ideal, room ?? .infinity, max ?? .infinity)
+    }
+}
+
 /// Text on a CSS line box smaller than SwiftUI's line, set word by word. Read as one element by VoiceOver.
 struct LineText: View {
     let text: String

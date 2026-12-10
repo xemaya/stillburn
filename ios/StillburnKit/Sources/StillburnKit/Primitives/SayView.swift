@@ -19,20 +19,22 @@ struct SayView: View {
     var body: some View {
         if case .voice(let style, let sentences) = item.content {
             let role = Self.role(style, place, m)
-            BalancedText {
-                ZStack {
-                    ForEach(sentences.indices, id: \.self) { i in
-                        let k = Transition.rise(from: item.revealAt.indices.contains(i) ? item.revealAt[i] : item.at, t: t, ms: Tempo.sentence)
-                        Text(Self.copy(sentences, showing: i))
-                            .role(role)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .opacity(k)
-                            .blur(radius: Tempo.sentenceBlur * (1 - k))
+            FitContent(max: role.maxWidth) {
+                BalancedText {
+                    ZStack {
+                        ForEach(sentences.indices, id: \.self) { i in
+                            let k = Transition.rise(from: item.revealAt.indices.contains(i) ? item.revealAt[i] : item.at, t: t,
+                                                    ms: Tempo.sentence)
+                            Text(Self.copy(sentences, showing: i))
+                                .role(role)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .opacity(k)
+                                .blur(radius: Tempo.sentenceBlur * (1 - k))
+                        }
                     }
                 }
             }
-            .frame(maxWidth: role.maxWidth.map { CGFloat($0) })
             .opacity(dimming(style))
             .privacySensitive(style == .matter)   // her matter, in her words (E3)
             .accessibilityElement(children: .ignore)
