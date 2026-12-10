@@ -105,7 +105,7 @@ export async function tell(door, shadow, { ai = false } = {}) {
   await clicked(give);
   const text = ta.value.trim();
   api.event('tell', { words: words(text) });
-  if (flagsCrisis(text)) return { crisis: true };
+  if (flagsCrisis(text)) return { crisis: true, local: true };
   const no = declineOf(text);
   if (no) return { decline: no, local: true };
   return { text };
@@ -179,7 +179,7 @@ export async function confirm({ door, shadow, text, guardian, ai = false }) {
     if (rejected.length >= 2 || r.source !== 'model') {
       const edited = await sayItYourWay(r.line);
       // Her own words now: the same checks as when she first told it.
-      if (flagsCrisis(edited)) return { crisis: true };
+      if (flagsCrisis(edited)) return { crisis: true, local: true };
       const no = declineOf(edited);
       if (no) return { decline: no, local: true };
       return { ...(await sealMatter(edited, guardian, { attempt, edited: true })), plan, matter };

@@ -100,7 +100,8 @@ async function boot() {
       continue;
     }
     if (!out.crisis) break;
-    api.event('crisis', { where: 'phone' });
+    // Counted once: here if this phone caught it, on the server if the server or the model did.
+    if (out.local) api.event('crisis', { where: 'phone' });
     await crisis();
   }
 }

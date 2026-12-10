@@ -65,7 +65,7 @@ grep -o '\[\[[^]]*\]\]' web/*.html | sort | uniq -c
 | 日志只记请求、结果、耗时；模型只记任务、模型名、结果、时间、token | `app.js` 的 `handle`，`llm.js` 的 `say` |
 | IP 只在内存里限流，不进数据库 | `app.js` 的 `Window`、`clientIp` |
 | 危机词：手机先查，服务器再查，模型的 `is_crisis` 也算 | `web/js/safety.js`；`asking.js`、`lamp.js`、`main.js`；`app.js` 的 `/api/restate`、`/api/reading`；`oracle.js` |
-| 危机时只记"在哪一步弹的求助页"，不记话 | `app.js` 的 `EVENTS.crisis: ['where']`，`main.js`、`lamp.js` 的 `api.event('crisis', …)` |
+| 危机时只记"在哪一步弹的求助页"，不记话；一次只记一条 | `app.js` 的 `EVENTS.crisis: ['where']`。手机抓到的由 `main.js`、`lamp.js` 记（`phone`），服务器的词表或模型抓到的由 `app.js` 记（`restate-server`、`restate-model`、`reading-server`、`reading-model`） |
 | 模型输出的检查（长度、禁词、不替别人预言），不过关用预写的 | `oracle.js` 的 `checkLine`、`checkFocus`、`checkProbe` |
 
 ## 3. 占位清单（要用户定的）

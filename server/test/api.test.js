@@ -9,7 +9,7 @@ import { AI_NOTICE } from '../../web/js/copy.js';
 
 // A stand-in model: answers by which job is asked, or fails on demand.
 const SORTED = { decline: 'none', route: 'knot', act: null, occasion: false, occasion_in_days: null };
-const fake = { mode: 'ok', calls: 0, restate: null, lastUser: '' };
+const fake = { mode: 'ok', calls: 0, restate: null, reading: null, lastUser: '' };
 const llm = {
   configured: true,
   model: 'fake',
@@ -20,7 +20,7 @@ const llm = {
     if (job === 'restate') {
       return { ok: true, data: fake.restate || { line: 'The one above you takes your work into rooms you are not in, and you have gone quiet.', need_more: false, probe: null, ...SORTED, is_crisis: false } };
     }
-    return { ok: true, data: { focus: 'On your project', line: 'He will see his mistake soon.', remedy: 'burn', emotion: 'anger', is_crisis: false } };
+    return { ok: true, data: fake.reading || { focus: 'On your project', line: 'He will see his mistake soon.', remedy: 'burn', emotion: 'anger', is_crisis: false } };
   },
 };
 
@@ -167,6 +167,27 @@ test('crisis words never reach the model', async () => {
   const r = await call('/api/restate', { body: { door: 'myself', shadow: 'fear', text: 'honestly i want to unalive myself' }, cookie });
   assert.equal(r.body.crisis, true);
   assert.equal(fake.calls, before);
+});
+
+test('every crisis is counted once, with no account, where it was caught', async () => {
+  const crises = () => store.db.prepare("SELECT user_id, props FROM events WHERE name = 'crisis' ORDER BY id").all();
+  const seen = crises().length;
+  // The server's own words list, before the model: what she told, and the line she confirmed.
+  await call('/api/restate', { body: { door: 'myself', shadow: 'fear', text: 'I want to kill myself', today }, cookie });
+  const listed = await call('/api/reading', { body: { door: 'myself', shadow: 'fear', grade: 'even', line: 'You said you want to kill yourself.', text: 'x y z', object: null, still: false }, cookie });
+  assert.equal(listed.body.crisis, true);
+  // The model, when the words list missed it. The phone counts neither: it counts only what it caught.
+  fake.restate = { line: '', need_more: false, probe: null, ...SORTED, is_crisis: true };
+  const said = await call('/api/restate', { body: { door: 'myself', shadow: 'fear', text: 'I have been giving my things away and writing letters to everyone', today }, cookie });
+  fake.restate = null;
+  assert.equal(said.body.crisis, true);
+  fake.reading = { focus: '', line: '', remedy: 'burn', emotion: 'other', is_crisis: true };
+  const read = await askReading({ door: 'myself', shadow: 'fear', grade: 'even', line: 'x y z', text: 'x y z', object: null, still: false });
+  fake.reading = null;
+  assert.equal(read.body.crisis, true);
+  const counted = crises().slice(seen);
+  assert.deepEqual(counted.map((e) => JSON.parse(e.props).where), ['restate-server', 'reading-server', 'restate-model', 'reading-model']);
+  assert.ok(counted.every((e) => e.user_id === null));
 });
 
 test('a question about how an illness will turn out never reaches the model, and why is not kept', async () => {

@@ -319,7 +319,10 @@ export function createApp({ store, llm, cfg, log = () => {}, iap = createIap() }
       // The matter this belongs to: the one she is in, or a new one.
       const matter = store.matter(b.matter, user.id) || store.newMatter(user.id);
       const reply = (body) => send(res, 200, { ...body, matter: matter.id });
-      if (flagsCrisis(text) || (probe && flagsCrisis(probe.answer))) return reply({ crisis: true });
+      if (flagsCrisis(text) || (probe && flagsCrisis(probe.answer))) {
+        store.addEvent(null, 'crisis', { where: 'restate-server' });
+        return reply({ crisis: true });
+      }
       if (declineOf(text) || (probe && declineOf(probe.answer))) {
         store.setDeclined(matter.id);
         store.addEvent(user.id, 'decline', { where: 'server' });
@@ -347,7 +350,10 @@ export function createApp({ store, llm, cfg, log = () => {}, iap = createIap() }
         || (object !== null && !OBJECTS.has(object)) || typeof b.still !== 'boolean') {
         throw new HttpError(400, 'input');
       }
-      if (flagsCrisis(text) || flagsCrisis(line)) return send(res, 200, { crisis: true });
+      if (flagsCrisis(text) || flagsCrisis(line)) {
+        store.addEvent(null, 'crisis', { where: 'reading-server' });
+        return send(res, 200, { crisis: true });
+      }
       const matter = store.matter(b.matter, user.id) || store.newMatter(user.id);
       if (declineOf(text) || declineOf(line)) {
         store.setDeclined(matter.id);
