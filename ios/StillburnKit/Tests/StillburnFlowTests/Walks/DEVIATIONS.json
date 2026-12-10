@@ -1,0 +1,224 @@
+{
+  "about": "The register of native deviations from the web (architecture.md section 7). Lead-owned: streams propose changes to the lead. Each deviation has an id, a reason, a function marked `// native: <id>`, and reviewed `ios/<walk>.ios.txt` goldens wherever it reaches a transcript. `transcript` is false for deviations that never reach one (view-only, tooling, timeouts). `walks` lists the walks known to pass through it; `pending` marks product decisions not yet taken.",
+  "deviations": [
+    {
+      "id": "age-day",
+      "what": "18+ is checked to the day (the web checks the year).",
+      "why": "Hard rule.",
+      "where": "Rules.isAdult (A), opening (B)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "no-invite",
+      "what": "A silent account under SessionPolicy.open once server changes S2 and S3 exist.",
+      "why": "14a: no sign-in.",
+      "where": "SessionBootstrap (C)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "paywall-402",
+      "what": "lightLamp 402 goes to the paywall, then retries (the web keeps the lamp on the phone). A 402 on /api/reading stays as the web: the phone's own reading, then the lamp's 402.",
+      "why": "The ledger is the server's.",
+      "where": "lamp (B)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "storekit-shop",
+      "what": "The paywall and the shop sell the two packs with StoreKit: displayPrice, a buy per pack, the pending, cancelled, can't-pay and no-offers states (copy COPY-PENDING, Q44). The web's preview gift button (api.gift) and its notes (VOW.preview, PAYWALL.previewOff) never appear.",
+      "why": "paywall.js: in the app, the two packs are bought here with StoreKit.",
+      "where": "paywall, lamp shop (B); PurchaseCoordinator (C); walks P01-P07 (R4)",
+      "transcript": true,
+      "walks": ["P01", "P02", "P03", "P04", "P05", "P06", "P07"]
+    },
+    {
+      "id": "erase-wipe",
+      "what": "Erase everything also clears the outbox and the session token; the restart goes through FlowHost (the web reloads the page).",
+      "why": "A queued call or a stale token must never reach the next account.",
+      "where": "keeping (B), Outbox.clear (C) (R6)",
+      "transcript": true,
+      "walks": ["F19b"]
+    },
+    {
+      "id": "no-country",
+      "what": "With no country at all, the help lines E16 asks for (pending Q45); the web shows the directory.",
+      "why": "E16.",
+      "where": "Where (A), help (B) (R15)",
+      "transcript": true,
+      "walks": ["F07b"],
+      "pending": "Q45"
+    },
+    {
+      "id": "lunar-oracle",
+      "what": "The oracle's Intl answers the Chinese calendar from the app's table, so goldens hold Apple's lunar dates.",
+      "why": "Node's ICU differs from Apple's on 447 days.",
+      "where": "walk/lunar-shim.mjs (B) (R14)",
+      "kind": "tooling",
+      "transcript": false,
+      "walks": ["N15"]
+    },
+    {
+      "id": "timeout-20",
+      "what": "Restate and reading time out after 20 s, not the contract's 30 s (0.4).",
+      "why": "Lead decision: the server's model gives up at 15 s.",
+      "where": "HTTPStillburnAPI (C)",
+      "transcript": false,
+      "walks": []
+    },
+    {
+      "id": "offline-gate",
+      "what": "The first lamp may start offline; later lamps need the server (D5 b).",
+      "why": "D5 default.",
+      "where": "paywall (B)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "pending-lamp",
+      "what": "The lamp is saved with `local` before lightLamp, and `id` is filled in after.",
+      "why": "Kill safety.",
+      "where": "lamp (B), outbox (C)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "outbox",
+      "what": "tend, close, lightLamp and profile are retried.",
+      "why": "Kill and offline safety.",
+      "where": "Outbox (C)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "reconcile",
+      "what": "/api/me is reconciled at launch and on foreground (contract A.3).",
+      "why": "Reinstall, lost answers.",
+      "where": "Reconcile (C), main (B)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "resume-active",
+      "what": "On foreground, or at 04:00 while parked, a new civil night re-routes.",
+      "why": "map-flow-back 7.5 #1.",
+      "where": "FlowHost (C) (R5)",
+      "transcript": true,
+      "walks": ["F24b", "N12b"]
+    },
+    {
+      "id": "fades-paced",
+      "what": "Reduce Motion halves fades too (the web halves only waits).",
+      "why": "map-look 7.4.",
+      "where": "Stage (S0)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "deadline-unscaled",
+      "what": "The 16 s reading deadline is real time.",
+      "why": "Maps 5.1 #1.",
+      "where": "reading (B) through Deadline",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "notice-version",
+      "what": "AI is off when the bundled notice version is not the server's.",
+      "why": "Contract S1.",
+      "where": "Flow.aiAllowed (S0, B)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "help-storefront",
+      "what": "The help country comes from the storefront first.",
+      "why": "where.js comment; back 7.5 #10.",
+      "where": "Where (A)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "err-retry",
+      "what": "The error screen restarts on a tap or on foreground.",
+      "why": "Native.",
+      "where": "main (B) for the tap, FlowHost (C) for the foreground (R5)",
+      "transcript": true,
+      "walks": []
+    },
+    {
+      "id": "menu-everywhere",
+      "what": "The menu entry in the chrome on every screen after the first run (E12).",
+      "why": "Review 4.3 / 5.1.1.",
+      "where": "Chrome (D)",
+      "kind": "view",
+      "transcript": false,
+      "walks": []
+    },
+    {
+      "id": "hold-a11y",
+      "what": "Every hold and gesture has an accessibility action.",
+      "why": "Accessibility.",
+      "where": "E; the mapping is A11yReplies, unit-tested (R10)",
+      "kind": "view",
+      "transcript": false,
+      "walks": []
+    },
+    {
+      "id": "privacy-cover",
+      "what": "The ground covers the stage while the app is not active; her words carry .privacySensitive().",
+      "why": "E3.",
+      "where": "FlowHost.covered (C), PrivacyCover, fields (D)",
+      "kind": "view",
+      "transcript": false,
+      "walks": []
+    },
+    {
+      "id": "disclosure",
+      "what": "A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording COPY-PENDING (Q13, D8). Drawn by the chrome from stage.disclosureAt, so goldens stay the web's.",
+      "why": "map-requirements 2.3 (state laws on companion chatbots; doc 14 6.3 #2; doc 12 9).",
+      "where": "Native.swift raises it at nightly (B), the three-hour timer (C, FlowHost), the line (D, Chrome); walk N17 (R19)",
+      "kind": "view",
+      "transcript": false,
+      "walks": ["N17"],
+      "pending": "Q13"
+    },
+    {
+      "id": "web-first",
+      "what": "Web-first items: About (D4, Q5), Report (D9, Q14, S10), the Lamps page and 'Set this lamp down' (D4, Q5, S9), changing the birth date (D27, Q39), the account code (D28, Q40), Apple's refund link (E15) are not in the web. Each comes from copy.js and keeping.js once the user adds it there, and is ported like any script; only if one must be native-only does it become a Native.swift function on SheetStage with an .ios golden. LinkTarget.refund already exists.",
+      "why": "Product decisions pending.",
+      "where": "B, D (R19)",
+      "transcript": true,
+      "walks": [],
+      "pending": "Q5, Q14, Q39, Q40"
+    },
+    {
+      "id": "keyboard-lift",
+      "what": "The lamp room and the telling screen keep their buttons above the keyboard.",
+      "why": "map-look 7.5.",
+      "where": "D",
+      "kind": "view",
+      "transcript": false,
+      "walks": []
+    },
+    {
+      "id": "photos-add",
+      "what": "Saving the kept mark asks for add-only Photos access; the usage string (NSPhotoLibraryAddUsageDescription) is COPY-PENDING (Q46).",
+      "why": "iOS requires the string before a picture can be saved to Photos; the web has no such permission.",
+      "where": "NativeWords (A), Info.plist (D), the mark save and share sheet (D, E)",
+      "kind": "view",
+      "transcript": false,
+      "walks": []
+    },
+    {
+      "id": "oracle-gap",
+      "what": "A walk whose gesture the shim cannot drive becomes an ios walk; the part before the gesture is compared in structure mode against a truncated web run.",
+      "why": "Tooling.",
+      "where": "B (listed per walk)",
+      "kind": "tooling",
+      "transcript": true,
+      "walks": []
+    }
+  ]
+}

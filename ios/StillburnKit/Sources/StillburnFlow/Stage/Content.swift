@@ -1,0 +1,354 @@
+// Every kind of thing a script puts on screen (architecture.md 3.9). Changes only through the lead.
+// The payload fields are S0's first cut from the JS inventory (map-flow-front 4, map-flow-back 0.3 and 4.3), and
+// so are the signatures: B, D and E refine them through the lead. S0 review B6 and A1 made one pass against the
+// web's elements: the lamp is three items (orb, meta, nights) as lampView appends them; the poem and the bija mark
+// are parts of their own; the guardian's name has a case; fields carry their starter and word minimum; help lines
+// carry the web's triples; in-place changes go through `Stage.update(_:to:)`.
+
+import Foundation
+import StillburnRules
+
+/// The `say` classes: `p.voice`, `p.voice.small`, ...; `matter` is asking.js:166's `say(el, r.line, { cls: 'matter' })`,
+/// a `p.matter` (S0 review B6).
+nonisolated public enum Voice: String, Sendable { case voice, small, dim, big, quiet, matter }
+
+nonisolated public enum Content: Equatable, Sendable {
+    /// p.voice[.small|.dim] > span.s
+    case voice(Voice, sentences: [String])
+    /// div.meta[.red]
+    case meta(String, red: Bool)
+    /// div.note[.plain]
+    case note(String, plain: Bool)
+    case hint(String)
+    /// The web's own menu entry where the web places it.
+    case corner(String)
+    case title(String)
+    case buttons(ButtonGroup)
+    /// The confirmed matter line.
+    case anchor(String)
+    case matter(String)
+    case field(FieldSpec)
+    case dates(DateSpec)
+    case bigDate(String)
+    case doors([DoorButton])
+    case cards([Card])
+    case objects([ObjectChoice])
+    /// div.orb-hit > div.orb: the breath's light, the lamp, the acts' orbs.
+    case orb(OrbState)
+    /// div.nights: the lamp's seven night dots, the first `lit` lit (lamp.js lampView). With the orb and a
+    /// `.meta`, the three items lampView appends (S0 review B6; LampLook is gone).
+    case nights(lit: Int)
+    case seal(SealSpec)
+    case hexagram(HexagramSpec)
+    case caption(String)
+    case plan([PlanRow])
+    case ring(RingSpec)
+    case plate(PlateSpec)
+    case readingPart(ReadingPart)
+    case paper(PaperSpec)
+    case knot
+    case lights(count: Int)
+    case mark(MarkGlyph, traced: Bool)
+    /// Staged only; never persisted, never sent.
+    case giftWords(String)
+    case packs([PackOffer])
+    case notice(NoticeSpec)
+    /// help.js helpLines: the lines where she is, in the web's [what, who, href] order, and the emergency numbers
+    /// (none for `other`, which shows CRISIS.dangerElsewhere instead) (S0 review A1).
+    case helpLines(country: HelpCountry, lines: [HelpLine], emergency: [String])
+    case links([LinkSpec])
+    case rule
+    case spacer(Double)
+    /// A plain `p` (the sheet's views) (R7).
+    case para(String)
+    /// `p.forget-status`, a live region; "" when empty (R7).
+    case status(String)
+    /// opening.js:312 the guardian's name and its Devanagari: div.fade > h1.title + div.deva (S0 review B6).
+    case guardianName(name: String, deva: String)
+
+    /// The web's tag.classes and text, e.g. `p.voice.small "..."`, for transcripts.
+    public var signature: String {
+        func q(_ s: String) -> String { "\"" + s + "\"" }
+        func list(_ xs: [String]) -> String { "[" + xs.joined(separator: " | ") + "]" }
+        switch self {
+        case .voice(let v, let s):
+            let tag = v == .voice ? "p.voice" : v == .matter ? "p.matter" : "p.voice." + v.rawValue
+            return tag + " " + q(s.joined(separator: " "))
+        case .meta(let t, let red): return "div.meta" + (red ? ".red" : "") + " " + q(t)
+        case .note(let t, let plain): return "div.note" + (plain ? ".plain" : "") + " " + q(t)
+        case .hint(let t): return "div.hint " + q(t)
+        case .corner(let t): return "button.corner " + q(t)
+        case .title(let t): return "h1.title " + q(t)
+        case .buttons(let g):
+            if g.buttons.count == 1, let b = g.buttons.first { return b.signature }
+            return "div." + (g.stacked ? "stack" : "row") + " " + list(g.buttons.map(\.label))
+        case .anchor(let t): return "div.anchor " + q(t)
+        case .matter(let t): return "p.matter " + q(t)
+        case .field(let f): return (f.multiline ? "textarea.tell" : "input") + " max=\(f.maxLength)"
+        case .dates(let d): return "div.datebox " + list(d.labels)
+        case .bigDate(let t): return "div.date-big " + q(t)
+        case .doors(let d): return "div.doors [" + d.map { $0.label + ($0.lit ? "*" : "") }.joined(separator: " ") + "]"
+        case .cards(let c): return "div.cards " + list(c.map(\.label))
+        case .objects(let o): return "div.objects " + list(o.map(\.name))
+        case .orb(let s): return "div.orb." + s.rawValue
+        case .nights(let lit): return "div.nights lit=\(lit)"
+        case .seal(let s): return "div.vow-seal" + (s.small ? ".small" : "") + " " + q(s.bija)
+        case .hexagram(let h):
+            return "svg.hexagram [" + h.lines.map(String.init).joined(separator: " ") + "] moving=\(h.moving)" + (h.large ? " large" : "")
+        case .caption(let t): return "div.lotline " + q(t)
+        case .plan(let rows): return "div.plan " + list(rows.map(\.text))
+        case .ring(let r): return "svg.ring natal=\(r.natal) tonight=\(r.tonight)"
+        case .plate(let p): return "div.plate " + p.guardian.rawValue + (p.haze ? " haze" : "")
+        case .readingPart(let p): return p.signature
+        case .paper(let p): return "div.paperline " + list(p.lines)
+        case .knot: return "canvas.knot"
+        case .lights(let n): return "div.lights n=\(n)"
+        case .mark(let m, let traced): return "canvas.mark" + (traced ? ".lit" : "") + " " + q(m.label)
+        case .giftWords(let t): return "div.giftwords " + q(t)
+        case .packs(let p): return "div.packs " + list(p.map(\.title))
+        case .notice(let n): return "div.notice-body " + q(n.version)
+        case .helpLines(let c, let lines, let emergency):
+            return "div.help.helpbox " + c.rawValue + " " + list(lines.map(\.what)) + " emergency=" + emergency.joined(separator: ",")
+        case .links(let l): return "div.links " + list(l.map(\.label))
+        case .rule: return "div.rule"
+        case .spacer: return "div.spacer"
+        case .para(let t): return "p " + q(t)
+        case .status(let t): return "p.forget-status " + q(t)
+        case .guardianName(let name, let deva): return "div.fade " + list(["h1.title " + q(name), "div.deva " + q(deva)])
+        }
+    }
+
+    /// Every string this content puts on screen, for StringChecks (S0).
+    public var strings: [String] {
+        switch self {
+        case .voice(_, let s): return s
+        case .meta(let t, _), .note(let t, _), .hint(let t), .corner(let t), .title(let t), .anchor(let t), .matter(let t),
+             .bigDate(let t), .caption(let t), .giftWords(let t), .para(let t), .status(let t):
+            return [t]
+        case .buttons(let g): return g.buttons.map(\.label)
+        case .field(let f): return [f.label, f.placeholder] + (f.initial.isEmpty ? [] : [f.initial])
+        case .dates(let d): return d.months + d.labels
+        case .doors(let d): return d.map(\.label)
+        case .cards(let c): return c.map(\.label)
+        case .objects(let o): return o.map(\.name)
+        case .seal(let s): return [s.bija]
+        case .plan(let rows): return rows.flatMap { [$0.icon, $0.text] }
+        case .ring(let r): return r.labels
+        case .readingPart(let p): return p.strings
+        case .paper(let p): return p.lines
+        case .mark(let m, _): return [m.bija, m.label, m.stamp]
+        case .packs(let p): return p.flatMap { [$0.title, $0.line] + ($0.displayPrice.map { [$0] } ?? []) }
+        case .notice(let n): return [n.provider] + n.paragraphs + n.ticks
+        case .helpLines(_, let lines, _): return lines.flatMap { [$0.what, $0.service] }
+        case .guardianName(let name, let deva): return [name, deva]
+        case .links(let l): return l.map(\.label)
+        case .orb, .nights, .hexagram, .plate, .knot, .lights, .rule, .spacer: return []
+        }
+    }
+
+    /// Guardian content, the only place Devanagari may be staged (5.5 StringChecks): the seal, the guardian's name,
+    /// the reading's bija mark, the mark (its seal) (S0 review B6).
+    public var allowsDevanagari: Bool {
+        switch self {
+        case .seal, .guardianName, .mark: return true
+        case .readingPart(let p): if case .bijaMark = p { return true } else { return false }
+        default: return false
+        }
+    }
+
+    /// The visible text of button `i` in this item, for transcripts (`choose -> <label>`, `clicked <label>`).
+    public func buttonLabel(_ i: Int) -> String? {
+        func at<T>(_ xs: [T], _ f: (T) -> String) -> String? { xs.indices.contains(i) ? f(xs[i]) : nil }
+        switch self {
+        case .buttons(let g): return at(g.buttons) { $0.label }
+        case .doors(let d): return at(d) { $0.label }
+        case .cards(let c): return at(c) { $0.label }
+        case .objects(let o): return at(o) { $0.name }
+        case .packs(let p): return at(p) { $0.title }
+        case .links(let l): return at(l) { $0.label }
+        case .corner(let t): return i == 0 ? t : nil
+        default: return nil
+        }
+    }
+}
+
+nonisolated public struct ButtonSpec: Equatable, Sendable {
+    public var label: String
+    public var quiet: Bool
+    public var disabled: Bool
+    /// `.left`, `.danger` (the sheet's buttons) (R7).
+    public var left: Bool
+    public var danger: Bool
+    public init(label: String, quiet: Bool = false, disabled: Bool = false, left: Bool = false, danger: Bool = false) {
+        self.label = label; self.quiet = quiet; self.disabled = disabled; self.left = left; self.danger = danger
+    }
+    var signature: String {
+        "button.btn" + (quiet ? ".quiet" : "") + (left ? ".left" : "") + (danger ? ".danger" : "") + " \"" + label + "\""
+    }
+}
+
+nonisolated public struct ButtonGroup: Equatable, Sendable {
+    public var buttons: [ButtonSpec]
+    public var stacked: Bool
+    public init(buttons: [ButtonSpec], stacked: Bool = false) { self.buttons = buttons; self.stacked = stacked }
+}
+
+nonisolated public struct ButtonRef: Equatable, Sendable {
+    /// The item's id.
+    public let item: Int
+    /// The button's index within the item.
+    public let index: Int
+    public init(item: Int, index: Int) { self.item = item; self.index = index }
+}
+
+nonisolated public struct DoorButton: Equatable, Sendable {
+    public var door: Door
+    public var label: String
+    public var lit: Bool
+    public init(door: Door, label: String, lit: Bool) { self.door = door; self.label = label; self.lit = lit }
+}
+
+nonisolated public struct Card: Equatable, Sendable {
+    public var key: String
+    public var label: String
+    public init(key: String, label: String) { self.key = key; self.label = label }
+}
+
+nonisolated public struct ObjectChoice: Equatable, Sendable {
+    public var object: WarmObject
+    public var name: String
+    public init(object: WarmObject, name: String) { self.object = object; self.name = name }
+}
+
+nonisolated public struct FieldSpec: Equatable, Sendable {
+    public var label: String
+    public var placeholder: String
+    public var maxLength: Int
+    public var multiline: Bool
+    /// The text the field starts with: tell's starter (asking.js:91-103), the line to say her own way (asking.js:194).
+    public var initial: String
+    /// Give is enabled only from this many words (tell: words(starter) + 2); 0: any text (S0 review B6).
+    public var minWords: Int
+    public init(label: String, placeholder: String, maxLength: Int, multiline: Bool, initial: String = "", minWords: Int = 0) {
+        self.label = label; self.placeholder = placeholder; self.maxLength = maxLength; self.multiline = multiline
+        self.initial = initial; self.minWords = minWords
+    }
+}
+
+nonisolated public struct DateSpec: Equatable, Sendable {
+    public var years: [Int]
+    public var months: [String]
+    public var labels: [String]
+    public init(years: [Int], months: [String], labels: [String]) { self.years = years; self.months = months; self.labels = labels }
+}
+
+nonisolated public enum OrbState: String, Sendable { case idle, flicker, out, gold }
+
+nonisolated public struct SealSpec: Equatable, Sendable {
+    public var bija: String
+    public var small: Bool
+    public init(bija: String, small: Bool = false) { self.bija = bija; self.small = small }
+}
+
+nonisolated public struct HexagramSpec: Equatable, Sendable {
+    public var lines: [Int]
+    public var moving: Int
+    public var large: Bool
+    public init(lines: [Int], moving: Int, large: Bool = false) { self.lines = lines; self.moving = moving; self.large = large }
+}
+
+nonisolated public struct PlanRow: Equatable, Sendable {
+    public var icon: String
+    public var text: String
+    public init(icon: String, text: String) { self.icon = icon; self.text = text }
+}
+
+nonisolated public struct RingSpec: Equatable, Sendable {
+    public var natal: Int
+    public var tonight: Int
+    public var labels: [String]
+    public init(natal: Int, tonight: Int, labels: [String]) { self.natal = natal; self.tonight = tonight; self.labels = labels }
+}
+
+nonisolated public struct PlateSpec: Equatable, Sendable {
+    public var guardian: GuardianKey
+    public var eyes: [Point2]
+    public var haze: Bool
+    public init(guardian: GuardianKey, eyes: [Point2], haze: Bool) { self.guardian = guardian; self.eyes = eyes; self.haze = haze }
+}
+
+/// reading.js showReading's parts, one item each. `poem` (p.poem) and `bijaMark` (div.bija-mark) are their own items,
+/// as on the web (S0 review B6).
+nonisolated public enum ReadingPart: Equatable, Sendable {
+    case date(String), lot(number: Int, name: String, gradeName: String, clause: String, lines: [Int], moving: Int), poem([String])
+    case block(String), verdict([String]), loosen(String), when(meta: String, lines: [String]), between([String])
+    case foretold(String), bijaMark(String), guardian(String), byChart(String), special(String)
+
+    var strings: [String] {
+        switch self {
+        case .date(let t), .block(let t), .loosen(let t), .foretold(let t), .byChart(let t), .special(let t), .bijaMark(let t),
+             .guardian(let t):
+            return [t]
+        case .lot(let number, let name, let gradeName, let clause, _, _): return ["Lot \(number) " + name, gradeName, clause]
+        case .poem(let lines), .verdict(let lines), .between(let lines): return lines
+        case .when(let meta, let lines): return [meta] + lines
+        }
+    }
+
+    var signature: String {
+        func q(_ s: String) -> String { "\"" + s + "\"" }
+        func list(_ xs: [String]) -> String { "[" + xs.joined(separator: " | ") + "]" }
+        switch self {
+        case .date(let t): return "div.meta " + q(t)
+        case .lot(let number, let name, _, _, _, _): return "div.lotline " + q("Lot \(number) " + name)
+        case .poem(let lines): return "p.poem " + q(lines.joined(separator: " "))
+        case .block(let t): return "h1.blockname " + q(t)
+        case .verdict(let lines): return "p.verdict " + q(lines.joined(separator: " "))
+        case .loosen(let t): return "p.loosen " + q(t)
+        case .when(let meta, let lines): return "div.when " + q(meta) + " " + list(lines)
+        case .between(let lines): return "div.between " + list(lines)
+        case .foretold(let t): return "p.foretold " + q(t)
+        case .bijaMark(let t): return "div.bija-mark " + q(t)
+        case .guardian(let t): return "p.guardian " + q(t)
+        case .byChart(let t): return "p.bychart " + q(t)
+        case .special(let t): return "p.special " + q(t)
+        }
+    }
+}
+
+nonisolated public struct PaperSpec: Equatable, Sendable {
+    public var lines: [String]
+    public init(lines: [String]) { self.lines = lines }
+}
+
+nonisolated public struct PackOffer: Equatable, Sendable {
+    public var product: ProductID
+    public var title: String
+    public var line: String
+    public var displayPrice: String?
+    public init(product: ProductID, title: String, line: String, displayPrice: String?) {
+        self.product = product; self.title = title; self.line = line; self.displayPrice = displayPrice
+    }
+}
+
+nonisolated public struct NoticeSpec: Equatable, Sendable {
+    public var provider: String
+    public var version: String
+    public var paragraphs: [String]
+    public var ticks: [String]
+    public init(provider: String, version: String, paragraphs: [String], ticks: [String]) {
+        self.provider = provider; self.version = version; self.paragraphs = paragraphs; self.ticks = ticks
+    }
+}
+
+/// Where a link goes. `href` is a help line's own link as the web writes it (tel:, sms: with its body, https:)
+/// (S0 review A1).
+nonisolated public enum LinkTarget: Equatable, Sendable {
+    case privacy, terms, healthData, crisisPage, helpDirectory, refund, call(String), text(String), href(String)
+}
+
+nonisolated public struct LinkSpec: Equatable, Sendable {
+    public var label: String
+    public var target: LinkTarget
+    public init(label: String, target: LinkTarget) { self.label = label; self.target = target }
+}

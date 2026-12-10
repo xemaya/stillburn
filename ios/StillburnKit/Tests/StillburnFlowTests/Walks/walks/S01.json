@@ -1,0 +1,15 @@
+{
+  "id": "S01",
+  "about": "S0 skeleton: the prototype's doors then shadows, ported from asking.js. The guess is work, she takes love, then the one who left, and the run parks. Replaced by F01a-p once B ports main.js.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": ["en-US"],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": { "ai": false, "model": null, "freeLamps": 1, "session": "invite", "purchases": true },
+  "oracle": "ios",
+  "launches": [
+    { "answers": [ { "choose": "love" }, { "choose": "left" }, { "tap": {} } ], "until": "park" }
+  ]
+}

@@ -22,6 +22,12 @@ Order of authority when documents disagree:
 - the language rules: no Chinese characters, and English renderings rather than pinyin;
 - the material rules: Devanagari seed syllables, the palette and the four fonts.
 
+**S0 has landed (2026-12-10).** The skeleton is committed on `ios-rebuild`. From now on:
+
+- For every declaration of §3, the S0 source is authoritative. §3's code blocks are the plan it grew from, and several types grew in review (the gesture channel, effects, help lines, the walk runner's steps).
+- `s0-report.md` in this folder lists S0's 38 departures, what each stream must know, and the review fixes. Read your stream's section of it before you start.
+- §2.2 and §9 below are amended for S0. Where any section still disagrees with the S0 code or with `s0-report.md`, the code and the report win. Tell the lead, who fixes this document.
+
 ---
 
 ## 0. Verdict
@@ -152,7 +158,7 @@ Each criterion is scored 1–10, higher is better. For "Risk", 10 means the lowe
 **Git:**
 - The integration branch is `ios-rebuild`, cut from `move-star`.
 - Each stream works in its own worktree on `ios/<stream>`, such as `ios/a-rules-words`.
-- Only the lead merges, in the order of §9.3.
+- Only the lead merges, in the order of §9.7.
 - Commit messages carry no setup details, and end with the attribution line the harness gives.
 
 ---
@@ -266,7 +272,7 @@ ios/StillburnKit/
       Where/Where.swift                       [A]  countryOf, helpCountry, help lines
       Glyphs/Glyphs.generated.swift           [A gen] OBJECT_SVG paths, seal geometry, eye points, syllables
     StillburnWire/
-      Contract.swift                          [S0] swift/StillburnAPIContract.swift from UserDTO on, unchanged
+      Contract.swift                          [S0] swift/StillburnAPIContract.swift from UserDTO on; declares ReadingSlotsDTO (S0 departure 24)
       StillburnAPI.swift                      [S0] protocol, APIFailure, TokenStore, SessionPolicy, ClientInfo (3.6)
       HTTPStillburnAPI.swift                  [C]
       Tokens.swift                            [C]  FileTokenStore, SessionToken helpers (MemoryTokenStore is S0's, in StillburnAPI.swift)
@@ -289,7 +295,7 @@ ios/StillburnKit/
       Store/Reconcile.swift                   [C]
       Store/SessionBootstrap.swift            [C]
       Store/PurchaseCoordinator.swift         [C]  FinishRule, verify loop
-      Scripts/Main.swift                      [B]  main.js
+      Scripts/Boot.swift                      [B]  main.js (never Main.swift: SwiftPM makes a target holding any main.swift an executable)
       Scripts/Opening.swift                   [B]  opening.js
       Scripts/Asking.swift                    [B]  asking.js
       Scripts/Consent.swift                   [B]  consent.js
@@ -306,14 +312,15 @@ ios/StillburnKit/
       App/AppModel.swift                      [D]  thin wrapper: ScenePhase -> FlowHost.scene, menu (3.12, R5)
       App/PrivacyCover.swift, App/Chrome.swift (menu entry everywhere), App/DebugPanel.swift (#if DEBUG)   [D]
       App/Live.swift                          [D]  builds the live Services (HTTP, files, StoreKit, system clock)
-      Theme/Palette.swift, Theme/Faces.swift, Theme/Metrics.swift, Theme/Motion.swift   [D]
-      Primitives/StageView.swift              [S0 dispatcher; D body]  exhaustive switch Content -> view type
+      Theme/Palette.swift, Theme/Faces.swift, Theme/Metrics.swift, Theme/Motion.swift   [D]  (Motion.swift declares no type named Motion)
+      Primitives/StageView.swift              [S0] only StageView (time source) and ItemView, the exhaustive switch Content -> named view
+      Primitives/StageBody.swift              [D]  StageFrame (map-look 1.7 layers), ScreenView, ScreenFade, Ease, Placeholder
       Primitives/StageTime.swift              [S0] environment keys: stageTime, metrics, access, renderMode (R8, R9)
       Primitives/{SayView,BalancedText,HintView,Buttons,Fields,DateWheels,NoticeView,HelpView,ReadingView,
                   KeepingSheet,Doors,Cards,Objects,Packs,Links,Meta,ShareSheet}.swift   [D]  snapshot faces under \.renderMode (R9)
       Scenes/{SkyRing,Plate,Orb,LampView,Seal,CentredGlyph,Hexagram,Knot,Lights,Paper,GiftWords,MarkCanvas,
               MarkImage}.swift               [E]
-      Scenes/Acts/{Burn,Seal,Untie,Lamp,Sendoff,Callback}.swift   [E]
+      Scenes/Acts/{Burn,SealAct,Untie,Lamp,Sendoff,Callback}.swift   [E]  (SealAct, not Seal: one target cannot hold two Seal.swift)
       FX/{Particles,Dust,Grain,Ground,Embers,Flare,TextSampler}.swift   [E]
       Models/{RingDrag,HazeGrid,TraceModel,HoldTracker,EyesModel,A11yReplies}.swift   [E]  pure, unit-tested
       Platform/StoreKitPurchases.swift        [C]  #if canImport(StoreKit)
@@ -323,6 +330,7 @@ ios/StillburnKit/
       Platform/iOS/Haptics.swift, Platform/iOS/ShareController.swift, Platform/iOS/FieldTraits.swift   [D]  #if os(iOS), Apple imports only (R16)
       Platform/FieldTraits+System.swift       [D]  keyboard, capitalisation, content type on iOS; nothing on macOS
       Platform/iOS/OpenURL.swift              [C]  #if os(iOS) UIApplication.open for SystemLinks (R16)
+      Platform/ShareSheet+System.swift        [D]  the #if os(iOS) switch behind ShareSheet (SystemShare)
       Resources/Fonts/**                      [kept in place] 5 TTF + 4 OFL texts (served by the server too)
       Resources/Plates/*.jpg                  [kept in place] 8 plates (served by the server too)
       Resources/guardians.json                [kept in place, excluded from the bundle]
@@ -361,6 +369,16 @@ ios/StillburnKit/
     StillburnKitTests/                        [E]  RingDragTests, HazeGridTests, TraceTests, HoldTests, EyesTests,
                                                    MarkImageTests, ParticlesTests, A11yTests (R10); [D] LayoutTests, ThemeTests, PaceViewTests
 ```
+
+**S0 additions to this tree (2026-12-10).** S0 created these as stubs in their owners' files; each view stub draws the Placeholder until its owner replaces it:
+
+- the 27 view stubs ItemView calls, each with the init `(stage:item:t:)`:
+  - D, in `Primitives/`: SayView, MetaView (Meta.swift), HintView, ButtonsView (Buttons.swift), FieldsView (Fields.swift), DateWheels, DoorsView (Doors.swift), CardsView (Cards.swift), ObjectsView (Objects.swift), ReadingView, PacksView (Packs.swift), NoticeView, HelpView, LinksView (Links.swift), KeepingSheet; and CornerView in `App/Chrome.swift`;
+  - E, in `Scenes/`: OrbView (Orb.swift), LampView, SealView (Seal.swift), HexagramView (Hexagram.swift), SkyRing, PlateView (Plate.swift), PaperView (Paper.swift), KnotView (Knot.swift), LightsView (Lights.swift), MarkCanvas, GiftWords;
+- E's four FX layer stubs in `FX/`: Ground, Dust, Particles, Grain (StageFrame stacks them; `ItemBoundsKey` hands Particles every item's frame);
+- `StillburnRules/Glyphs/Glyphs.generated.swift`: A's file, an S0 placeholder with glyphs.js's values until make-words.mjs writes it;
+- `StillburnWalk/Live.swift` (C's): `--live` and `--all-live` dispatch to it;
+- `Tests/StillburnRulesTests/KeysTests.swift` and `Tests/StillburnWireTests/WireSkeletonTests.swift` (S0's), `Tests/StillburnFlowTests/Harness.swift` (B's from now on).
 
 ### 2.3 Tools (`ios/tools/`, Node 22; nothing here needs python3 or Xcode)
 
@@ -2034,16 +2052,16 @@ S0 is the small skeleton. A to E then run in parallel, one sub-session each, in 
 
 | Stream | Owns (globs) | Depends on | Size (rough) |
 |---|---|---|---|
-| **S0 Skeleton** (lead) | `Package.swift`; `Keys/Keys.swift`; `Contract.swift`, `StillburnAPI.swift`; `StillburnFlow/Stage/**`, `Flow.swift`, `Services.swift`, `Store/PhoneState.swift`, `Store/PhoneStore.swift`; `Kit/Primitives/StageView.swift` (dispatcher), `StageTime.swift`; `TestSupport/{WalkRunner,Walk,WalkPolicy,WalkDayClock,MemoryStores,Nulls}.swift`; `ios/test.sh`, `ios/README.md`, `ios/tools/{README.md,sync.mjs,lint/index.mjs,lint/rules-core.mjs}`; the old-file deletions | — | about 1 day; mostly the prototype, moved and grown |
+| **S0 Skeleton** (lead) | `Package.swift`; `Keys/Keys.swift`; `Contract.swift`, `StillburnAPI.swift`; `StillburnFlow/Stage/**`, `Flow.swift`, `Services.swift`, `Store/PhoneState.swift`, `Store/PhoneStore.swift`; `Kit/Primitives/StageView.swift` (StageView and ItemView only), `StageTime.swift`; `TestSupport/{WalkRunner,Walk,WalkPolicy,WalkDayClock,MemoryStores,Nulls}.swift`; `ios/test.sh`, `ios/README.md`, `ios/tools/{README.md,sync.mjs,lint/index.mjs,lint/rules-core.mjs}`; the old-file deletions | — | about 1 day; mostly the prototype, moved and grown |
 | **A Rules & Words** | `StillburnRules/**` (except Keys), `StillburnParity/**`, `Tests/StillburnRulesTests/**`, `ios/tools/{make-words.mjs,fixtures/**,parity/**,lint/rules-words.mjs}` | S0 | 3–4 days |
 | **B Flow & web oracle** | `StillburnFlow/Scripts/**`, `TestSupport/{WalkPolicy+Gestures,TapeAPI,Tape,StringChecks,Invariants}.swift`, `StillburnWalk/main.swift`, `Tests/StillburnFlowTests/**` (except `{PlatformWalkTests,PhoneStateDecodeTests,HostTests}.swift`, `Walks/walks/{P,R}*.json`, `Walks/ios/{P,R}*`), `ios/tools/{walk/**,script-map.mjs}` | S0; A for full text; C's `FakeServer` for ios walks | 6–8 days (the critical path) |
 | **C Platform, server & store** | `StillburnWire/{HTTPStillburnAPI,Tokens,RequestLog}.swift`, `StillburnFlow/Store/{FilePhoneStore,Outbox,Reconcile,SessionBootstrap,PurchaseCoordinator}.swift`, `StillburnFlow/Host/FlowHost.swift` (after S0), `Kit/Platform/{StoreKitPurchases,KeychainTokenStore,SystemLinks,SystemStorefront}.swift`, `Kit/Platform/iOS/OpenURL.swift`, `TestSupport/{FakeServer,FakePurchases}.swift`, `StillburnWalk/Live.swift`, `Tests/StillburnWireTests/**`, `Tests/StillburnFlowTests/{PlatformWalkTests,PhoneStateDecodeTests,HostTests}.swift`, `Walks/walks/{P,R}*.json`, `Walks/ios/{P,R}*`, `ios/tools/serve-local.mjs`, `ios/Stillburn/Stillburn.storekit` | S0 | 3–4 days |
-| **D Look & shell** | `Kit/{App,Theme}/**`, `Kit/Primitives/**` (except the dispatcher and `StageTime.swift`), `Kit/Platform/Haptics+System.swift`, `Kit/Platform/iOS/{Haptics,ShareController,FieldTraits}.swift`, `Kit/Platform/FieldTraits+System.swift`, `StillburnSnapshots/**`, `StillburnDesk/**`, `Tests/StillburnKitTests/{Layout,Theme,PaceView}Tests.swift`, `ios/Stillburn/**` (except the `.storekit`), `ios/Stillburn.xcodeproj/**`, `ios/make-icon.sh`, `ios/tools/lint/rules-look.mjs` | S0 | 4–6 days |
-| **E Scenes, effects & gestures** | `Kit/{Scenes,FX,Models}/**`, `Kit/Resources/Art/**`, `Tests/StillburnKitTests/{RingDrag,HazeGrid,Trace,Hold,Eyes,MarkImage,Particles}Tests.swift` | S0; D's `Theme` (day 1) | 4–6 days |
+| **D Look & shell** | `Kit/{App,Theme}/**`, `Kit/Primitives/**` (except `StageView.swift` and `StageTime.swift`; `StageBody.swift` is D's), `Kit/Platform/{Haptics,ShareSheet}+System.swift`, `Kit/Platform/iOS/{Haptics,ShareController,FieldTraits}.swift`, `Kit/Platform/FieldTraits+System.swift`, `StillburnSnapshots/**`, `StillburnDesk/**`, `Tests/StillburnKitTests/{Layout,Theme,PaceView}Tests.swift`, `ios/Stillburn/**` (except the `.storekit`), `ios/Stillburn.xcodeproj/**`, `ios/make-icon.sh`, `ios/tools/lint/rules-look.mjs` | S0 | 4–6 days |
+| **E Scenes, effects & gestures** | `Kit/{Scenes,FX,Models}/**`, `Kit/Resources/Art/**`, `Tests/StillburnKitTests/{RingDrag,HazeGrid,Trace,Hold,Eyes,MarkImage,Particles,A11y}Tests.swift`, `ios/tools/vectors/**` | S0 (its Palette values and Faces fallbacks are enough to start); A for `MarkImage` (`Rules.mansionName`, `Compose.markOf`) | 4–6 days |
 
 If B lags, it can be split at the file boundary without moving any other ownership:
 
-- B-front: `Main`, `Opening`, `Asking`, `Consent`, `Paywall`, `Help`, plus the oracle core;
+- B-front: `Boot`, `Opening`, `Asking`, `Consent`, `Paywall`, `Help`, plus the oracle core;
 - B-back: `Reading`, `Clearing`, `Mark`, `Lamp`, `Keeping`, plus `policy/back.mjs`.
 
 ### 9.1 S0: Skeleton (lead, about one day, small)
@@ -2141,8 +2159,14 @@ If B lags, it can be split at the file boundary without moving any other ownersh
   - each `FinishRule` row is unit-tested;
   - outbox ordering, backoff and drop rules are tested;
   - each `Reconcile` row of contract A.3 is tested;
-  - `ConformanceTests` pass on `FakeServer`, and `FakeServer` matches every tape;
-  - P01–P05 and R01–R05 pass.
+  - `ConformanceTests` pass on `FakeServer`;
+  - `HostTests` pass on the S0 placeholder boot, and `PhoneStateDecodeTests` pass on the seeds and web-shaped JSON.
+- **Acceptance at the B merge (S0 review C1).** On S0 the flow runs only doors, shadows and park, so these wait for B's scripts and tapes. C writes them on a branch rebased on B:
+  - P01–P07 and R01–R06 with their `.ios.txt` goldens;
+  - the FlowHost behind F24b, N12b and N17;
+  - `FakeServer` matches every tape;
+  - every oracle `localStorage` dump decodes;
+  - the live walks (`--all-live`: F02, F07, F14, N02, P01).
 - **Test obligations:** the §2.2 `StillburnWireTests` files, and `PlatformWalkTests`.
 
 ### 9.5 D: Look & shell
@@ -2175,7 +2199,7 @@ If B lags, it can be split at the file boundary without moving any other ownersh
 - **Inputs:**
   - map-look §3–§5 and Appendix C (paths, the knot);
   - map-flow-back §2, §3 and §6 (the acts, the mark, the effects);
-  - `.work-flow-back/mark-edge.mjs` (trace vectors);
+  - `.work-flow-back/mark-edge.mjs` and mark.js giveMark (lines 216–262) for the trace vectors, generated into `ios/tools/vectors/`;
   - `ref/assets`;
   - the old `DustField.swift`, `WardScreen.swift`, `Ornaments.swift` and `GuardianPlate.swift` from git history.
 - **Outputs:**
@@ -2204,9 +2228,9 @@ If B lags, it can be split at the file boundary without moving any other ownersh
 1. **S0 merges into `ios-rebuild`.** Every stream branches from it.
 2. **A, B, C, D and E start at once.**
    - B starts with the oracle gate, and compares in `--structure` mode until A lands.
-   - E builds on D's `Palette` and `Faces`, which D lands first, on day 1.
+   - E starts on S0's `Palette` values and `Faces` fallbacks; D refines them in its own files.
 3. **A lands.** B turns on full text comparison. The lead regenerates words and goldens with `sync.mjs --update`.
-4. **C lands `FakeServer` and the stores.** B's `ios` walks and the full `KillTests` go green. Live walks run.
+4. **C lands `FakeServer` and the stores** (its first gate, §9.4). B's `ios` walks and the full `KillTests` go green. C's P/R walks, tape match and live walks follow on a branch rebased on B.
 5. **D lands its primitives, then E its scenes.** The snapshots now cover every walk. The lead sends the user the contact sheets and pairs, and the user reviews the look by eye.
 6. **The lead merges B last.** It touches the most behaviour, so it is merged when A, C, D and E are in. `ios/test.sh --walks --snapshots --release-check` must be green on the merge.
 7. **When Xcode is usable:** work through §10.
@@ -2216,7 +2240,7 @@ If B lags, it can be split at the file boundary without moving any other ownersh
 - The shared declaration files belong to S0, that is, the lead:
   - `Keys.swift`, `Contract.swift`, `StillburnAPI.swift`;
   - `Stage/*`, `Flow.swift`, `Services.swift`, `PhoneState.swift`, `PhoneStore.swift`;
-  - the `StageView` dispatcher, `StageTime.swift`;
+  - `StageView.swift` (StageView and ItemView), `StageTime.swift`;
   - `WalkRunner`, `Walk`, `WalkPolicy`, `MemoryStores`, `Nulls`;
   - `DEVIATIONS.json`.
 

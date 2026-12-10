@@ -1,6 +1,6 @@
 # The logic and the words the native app must reproduce, and how to prove parity
 
-Prepared 2026-12-10 for the Swift rebuild. The repository was only read: nothing in it changed (`git status` shows only the `.claude/` folder that was already untracked). The server tests for the shared modules (`rules`, `safety`, `bounds`, `where`) pass, 24 of 24.
+Prepared 2026-12-10 for the Swift rebuild. The repository was only read: nothing in it changed (`git status` showed only an untracked local folder that was already there). The server tests for the shared modules (`rules`, `safety`, `bounds`, `where`) pass, 24 of 24.
 
 Read in full: `web/js/rules.js` (495 lines), `copy.js` (792), `safety.js` (184), `bounds.js` (171), `where.js` (34), `glyphs.js` (52). Also read where they hold rules or words: `reading.js` (`compose`, `actNight`), `mark.js` (`markOf`, mark geometry), `asking.js` (`markFor`), `server/test/{rules,safety,bounds,where}.test.js`, `server/eval/cases/*.jsonl` (274 cases), and the old Swift Core: `Mansions.swift`, `Almanac.swift`, `Guardian.swift`, `Resources/guardians.json`.
 

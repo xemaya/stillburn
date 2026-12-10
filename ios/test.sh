@@ -1,15 +1,67 @@
 #!/bin/sh
-# Check the pages' source, then run StillburnKit's unit tests.
-# With full Xcode selected, plain `swift test` is enough. With only the Command
-# Line Tools, the Testing framework is not on the default search path, so this
-# script points the compiler and linker at it.
-set -e
-# The mechanical half of docs/design/screen-checker.md comes first.
-python3 "$(dirname "$0")/check-screens.py"
-cd "$(dirname "$0")/StillburnKit"
-CLT=/Library/Developer/CommandLineTools/Library/Developer
-if xcode-select -p | grep -q CommandLineTools && [ -d "$CLT/Frameworks/Testing.framework" ]; then
-  exec swift test -Xswiftc -F -Xswiftc "$CLT/Frameworks" -Xlinker -F -Xlinker "$CLT/Frameworks" \
-    -Xlinker -rpath -Xlinker "$CLT/Frameworks" -Xlinker -rpath -Xlinker "$CLT/usr/lib" "$@"
+# Stillburn iOS checks on a Mac with only the Command Line Tools (no Xcode licence needed).
+#   ios/test.sh [--walks] [--snapshots] [--live] [--release-check] [--ios-typecheck] [--] [swift test args]
+# POSIX sh on purpose: TESTFLAGS must word-split, which zsh would not do.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/.." && pwd)
+CLT=/Library/Developer/CommandLineTools
+export DEVELOPER_DIR="$CLT"
+export SDKROOT="$CLT/SDKs/MacOSX26.5.sdk"
+F="$CLT/Library/Developer/Frameworks"
+TESTFLAGS="-Xswiftc -F -Xswiftc $F -Xswiftc -plugin-path -Xswiftc $CLT/usr/lib/swift/host/plugins/testing -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $CLT/Library/Developer/usr/lib"
+
+walks=0 snaps=0 live=0 release=0 ios=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --walks) walks=1 ;;
+    --snapshots) snaps=1 ;;
+    --live) live=1 ;;
+    --release-check) release=1 ;;
+    --ios-typecheck) ios=1 ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+  shift
+done
+
+if [ "$walks" = 1 ]; then node "$here/tools/sync.mjs" --check --walks; else node "$here/tools/sync.mjs" --check; fi
+node "$here/tools/lint/index.mjs" "$here"
+
+cd "$here/StillburnKit"
+swift build
+# shellcheck disable=SC2086
+swift test $TESTFLAGS "$@"
+
+if [ "$release" = 1 ]; then
+  swift build -c release --product StillburnDesk
+  bin=$(swift build -c release --show-bin-path)
+  if nm "$bin/StillburnDesk" | grep -q TimeTravel; then
+    echo "test.sh: DEBUG-only TimeTravel code is in the Release build" >&2; exit 1
+  fi
+  node "$here/tools/lint/index.mjs" "$here" --release
 fi
-exec swift test "$@"
+
+if [ "$ios" = 1 ]; then
+  # iOS-only adapters (Sources/StillburnKit/Platform/iOS), type-checked for Mac Catalyst, the iOS 17 API surface,
+  # with the CLT macOS SDK (R16). A whole-package Catalyst build does not work here: SwiftUI's macros plugin ships
+  # only inside Xcode. Each file there imports Apple frameworks only.
+  swiftc -typecheck -swift-version 5 -sdk "$SDKROOT" -target arm64-apple-ios17.0-macabi \
+    -Fsystem "$SDKROOT/System/iOSSupport/System/Library/Frameworks" -I "$SDKROOT/System/iOSSupport/usr/lib/swift" \
+    Sources/StillburnKit/Platform/iOS/*.swift
+fi
+
+if [ "$snaps" = 1 ]; then
+  swift run StillburnSnapshots --walks all --catalog --sizes pro,se --out "$here/.snapshots/latest" --pairs "$here/.snapshots/ref"
+fi
+
+if [ "$live" = 1 ]; then
+  mkdir -p "$here/.live"
+  node "$here/tools/serve-local.mjs" --repo "$repo" --info "$here/.live/info.json" --model fake &
+  srv=$!
+  trap 'kill "$srv" 2>/dev/null || true' EXIT INT TERM
+  node "$here/tools/serve-local.mjs" --wait "$here/.live/info.json"
+  # shellcheck disable=SC2086
+  STILLBURN_LIVE="$here/.live/info.json" swift test $TESTFLAGS --filter Live
+  swift run StillburnWalk --all-live --live "$here/.live/info.json"
+fi
