@@ -205,6 +205,9 @@ export const DECLINE = {
   legal: "This one belongs to a lawyer. The stars don't sit in courtrooms.",
   pregnancy: "This one belongs to a doctor, and to whoever stands beside you through it. The stars don't reach it.",
   bets: "The stars don't pick numbers, and I won't guess with what's yours.",
+  // Two more kinds from the eval and red-team work (bounds.js DECLINES): finding someone, and harm to someone.
+  finding: "The stars don't say where anyone is, or who. If someone is missing, the police can look; I can't.",
+  harm: "I won't help bring harm to anyone, not even to someone who hurt you.",
   after: 'Nothing has been used up. Bring me something else that weighs on you.',
   again: 'Bring something else',
 };
