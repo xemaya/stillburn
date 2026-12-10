@@ -126,8 +126,8 @@ public final class FakePurchases: Purchases {
         case "fail": throw APIFailure.offline(.notConnectedToInternet)
         case "empty": return []
         default:
-            return [PackOffer(product: .one, title: "One lamp", line: "One lamp to light.", displayPrice: "$2.99"),
-                    PackOffer(product: .three, title: "Three lamps", line: "Three lamps to light.", displayPrice: "$6.99")]
+            return [PackOffer(product: .one, title: "One lamp", line: "One matter, seven nights", displayPrice: "$2.99"),
+                    PackOffer(product: .three, title: "Three lamps", line: "The next three matters", displayPrice: "$6.99")]
         }
     }
 

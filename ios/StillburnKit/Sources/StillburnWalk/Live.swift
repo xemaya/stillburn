@@ -168,8 +168,8 @@ final class MintedPurchases: Purchases {
     var canMakePayments: Bool { true }
 
     func offers() async throws -> [PackOffer] {
-        [PackOffer(product: .one, title: "One lamp", line: "One lamp to light.", displayPrice: "$2.99"),
-         PackOffer(product: .three, title: "Three lamps", line: "Three lamps to light.", displayPrice: "$6.99")]
+        [PackOffer(product: .one, title: "One lamp", line: "One matter, seven nights", displayPrice: "$2.99"),
+         PackOffer(product: .three, title: "Three lamps", line: "The next three matters", displayPrice: "$6.99")]
     }
 
     func buy(_ id: ProductID, account: UUID) async throws -> BuyOutcome {

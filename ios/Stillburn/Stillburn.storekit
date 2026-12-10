@@ -1,10 +1,37 @@
 {
   "identifier" : "5B11A0D1",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
-
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "5B11A0E1",
+      "localizations" : [
+        {
+          "description" : "One matter, seven nights",
+          "displayName" : "One lamp",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "stillburn.lamp.one",
+      "referenceName" : "One lamp",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "6.99",
+      "familyShareable" : false,
+      "internalID" : "5B11A0E2",
+      "localizations" : [
+        {
+          "description" : "The next three matters",
+          "displayName" : "Three lamps",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "stillburn.lamp.three",
+      "referenceName" : "Three lamps",
+      "type" : "Consumable"
+    }
   ],
   "settings" : {
     "_askToBuyEnabled" : false,
@@ -15,82 +42,10 @@
     "_locale" : "en_US",
     "_renewalBillingIssuesEnabled" : false,
     "_storefront" : "USA",
-    "_storeKitErrors" : [
-
-    ],
+    "_storeKitErrors" : [],
     "_timeRate" : 0
   },
-  "subscriptionGroups" : [
-    {
-      "id" : "5B11A0D2",
-      "localizations" : [
-
-      ],
-      "name" : "Stillburn",
-      "subscriptions" : [
-        {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
-          "displayPrice" : "49.99",
-          "familyShareable" : false,
-          "groupNumber" : 1,
-          "internalID" : "5B11A0D3",
-          "introductoryOffer" : {
-            "internalID" : "5B11A0D5",
-            "paymentMode" : "free",
-            "subscriptionPeriod" : "P3D"
-          },
-          "localizations" : [
-            {
-              "description" : "The book of your sign and its Guardian, for a year.",
-              "displayName" : "Stillburn Yearly",
-              "locale" : "en_US"
-            }
-          ],
-          "productID" : "app.stillburn.ios.yearly",
-          "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Yearly",
-          "subscriptionGroupID" : "5B11A0D2",
-          "type" : "RecurringSubscription",
-          "winbackOffers" : [
-
-          ]
-        },
-        {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
-          "displayPrice" : "6.99",
-          "familyShareable" : false,
-          "groupNumber" : 1,
-          "internalID" : "5B11A0D4",
-          "introductoryOffer" : null,
-          "localizations" : [
-            {
-              "description" : "The book of your sign and its Guardian, week by week.",
-              "displayName" : "Stillburn Weekly",
-              "locale" : "en_US"
-            }
-          ],
-          "productID" : "app.stillburn.ios.weekly",
-          "recurringSubscriptionPeriod" : "P1W",
-          "referenceName" : "Weekly",
-          "subscriptionGroupID" : "5B11A0D2",
-          "type" : "RecurringSubscription",
-          "winbackOffers" : [
-
-          ]
-        }
-      ]
-    }
-  ],
+  "subscriptionGroups" : [],
   "version" : {
     "major" : 4,
     "minor" : 0
