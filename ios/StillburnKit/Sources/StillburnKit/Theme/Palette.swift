@@ -71,3 +71,48 @@ public enum Palette {
               blue: Double(hex & 0xFF) / 255, opacity: alpha)
     }
 }
+
+// D: the names the controls use, and the pearl ladder (map-look 1.1, 3.x). Every pearl alpha on screen is one of the
+// ladder's steps; rules-look.mjs holds the literal alphas in Kit code to it.
+extension Palette {
+    /// The pearl opacities the web uses, and no others (map-look 1.1).
+    public static let pearlLadder: [Double] = [1, 0.8, 0.7, 0.66, 0.6, 0.55, 0.5, 0.40, 0.35, 0.32, 0.30, 0.28, 0.22, 0.20, 0.16,
+                                               0.13, 0.06, 0.035, 0.03]
+
+    /// Pearl at one of the ladder's steps (`pearlLadder`); any other alpha is drawn at the nearest step.
+    public static func pearl(_ alpha: Double) -> Color {
+        let step = pearlLadder.min { abs($0 - alpha) < abs($1 - alpha) } ?? alpha
+        return rgb(0xEAE6DD, step)
+    }
+
+    /// Faint text (pearl .40), or .66 under Increase Contrast (Q31: nothing a reader needs is drawn faint then).
+    public static func faint(_ access: Access) -> Color { access.increaseContrast ? pearlDim : pearlFaint }
+
+    /// The hairline (pearl .16), or .32 under Increase Contrast, so borders and underlines stay visible.
+    public static func hairline(_ access: Access) -> Color { access.increaseContrast ? buttonBorder : hair }
+
+    /// `.btn`'s border: 1 pt, pearl .32.
+    public static let buttonBorder = rgb(0xEAE6DD, 0.32)
+    /// `.btn:active`'s fill.
+    public static let pressFill = rgb(0xEAE6DD, 0.06)
+    /// The door's frame (.28) and the light rising in it (.035 at its foot).
+    public static let doorFrame = rgb(0xEAE6DD, 0.28)
+    public static let doorFoot = rgb(0xEAE6DD, 0.035)
+    /// The chosen card: border rgba(245,231,205,.7), glow .10.
+    public static let cardChosen = rgb(0xF5E7CD, 0.7)
+    public static let cardGlow = rgb(0xF5E7CD, 0.10)
+    /// The notice's ticks: border .22, on .5 with a .03 fill, the box's ring .6.
+    public static let tickBorder = rgb(0xEAE6DD, 0.22)
+    public static let tickOn = rgb(0xEAE6DD, 0.5)
+    public static let tickFill = rgb(0xEAE6DD, 0.03)
+    public static let tickRing = rgb(0xEAE6DD, 0.6)
+    /// The date selects' underline and the help lines' borders (.3).
+    public static let line30 = rgb(0xEAE6DD, 0.30)
+    /// The links' underline (.35).
+    public static let linkLine = rgb(0xEAE6DD, 0.35)
+    /// The paper line on the clearing: border paper .3, fill paper .045.
+    public static let paperBorder = rgb(0xF3EFE6, 0.3)
+    public static let paperFill = rgb(0xF3EFE6, 0.045)
+    /// The privacy cover's ground: the night, opaque.
+    public static let cover = rgb(0x0B0C0E)
+}

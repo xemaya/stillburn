@@ -1,8 +1,12 @@
-// The stage's frame (D; architecture.md 3.12, map-look 1.7, 2, 4.2): the layers, the screens and their fades, the
-// sheet. S0 moved it out of the dispatcher (S0 review D1) and wired E's layers in map-look 1.7's order (S0 review E1):
-// Ground, Dust, the screens, Particles (drawn additively, given every item's frame), Grain at .06, then the sheet.
-// D rewrites the layout (slots, the 26 pt column, the safe areas) and keeps the layers and their order; E writes the
-// layer views in FX/. The fades are the web's: 550 stage ms both ways on the CSS `ease` curve (S0 review SF2).
+// The stage's frame (D; architecture.md 3.12, map-look 1.3, 1.7, 2, 4.2): the layers, the screens and their fades,
+// the sheet. S0 moved it out of the dispatcher (S0 review D1) and wired E's layers in map-look 1.7's order (S0 review
+// E1): Ground, Dust, the screens, Particles (drawn additively, given every item's frame), Grain at .06, then the sheet.
+//
+// A screen is laid out as app.css lays out `.screen`: a box at most 460 wide, its padding by family (map-look 1.3),
+// and a column of blocks with the family's gap between them plus each block's own CSS margin. A block is an item, or
+// one of the two containers the web builds (`.slot`, `.below`) holding the items of that region. The corner word and
+// the hint are absolute, as on the web. Live, a screen that scrolls on the web scrolls here; in a snapshot (ImageRenderer
+// draws a ScrollView blank) it is laid out flat from its top.
 
 import SwiftUI
 import StillburnRules
@@ -13,8 +17,14 @@ struct StageFrame: View {
     let stage: Stage
     let t: StageMS
 
+    @Environment(\.metrics) private var m
+    @Environment(\.drafts) private var injected
+    @State private var own = Drafts()
+    @State private var lastSheet: SheetStage?
+
     var body: some View {
-        ZStack {
+        let drafts = injected ?? own
+        ZStack(alignment: .topLeading) {
             Ground(stage: stage, t: t)                 // E: FX/Ground.swift
                 .allowsHitTesting(false)
             Dust(stage: stage, t: t)                   // E: FX/Dust.swift, while dust is on
@@ -22,8 +32,11 @@ struct StageFrame: View {
             ForEach(stage.screens) { s in
                 ScreenView(stage: stage, screen: s, t: t)
                     .opacity(ScreenFade.opacity(enteredAt: s.enteredAt, leftAt: s.leftAt, t: t))
+                    .allowsHitTesting(s.leftAt == nil && stage.sheet == nil)
+                    .accessibilityHidden(s.leftAt != nil || stage.sheet != nil)
             }
         }
+        .frame(width: m.width, height: m.height, alignment: .topLeading)
         .overlayPreferenceValue(ItemBoundsKey.self) { bounds in
             GeometryReader { proxy in
                 ZStack {
@@ -35,107 +48,365 @@ struct StageFrame: View {
                 .allowsHitTesting(false)
             }
         }
-        .overlay {
-            if let sheet = stage.sheet {
-                ScreenView(stage: stage, screen: sheet.screen, t: t)
-                    .background(Palette.sheetGround)
-            }
+        .overlay(alignment: .topLeading) { sheetLayer }
+        .environment(\.drafts, drafts)
+        .onChange(of: stage.sheet?.screen.id) { _, _ in
+            if let s = stage.sheet { lastSheet = s }
+        }
+    }
+
+    /// The sheet (map-look 2.9): over everything, fading in over .4 s; once closed it fades out from its `leftAt`.
+    @ViewBuilder private var sheetLayer: some View {
+        if let s = stage.sheet ?? lastSheet, s.screen.leftAt.map({ t < $0 + Tempo.sheet }) ?? true {
+            let open = stage.sheet === s
+            let k = open ? Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
+                         : 1 - Transition.rise(from: s.screen.leftAt, t: t, ms: Tempo.sheet)
+            ScreenView(stage: stage, screen: s.screen, t: t, sheet: s.kind)
+                .background(Palette.sheetGround)
+                .opacity(k)
+                .allowsHitTesting(open)
+                .accessibilityAddTraits(.isModal)
         }
     }
 }
+
+// MARK: - Families
+
+/// How a screen lays out its column (map-look 1.3, app.css `.screen` and its variants).
+struct Family: Equatable {
+    /// Padding above and below the column, safe areas included.
+    var top: Double
+    var bottom: Double
+    var gap: Double
+    /// `justify-content: center` (else from the top).
+    var centred: Bool
+    /// `text-align: left; align-items: stretch` (help, notice, sheets); else centred across.
+    var left: Bool
+    /// Scrolls on the web (`.scroll`, `.sheet`).
+    var scrolls: Bool
+
+    static func of(_ s: Screen, sheet: Sheet?, _ m: Metrics) -> Family {
+        let below = m.bottom + 64
+        if let sheet {
+            if sheet == .mark { return Family(top: m.top + m.vh(7), bottom: m.bottom + 48, gap: 22, centred: true, left: false, scrolls: true) }
+            let notice = sheet == .notice
+            return Family(top: m.top + m.vh(7), bottom: m.bottom + 48, gap: notice ? 18 : 14, centred: false, left: true, scrolls: true)
+        }
+        switch s.kind {
+        case .centred, .err: return Family(top: m.top + 28, bottom: below, gap: 26, centred: true, left: false, scrolls: false)
+        case .top: return Family(top: m.top + m.vh(9), bottom: below, gap: 26, centred: false, left: false, scrolls: false)
+        case .help: return Family(top: m.top + m.vh(9), bottom: below, gap: 18, centred: false, left: true, scrolls: false)
+        case .night: return Family(top: m.top + m.vh(5), bottom: below, gap: 16, centred: false, left: false, scrolls: false)
+        case .plate: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: false, left: false, scrolls: false)
+        case .scroll:
+            let gap: Double = s.tags.contains(.reading) ? 16 : s.tags.contains(.notice) ? 18 : 26
+            return Family(top: m.top + m.vh(7), bottom: below, gap: gap, centred: false, left: s.tags.contains(.notice), scrolls: true)
+        }
+    }
+}
+
+/// Where an item is drawn, for the views whose look depends on it (the lamp room's voice, the sheet's title, the
+/// notice's row). ScreenView sets it on every item.
+struct Place: Equatable {
+    var kind: ScreenKind = .centred
+    var tags: [ScreenTag] = []
+    var slot: Slot = .main
+    var sheet: Sheet?
+    var family = Family(top: 0, bottom: 0, gap: 26, centred: true, left: false, scrolls: false)
+    /// The item comes after the notice body on a notice screen (`.notice-rest`).
+    var noticeRest = false
+    /// The item is the first on its screen (the sheet's leading meta).
+    var first = false
+
+    var reading: Bool { tags.contains(.reading) }
+    var notice: Bool { tags.contains(.notice) || sheet == .notice }
+    /// The lamp room's slot: its voice is clamp(20, 5.3vw, 24) (`.slot.talk .voice`).
+    var talk: Bool { kind == .night && slot == .slot }
+}
+
+struct PlaceKey: EnvironmentKey { static let defaultValue = Place() }
+
+extension EnvironmentValues {
+    var place: Place {
+        get { self[PlaceKey.self] }
+        set { self[PlaceKey.self] = newValue }
+    }
+}
+
+// MARK: - Blocks
+
+/// One entry of a screen's column: an item, or the slot or the below container with its items.
+struct Bay: Identifiable {
+    enum Holds { case item(Item), slot([Item]), below([Item]) }
+    let id: String
+    let kind: Holds
+    /// Space above it: the family's gap (none for the first) plus its CSS margin-top and the previous block's
+    /// margin-bottom.
+    var above: Double
+
+    /// The blocks of a screen at `t`, in the web's DOM order.
+    static func of(_ s: Screen, _ f: Family, sheet: Sheet?) -> [Bay] {
+        let flow = s.items.filter { $0.region.slot != .corner && !Self.absolute($0) }
+        let mains = flow.filter { $0.region.slot == .main }
+        let slot = flow.filter { $0.region.slot == .slot }
+        let below = flow.filter { $0.region.slot == .below }
+        let hasSlot = s.kind == .night || s.kind == .plate || !slot.isEmpty
+        let hasBelow = s.kind == .night || !below.isEmpty
+
+        var raw: [Holds] = []
+        let slotBlock: [Holds] = hasSlot ? [.slot(slot)] : []
+        let mainBlocks: [Holds] = mains.map { .item($0) }
+        if s.kind == .night { raw = mainBlocks + slotBlock } else { raw = slotBlock + mainBlocks }
+        if hasBelow { raw.append(.below(below)) }
+
+        var out: [Bay] = []
+        var prev: Holds?
+        var afterNotice = false
+        for (i, k) in raw.enumerated() {
+            var gap = i == 0 ? 0 : f.gap
+            if afterNotice { gap = 10 }
+            let above = gap + margins(k, after: prev, screen: s, sheet: sheet, first: i == 0)
+            let id: String
+            switch k {
+            case .item(let it): id = "i\(it.id)"
+            case .slot: id = "slot"
+            case .below: id = "below"
+            }
+            out.append(Bay(id: id, kind: k, above: above))
+            if case .item(let it) = k, case .notice = it.content, s.tags.contains(.notice) || sheet == .notice { afterNotice = true }
+            prev = k
+        }
+        return out
+    }
+
+    /// Positioned by the screen box, not the column: the hint (`.hint { position: absolute }`).
+    static func absolute(_ i: Item) -> Bool {
+        if case .hint = i.content { return true }
+        return false
+    }
+
+    /// CSS margins: `.doors` 8, `.doors-note` 22, `.objects` 6, `.slot.talk` 6, the notice's row 6, a sheet's `h2` 18,
+    /// the reading's last meta 6, and a sheet `h1`'s 4 below.
+    static func margins(_ k: Holds, after prev: Holds?, screen s: Screen, sheet: Sheet?, first: Bool) -> Double {
+        var m = 0.0
+        if case .item(let p) = prev, sheet != nil, case .title = p.content { m += 4 }
+        switch k {
+        case .slot: if s.kind == .night { m += 6 }
+        case .below: break
+        case .item(let it):
+            switch it.content {
+            case .doors: m += 8
+            case .objects: m += 6
+            case .note(_, let plain):
+                if plain, case .item(let p) = prev, case .doors = p.content { m += 22 }
+            case .buttons: if s.tags.contains(.notice) || sheet == .notice { m += 6 }
+            case .meta: if sheet != nil, !first, sheet != .mark { m += 18 }
+            case .readingPart(.byChart): m += 6
+            default: break
+            }
+        }
+        return m
+    }
+}
+
+// MARK: - The screen
 
 struct ScreenView: View {
     let stage: Stage
     let screen: Screen
     let t: StageMS
+    var sheet: Sheet? = nil
+
+    @Environment(\.metrics) private var m
+    @Environment(\.renderMode) private var mode
 
     var body: some View {
-        VStack(spacing: 18) {
-            ForEach(screen.items) { item in
-                ItemView(stage: stage, item: item, t: t)
-                    .opacity(item.fade.map { 1 - Ease.css((t - $0.at) / max($0.ms, 1)) } ?? 1)
+        let f = Family.of(screen, sheet: sheet, m)
+        let blocks = Bay.of(screen, f, sheet: sheet)
+        ZStack(alignment: .topLeading) {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { tap() }
+            content(f, blocks)
+            overlays(f)
+        }
+        .frame(width: m.screenWidth, height: m.height, alignment: .topLeading)
+        .offset(x: m.screenX)
+        .frame(width: m.width, height: m.height, alignment: .topLeading)
+        .clipped()
+    }
+
+    // The column, inside the family's padding: centred or from the top. Live, a screen that scrolls on the web, or
+    // whose column runs past the screen, scrolls; in a snapshot it is drawn flat from its top.
+    @ViewBuilder private func content(_ f: Family, _ blocks: [Bay]) -> some View {
+        let col = column(f, blocks)
+            .frame(width: m.column, alignment: f.left ? .leading : .center)
+            .padding(.top, f.top)
+            .padding(.bottom, f.bottom)
+            .frame(width: m.screenWidth)
+        if mode == .live && f.scrolls {
+            ScrollView(.vertical, showsIndicators: false) {
+                col.frame(minHeight: m.height, alignment: f.centred ? .center : .top)
+                    .contentShape(Rectangle())
+                    .onTapGesture { tap() }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: m.screenWidth, height: m.height)
+        } else {
+            col.frame(width: m.screenWidth, height: m.height, alignment: f.centred ? .center : .top)
+        }
+    }
+
+    private func column(_ f: Family, _ blocks: [Bay]) -> some View {
+        VStack(alignment: f.left ? .leading : .center, spacing: 0) {
+            ForEach(blocks) { b in
+                block(b, f)
+                    .padding(.top, b.above)
             }
         }
-        .padding(.horizontal, 28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: screen.kind == .centred ? .center : .top)
-        .contentShape(Rectangle())
-        .onTapGesture { tap() }
+        .animation(mode == .live ? .easeOut(duration: 0.3) : nil, value: blocks.map(\.id))   // Q38: removals reflow
+    }
+
+    @ViewBuilder private func block(_ b: Bay, _ f: Family) -> some View {
+        switch b.kind {
+        case .item(let it):
+            itemView(it, f)
+        case .slot(let items):
+            // `.slot`: min 7.4em (118.4), `.slot.talk` 6.6em (105.6); its content sits at its bottom, 8 apart.
+            VStack(spacing: 8) {
+                ForEach(items) { it in itemView(it, f) }
+            }
+            .frame(width: m.column)
+            .frame(minHeight: screen.kind == .night ? 105.6 : 118.4, alignment: .bottom)
+        case .below(let items):
+            // `.below`: min 176, its content from the top, centred across.
+            VStack(spacing: 0) {
+                ForEach(items) { it in itemView(it, f) }
+            }
+            .frame(width: m.column, alignment: .top)
+            .frame(minHeight: 176, alignment: .top)
+        }
+    }
+
+    private func itemView(_ it: Item, _ f: Family) -> some View {
+        var p = Place(kind: screen.kind, tags: screen.tags, slot: it.region.slot, sheet: sheet, family: f)
+        p.first = screen.items.first { $0.region.slot != .corner && !Bay.absolute($0) }?.id == it.id
+        if p.notice, let n = screen.items.firstIndex(where: { if case .notice = $0.content { return true } else { return false } }),
+           let k = screen.items.firstIndex(where: { $0.id == it.id }), k > n {
+            p.noticeRest = true
+        }
+        let look = ItemLook.of(it, place: p, t: t)
+        return ItemView(stage: stage, item: it, t: t)
+            .environment(\.place, p)
+            .frame(maxWidth: stretches(it, p) ? .infinity : nil, alignment: f.left ? .leading : .center)
+            .opacity(look.opacity)
+            .offset(y: look.rise)
+            .allowsHitTesting(look.opacity > 0.01 && it.fade == nil)
+            .accessibilityHidden(look.opacity < 0.01)
+    }
+
+    /// `align-items: stretch` on the left-aligned families, except the meta and voice of the notice (centred) and
+    /// buttons marked `.left` (their own width).
+    private func stretches(_ it: Item, _ p: Place) -> Bool {
+        guard p.family.left else { return false }
+        switch it.content {
+        case .meta, .voice: return !p.notice
+        case .buttons(let g): return !g.buttons.allSatisfy(\.left) && !p.notice
+        default: return true
+        }
+    }
+
+    // The corner word (top T + 6, 8 in from the screen box's right edge, map-look 1.6) and the hint (B + 26 above the
+    // bottom, across the box).
+    @ViewBuilder private func overlays(_ f: Family) -> some View {
+        ForEach(screen.items.filter { $0.region.slot == .corner }) { it in
+            ItemView(stage: stage, item: it, t: t)
+                .environment(\.place, Place(kind: screen.kind, tags: screen.tags, slot: .corner, sheet: sheet, family: f))
+                .frame(width: m.screenWidth - 8, alignment: .topTrailing)
+                .padding(.top, m.top + 6)
+                .opacity(it.fade.map { 1 - Ease.css((t - $0.at) / max($0.ms, 1)) } ?? 1)
+        }
+        ForEach(screen.items.filter(Bay.absolute)) { it in
+            ItemView(stage: stage, item: it, t: t)
+                .environment(\.place, Place(kind: screen.kind, tags: screen.tags, slot: it.region.slot, sheet: sheet, family: f))
+                .frame(width: m.screenWidth, height: m.height - m.bottom - 26, alignment: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 
     /// ui.js tap(): a tap anywhere but on a control, once the prompt has armed.
     private func tap() {
-        guard let p = stage.prompts.last(where: { if case .tap = $0.ask { return true } else { return false } }), t >= p.armAt else { return }
+        guard let p = stage.prompts.last(where: { if case .tap = $0.ask { return true } else { return false } }),
+              p.sheet == (sheet != nil), t >= p.armAt else { return }
         stage.answer(p.id, .tap)
     }
 }
 
-/// A screen's opacity at `t` (map-look 4.2, deviation fades-paced): it fades in over 550 stage ms from `enteredAt`
-/// and out over 550 from `leftAt`, on the CSS `ease` curve, as app.css's `.screen` transition does.
-enum ScreenFade {
-    static let ms: Double = 550
+// MARK: - How an item comes and goes
 
-    static func opacity(enteredAt: StageMS, leftAt: StageMS?, t: StageMS) -> Double {
-        if let left = leftAt { return 1 - Ease.css((t - left) / ms) }
-        return Ease.css((t - enteredAt) / ms)
+/// An item's opacity and rise at `t`: the web's `.fade` -> `.on` (1.1 s), the reading's parts (1 s, 6 pt up), and
+/// `vanish` (its own ms, CSS `ease`). Voices, hints and E's scenes draw their own arrival.
+struct ItemLook: Equatable {
+    var opacity: Double
+    var rise: Double
+
+    static func of(_ it: Item, place: Place, t: StageMS) -> ItemLook {
+        var look = ItemLook(opacity: 1, rise: 0)
+        if place.reading {
+            let k = Transition.rise(from: it.flags[.on], t: t, ms: Tempo.part)
+            look = ItemLook(opacity: k, rise: Tempo.partRise * (1 - k))
+        } else if Self.fades(it.content) {
+            look.opacity = Transition.rise(from: it.flags[.on], t: t, ms: Tempo.fadeOn)
+        }
+        if let f = it.fade { look.opacity *= 1 - Ease.css((t - f.at) / max(f.ms, 1)) }
+        return look
+    }
+
+    /// The contents the web always creates with `.fade` and shows with `.on`. Buttons, notes and metas are `.fade` on
+    /// some screens and not on others; until the stage carries the web's marker (LEAD REQUEST: `Item.fades`), they
+    /// show at once.
+    static func fades(_ c: Content) -> Bool {
+        switch c {
+        case .doors, .cards, .objects, .dates, .notice, .packs, .guardianName: return true
+        default: return false
+        }
     }
 }
 
-enum Ease {
-    /// CSS `ease`, cubic-bezier(.25, .1, .25, 1), on 0...1: the web's default transition timing.
-    static func css(_ x: Double) -> Double { bezier(0.25, 0.1, 0.25, 1, x) }
+// MARK: - Drafts
 
-    /// A CSS cubic-bezier(x1, y1, x2, y2) timing function at progress x (clamped to 0...1).
-    static func bezier(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ x: Double) -> Double {
-        let p = min(1, max(0, x))
-        if p == 0 || p == 1 { return p }
-        func curve(_ a: Double, _ b: Double, _ s: Double) -> Double {
-            let u = 1 - s
-            return 3 * u * u * s * a + 3 * u * s * s * b + s * s * s
-        }
-        // x(s) rises from 0 to 1 when x1 and x2 lie in 0...1, so halving finds s to well below a pixel.
-        var lo = 0.0, hi = 1.0
-        for _ in 0..<40 {
-            let mid = (lo + hi) / 2
-            if curve(x1, x2, mid) < p { lo = mid } else { hi = mid }
-        }
-        return curve(y1, y2, (lo + hi) / 2)
+/// What she has typed, ticked, set or lifted and not yet given, by item id. A view's own state, never stored and
+/// never sent; a new stage starts empty. Snapshots fill it to show a field mid-word or an object lifted.
+@Observable public final class Drafts {
+    public var text: [Int: String] = [:]
+    public var ticks: [Int: Set<Int>] = [:]
+    public var dates: [Int: DateParts] = [:]
+    public var lifted: [Int: Int] = [:]
+    public var firstLift: [Int: (index: Int, at: StageMS)] = [:]
+
+    public init() {}
+}
+
+/// The three date fields; nil until set.
+public struct DateParts: Equatable, Sendable {
+    public var month: Int?
+    public var day: Int?
+    public var year: Int?
+    public init(month: Int? = nil, day: Int? = nil, year: Int? = nil) { self.month = month; self.day = day; self.year = year }
+
+    /// The day, if it is a real one (no 31 February).
+    public var key: DayKey? {
+        guard let y = year, let m = month, let d = day else { return nil }
+        return DayKey(y: y, m: m, d: d)
     }
 }
 
-/// S0's stand-in for every content: its transcript signature, and a plain button per choice so Desk can be driven.
-/// Every view stub draws it until its owner writes the view.
-struct Placeholder: View {
-    let stage: Stage
-    let item: Item
-    let t: StageMS
+public struct DraftsKey: EnvironmentKey { public static let defaultValue: Drafts? = nil }
 
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(verbatim: item.content.signature)
-                .font(.system(size: 13, design: .monospaced))
-                .foregroundStyle(Color.white.opacity(0.8))
-                .multilineTextAlignment(.center)
-            ForEach(choices, id: \.index) { c in
-                Button { stage.answer(c.prompt, c.reply) } label: {
-                    Text(verbatim: c.label).font(.system(size: 13))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .opacity(visible ? 1 : 0)
-    }
-
-    /// Hints show at their time; everything else from when it was put on stage.
-    private var visible: Bool { t >= (item.showAt ?? item.at) }
-
-    /// A `clicked` prompt is answered `.done`, a `choose` with the button's place among the prompt's buttons.
-    private var choices: [(index: Int, label: String, prompt: PromptID, reply: Reply)] {
-        guard let p = stage.prompt(for: item) else { return [] }
-        return p.buttons.enumerated().compactMap { k, ref in
-            guard ref.item == item.id, !item.hidden.contains(ref.index), let label = item.content.buttonLabel(ref.index) else { return nil }
-            let reply: Reply
-            if case .clicked = p.ask { reply = .done } else { reply = .index(k) }
-            return (index: ref.index, label: label, prompt: p.id, reply: reply)
-        }
+extension EnvironmentValues {
+    /// The drafts the stage's views share. Unset, StageFrame keeps its own.
+    public var drafts: Drafts? {
+        get { self[DraftsKey.self] }
+        set { self[DraftsKey.self] = newValue }
     }
 }

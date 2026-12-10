@@ -1,7 +1,11 @@
-// ObjectsView (D; architecture.md 3.12): the four objects of the warm close, drawn from OBJECT_SVG (map-look 3.10).
-// S0 stub (S0 review D1, E1): ItemView calls it with (stage:item:t:); it draws the Placeholder until D writes it.
+// ObjectsView (D; architecture.md 3.12, map-look 3.10): the four objects of the warm close in a 2 x 2 grid, 22
+// between rows and 46 between columns. Each is a 98 pt round target with its line drawing (OBJECT_SVG, 62 pt) and a
+// soft warm shadow, bobbing 6 pt every 6 s (each 1.7 s ahead of the one before; still under Reduce Motion). A touch
+// lifts it (10 up, 1.18 larger, a stronger glow, over .5 s) and the others go to .3; once taken they go to 0. The
+// lift goes to the script as a pick (`stage.press(.pick)`), and the lifted object is kept in Drafts for Take it.
 
 import SwiftUI
+import StillburnRules
 import StillburnFlow
 
 struct ObjectsView: View {
@@ -9,7 +13,59 @@ struct ObjectsView: View {
     let item: Item
     let t: StageMS
 
+    @Environment(\.access) private var access
+    @Environment(\.drafts) private var drafts
+
     var body: some View {
-        Placeholder(stage: stage, item: item, t: t)
+        if case .objects(let objects) = item.content {
+            Grid(horizontalSpacing: 46, verticalSpacing: 22) {
+                ForEach(0..<((objects.count + 1) / 2), id: \.self) { r in
+                    GridRow {
+                        ForEach([2 * r, 2 * r + 1].filter { $0 < objects.count }, id: \.self) { i in
+                            object(objects[i], i)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var lifted: Int? { drafts?.lifted[item.id] }
+    /// When the lift happened, for the .5 s transition: the drafts' first lift, or the has-lift flag.
+    private var liftedAt: StageMS { drafts?.firstLift[item.id]?.at ?? item.flags[.hasLift] ?? item.at }
+
+    private func object(_ o: ObjectChoice, _ i: Int) -> some View {
+        let up = lifted == i ? Transition.rise(from: liftedAt, t: t, ms: Tempo.lift, curve: Ease.lift) : 0
+        let bob = access.reduceMotion ? 0 : Transition.loop(start: item.at - Double(i) * 1700, t: t, period: Tempo.bob, rest: 0, peak: -6)
+        return Button { lift(i) } label: {
+            GlyphShape(glyph: OBJECT_SVG[o.object])
+                .frame(width: 62, height: 62)
+                .shadow(color: Palette.warm.opacity(Transition.mix(0.18, 0.55, up)), radius: Transition.mix(6, 14, up))
+                .scaleEffect(1 + 0.18 * up)
+                .offset(y: -10 * up)
+                .frame(width: 98, height: 98)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .offset(y: bob)
+        .opacity(others(i))
+        .accessibilityLabel(Text(verbatim: o.name))
+        .accessibilityAddTraits(lifted == i ? .isSelected : [])
+    }
+
+    /// `.has-lift .obj:not(.lifted)` .3; `.taken` 0; each over .6 s.
+    private func others(_ i: Int) -> Double {
+        guard let k = lifted, k != i else { return 1 }
+        if let taken = item.flags[.taken] { return Transition.mix(0.3, 0, Transition.rise(from: taken, t: t, ms: 600)) }
+        return Transition.mix(1, 0.3, Transition.rise(from: liftedAt, t: t, ms: 600))
+    }
+
+    private func lift(_ i: Int) {
+        guard let d = drafts, item.flags[.taken] == nil else { return }
+        d.lifted[item.id] = i
+        if d.firstLift[item.id] == nil { d.firstLift[item.id] = (index: i, at: stage.clock.now) }
+        if let p = stage.prompts.last(where: { if case .take(let g) = $0.ask { return g == item.id } else { return false } }) {
+            stage.press(p.id, .pick(i))
+        }
     }
 }
