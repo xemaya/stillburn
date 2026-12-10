@@ -1,12 +1,14 @@
-// The lamp: the first night, the nights after, and the page for when a lamp is not enough.
+// The lamp: the first night, the nights after, returning the vow.
 
 import { h, screen, say, tap, wait, holdHint, hold, vanish, choose, clicked, centreOf } from './ui.js';
 import { api, local } from './api.js';
 import { civilOf, daysBetween, dayKey, parseDayKey, shadowOf, tonightOf } from './rules.js';
 import {
-  ANSWERS, CRISIS, GIFT, GUARDIANS, LAMP, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, READING, VOW, tonightLine,
+  ANSWERS, GIFT, GUARDIANS, LAMP, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, READING, VOW, tonightLine,
 } from './copy.js';
 import { flagsCrisis } from './safety.js';
+import { crisis } from './help.js';
+import { keepingEntry } from './keeping.js';
 import { dissolveToPoint, flare } from './fx.js';
 import { clearAgain } from './clearing.js';
 import { seal } from './glyphs.js';
@@ -46,6 +48,7 @@ export async function firstLamp({ reading, warm }) {
 /** The lamp, lit, until tomorrow night. */
 export async function resting(lamp) {
   const el = await screen();
+  keepingEntry(el);
   lampView(el, lamp.night);
   const words = lamp.night < 7 || !lamp.vow ? LAMP.resting : lamp.vow === 'yes' ? NIGHTLY.saidYes : NIGHTLY.saidNo;
   el.append(h('p.voice.small', {}, words));
@@ -207,6 +210,7 @@ async function shop() {
 export async function sanctuary() {
   const { chart } = local.get();
   const el = await screen();
+  keepingEntry(el);
   if (chart) {
     const s = seal(GUARDIANS[chart.guardian].bija, { small: true });
     s.removeAttribute('role');
@@ -346,19 +350,3 @@ async function tend(room, lamp, today, now) {
   return next;
 }
 
-/** When the words are heavier than a lamp can hold. */
-export async function crisis() {
-  const el = await screen('top', 'help');
-  el.append(h('h1', {}, CRISIS.title), h('p', {}, CRISIS.body));
-  const links = {
-    'Call or text 988': 'tel:988',
-    'Text HOME to 741741': 'sms:741741&body=HOME',
-    'Call Samaritans on 116 123': 'tel:116123',
-    'Text SHOUT to 85258': 'sms:85258&body=SHOUT',
-  };
-  for (const [where, what] of CRISIS.lines) el.append(h('a', { href: links[what] }, what, h('span', {}, where)));
-  el.append(h('p', {}, CRISIS.danger));
-  const back = h('button.btn.quiet', {}, CRISIS.back);
-  el.append(back);
-  await new Promise((r) => back.addEventListener('click', r, { once: true }));
-}

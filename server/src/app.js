@@ -3,6 +3,9 @@
 // Login, for now: an invitation link creates an anonymous account and a session. The session
 // token lives in an httpOnly cookie (or a Bearer header, for the iOS app later); the server keeps
 // only its SHA-256. Nothing personal is asked for, and the birth date never arrives here.
+//
+// Her words reach the model only once she has agreed to the notice that names its provider
+// (POST /api/consent). Without that, the model's two jobs answer with the prewritten lines.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
@@ -13,6 +16,7 @@ import {
 } from '../../web/js/rules.js';
 import { flagsCrisis } from '../../web/js/safety.js';
 import { declineOf } from '../../web/js/bounds.js';
+import { AI_NOTICE } from '../../web/js/copy.js';
 import { reading, restate } from './oracle.js';
 
 const COOKIE = 'sb_session';
@@ -36,6 +40,10 @@ const EVENTS = {
   // The lamp closed (returned or tied), and what she chose at the shop after a returned vow.
   close: ['outcome'], shop: ['choice'],
 };
+
+// That the help page was shown says something about her health, so it is counted, never tied to her
+// account: she may not have agreed to anything like that being kept (doc 04 §6 item 15).
+const UNTIED = new Set(['crisis']);
 
 class HttpError extends Error {
   constructor(status, code) { super(code); this.status = status; this.code = code; }
@@ -106,6 +114,16 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
   }
 
   const publicUser = (u) => ({ id: u.id, since: u.created_at, guardian: u.guardian, mansion: u.mansion });
+
+  // Her words go to the model only with both agreements, given to the notice as it reads now, naming
+  // the provider the model comes from now. A new notice or a new provider asks her again.
+  const provider = cfg.llm.providerName || '';
+  const consentCounts = (c) => Boolean(c && c.version === AI_NOTICE.version && c.provider === provider);
+  const consented = (c) => consentCounts(c) && c.ai === 1 && c.health === 1;
+  const publicConsent = (c) => (c ? {
+    version: c.version, provider: c.provider || null, ai: c.ai === 1, health: c.health === 1, at: c.at,
+    current: consentCounts(c), granted: consented(c),
+  } : null);
   const publicLamp = (l) => ({
     id: l.id, sealedDay: l.sealed_day, door: l.door, shadow: l.shadow, block: l.block, remedy: l.remedy,
     lot: l.lot, grade: l.grade, loosenNight: l.loosen_night, status: l.status,
@@ -165,7 +183,21 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
     const route = `${method} ${path}`;
 
     if (route === 'GET /api/me') {
-      return send(res, 200, { user: publicUser(user), lamps: store.lampsOf(user.id).map(publicLamp), model: llm.configured });
+      return send(res, 200, {
+        user: publicUser(user), lamps: store.lampsOf(user.id).map(publicLamp), model: llm.configured,
+        // What the notice names, and her last answer to it.
+        ai: { on: llm.configured, provider: provider || null, version: AI_NOTICE.version },
+        consent: publicConsent(store.consentOf(user.id)),
+      });
+    }
+
+    // Her answer to the notice: both agreements, or not. Only the notice as it reads now can be answered.
+    if (route === 'POST /api/consent') {
+      const b = await readJson(req);
+      if (typeof b.ai !== 'boolean' || typeof b.health !== 'boolean') throw new HttpError(400, 'input');
+      if (b.version !== AI_NOTICE.version) throw new HttpError(409, 'version');
+      store.addConsent(user.id, { version: AI_NOTICE.version, provider, ai: b.ai, health: b.health });
+      return send(res, 200, { consent: publicConsent(store.consentOf(user.id)) });
     }
 
     if (route === 'POST /api/logout') {
@@ -211,8 +243,8 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       const out = await modelJob(user, 'restate', cfg.limits.restatePerDay, (useModel) => {
         if (useModel) store.countRestate(matter.id);
         return restate(llm, { door: b.door, shadow: b.shadow, text, probe, rejected, today, useModel });
-      }, { allowed: matter.restates < MATTER_LIMITS.restate });
-      if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'restate-model' });
+      }, { allowed: matter.restates < MATTER_LIMITS.restate && consented(store.consentOf(user.id)) });
+      if (out.crisis) store.addEvent(null, 'crisis', { where: 'restate-model' });
       if (out.decline) {
         store.setDeclined(matter.id);
         store.addEvent(user.id, 'decline', { where: 'model' });
@@ -240,8 +272,8 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
       const out = await modelJob(user, 'reading', cfg.limits.readingPerDay, (useModel) => {
         if (useModel) store.countReading(matter.id);
         return reading(llm, { door: b.door, shadow: b.shadow, grade: b.grade, line, text, object, still: b.still, useModel });
-      }, { allowed: matter.readings < MATTER_LIMITS.reading });
-      if (out.crisis) store.addEvent(user.id, 'crisis', { where: 'reading-model' });
+      }, { allowed: matter.readings < MATTER_LIMITS.reading && consented(store.consentOf(user.id)) });
+      if (out.crisis) store.addEvent(null, 'crisis', { where: 'reading-model' });
       return send(res, 200, { ...out, matter: matter.id });
     }
 
@@ -309,7 +341,7 @@ export function createApp({ store, llm, cfg, log = () => {} }) {
           else if (typeof v === 'string' && /^[a-z0-9_-]{1,24}$/i.test(v)) props[k] = v;
         }
       }
-      store.addEvent(user.id, b.name, props);
+      store.addEvent(UNTIED.has(b.name) ? null : user.id, b.name, props);
       return send(res, 200, { ok: true });
     }
 

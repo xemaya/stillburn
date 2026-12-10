@@ -11,6 +11,7 @@ import { flagsCrisis } from './safety.js';
 import { declineOf } from './bounds.js';
 import { OBJECT_SVG, hexagram, seal } from './glyphs.js';
 import { dissolveToPoint, flare } from './fx.js';
+import { keepingEntry } from './keeping.js';
 
 // What the guardian brings when the model has said nothing: the lot, the clearing, the lamp.
 export const PLAIN_PLAN = Object.freeze({ route: 'knot', act: null, occasion: false, occasionInDays: null });
@@ -30,6 +31,7 @@ function planFrom(r) {
 
 export async function doors(guess) {
   const el = await screen();
+  keepingEntry(el);
   const v = say(el, ASK.bring);
   const row = h('div.doors.fade');
   const btns = DOORS.map((d) => {
@@ -78,14 +80,15 @@ export async function shadows(door) {
   return key;
 }
 
-export async function tell(door, shadow) {
+/** Her words. With ai, they will go to the model once she gives them; without, they stay here. */
+export async function tell(door, shadow, { ai = false } = {}) {
   const el = await screen('top');
   el.append(h('div.anchor', {}, shadowOf(door, shadow).label));
   const v = say(el, ASK.tell, { cls: 'voice small' });
   const starter = `${STARTERS[`${door}/${shadow}`]} `;
   const ta = h('textarea.tell', { rows: '4', maxlength: '600', 'aria-label': 'Tell it', autocapitalize: 'sentences' });
   ta.value = starter;
-  const note = h('div.note', {}, ASK.tellNote);
+  const note = h('div.note', {}, ai ? ASK.tellNote : ASK.tellNoteLocal);
   const give = h('button.btn', { disabled: true }, ASK.give);
   el.append(ta, note, give);
   await v.done;
@@ -112,8 +115,9 @@ async function listening() {
 /**
  * Say it back until she recognises it: at most one question, and after two misses she says it herself.
  * Resolves with the line, the guardian's plan for it (doc 12 §4) and the matter's id on the server.
+ * Without ai her words are not sent: the prewritten line for the block, and the plain plan.
  */
-export async function confirm({ door, shadow, text, guardian }) {
+export async function confirm({ door, shadow, text, guardian, ai = false }) {
   const rejected = [];
   let probe = null;
   let attempt = 0;
@@ -125,11 +129,11 @@ export async function confirm({ door, shadow, text, guardian }) {
     attempt++;
     await listening();
     const t0 = performance.now();
-    let r;
-    try {
-      r = await api.restate({ door, shadow, text, probe, rejected, matter, today });
-    } catch {
-      r = { line: RESTATE_FALLBACK[shadowOf(door, shadow).block], source: 'template' };
+    let r = { line: RESTATE_FALLBACK[shadowOf(door, shadow).block], source: ai ? 'template' : 'local' };
+    if (ai) {
+      try {
+        r = await api.restate({ door, shadow, text, probe, rejected, matter, today });
+      } catch { /* the prewritten line */ }
     }
     await wait(Math.max(0, 1800 - (performance.now() - t0)));
     if (r.matter) matter = r.matter;
@@ -167,7 +171,7 @@ export async function confirm({ door, shadow, text, guardian }) {
     }
 
     rejected.push(r.line);
-    if (rejected.length >= 2 || r.source === 'template') {
+    if (rejected.length >= 2 || r.source !== 'model') {
       const edited = await sayItYourWay(r.line);
       // Her own words now: the same checks as when she first told it.
       if (flagsCrisis(edited)) return { crisis: true };

@@ -152,7 +152,9 @@ export const ASK = {
   miss: 'Not that one, then. That one can wait. This one first.',
   shadow: "There's a shadow on it. Which one?",
   tell: 'Tell me. However it comes out.',
-  tellNote: "No names needed. What you write here isn't kept.",
+  // With the model: it reads her words, and Stillburn keeps none of them. Without: nothing leaves the phone.
+  tellNote: 'No names needed. Stillburn keeps none of it.',
+  tellNoteLocal: 'No names needed. It stays on this phone.',
   give: 'Give it to me',
   listening: 'Listening',
   isThis: 'Is this the matter?',
@@ -161,6 +163,32 @@ export const ASK = {
   yourWay: 'Then say it your way.',
   none: 'None of these',
   sealed: 'Then this is the matter.',
+};
+
+// ---------------------------------------------------------------- before her words reach the model
+
+// App Review 5.1.2(i), Washington's My Health My Data Act, UK GDPR article 9 (doc 04 §6 items 9, 11
+// and 15; doc 12 §9). Shown once, just before she first tells a matter, and only when a model is on.
+// The provider's name comes from the server (LLM_PROVIDER_NAME); p below is that name. The two
+// agreements are separate, and both are needed for her words to go. The server keeps the version she
+// answered: change it whenever these words change, and everyone is asked again.
+export const AI_NOTICE = {
+  version: 'ai-2026-12-09',
+  meta: 'Before you tell me',
+  title: 'What you write next is read by an AI.',
+  what: (p) => `A model from ${p} reads it. It writes the line that says your matter back to you, and the words in your reading that speak of it directly. It also helps choose which old tools to bring. Everything else here was written beforehand.`,
+  who: 'It is a model, not a person.',
+  kept: (p) => `Stillburn passes your words on and keeps none of them. What ${p} may keep, and for how long, is in the privacy notice.`,
+  ai: (p) => `I agree to my words being sent to ${p} to write those lines.`,
+  health: 'I understand that what I write may say something about my health or how I feel, and I agree to it being used for this alone.',
+  agree: 'Agree',
+  keep: 'Keep my words here',
+  keepNote: 'If you keep them here, nothing you write leaves this phone, and the lines you see are written ones.',
+  change: 'You can change this at any time under Privacy & help.',
+  privacy: 'Privacy notice',
+  terms: 'Terms',
+  // Shown in place of the provider's name until LLM_PROVIDER_NAME is set. Never ship with it.
+  unset: '[LLM_PROVIDER_NAME]',
 };
 
 // ---------------------------------------------------------------- what the stars are not asked
@@ -683,6 +711,26 @@ export const GATE = {
   enter: 'Enter',
   wrong: "That one doesn't open it.",
   busy: 'Too many tries. Wait a little, then try again.',
+};
+
+// Privacy & help: the quiet sheet reached from the top corner of the resting screens.
+export const KEEPING = {
+  entry: 'Privacy & help',
+  title: 'What is kept',
+  phone: 'Your birth date, your words and your readings are kept on this phone.',
+  server: 'Our server keeps an anonymous account: your star, your guardian, your answer to the notice about the AI, and your lamps, with the nights you kept them and how each one ended. Never your words.',
+  aiMeta: 'The AI',
+  aiOn: (p) => `What you write about a matter goes to a model from ${p}, to write the lines that speak of it. Stillburn keeps none of it.`,
+  aiOff: 'Nothing you write leaves this phone. The lines you see are written ones.',
+  aiNone: 'No AI model is in use. Nothing you write leaves this phone.',
+  stop: 'Keep my words here from now on',
+  read: 'Read the notice again',
+  unset: AI_NOTICE.unset,
+  helpMeta: 'Someone to talk to',
+  help: 'Talk to someone tonight',
+  helpBody: 'If tonight is heavier than a lamp can hold, reach someone now. They are there all night.',
+  back: 'Back',
+  close: 'Close',
 };
 
 export const CRISIS = {

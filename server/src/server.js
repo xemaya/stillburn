@@ -21,6 +21,9 @@ server.requestTimeout = 30_000;
 
 server.listen(cfg.port, cfg.host, () => {
   log(`Stillburn on port ${cfg.port}, model ${llm.configured ? cfg.llm.model : 'off (prewritten lines only)'}`);
+  if (llm.configured && !cfg.llm.providerName) {
+    log('LLM_PROVIDER_NAME is not set: the notice before her words go to the model shows a placeholder');
+  }
   if (!cfg.printInvite) return;
   const invite = store.openInvite() || store.createInvite({ code: newInviteCode(), label: 'dev', maxUses: 25 });
   const hosts = ['localhost'];

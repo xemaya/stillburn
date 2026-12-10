@@ -9,7 +9,9 @@ import { gate, arrival, breath, take, warmClose, birth, inviteGuardian } from '.
 import { doors, shadows, tell, confirm, declined, planAhead, theirStar } from './asking.js';
 import { turnAndRead } from './reading.js';
 import { clearing } from './clearing.js';
-import { firstLamp, nightly, crisis } from './lamp.js';
+import { firstLamp, nightly } from './lamp.js';
+import { crisis } from './help.js';
+import { beforeTelling } from './consent.js';
 import { giveMark, markOf } from './mark.js';
 
 /** Turned away (doc 12 §10): say so, and go back to the doors. Where it was noticed is all that is kept. */
@@ -22,10 +24,12 @@ async function turnAway(out) {
 async function askAndRead(chart, warm) {
   const door = await doors(guessDoor(new Date()));
   const shadow = await shadows(door);
-  const told = await tell(door, shadow);
+  // The first time her words would go to the model, she is told where they go, and asked (doc 04 §6).
+  const ai = await beforeTelling();
+  const told = await tell(door, shadow, { ai });
   if (told.crisis) return told;
   if (told.decline) return turnAway(told);
-  const matter = await confirm({ door, shadow, text: told.text, guardian: chart.guardian });
+  const matter = await confirm({ door, shadow, text: told.text, guardian: chart.guardian, ai });
   if (matter.crisis) return matter;
   if (matter.decline) return turnAway(matter);
   const sealed = civilOf(new Date());
@@ -35,7 +39,7 @@ async function askAndRead(chart, warm) {
   const between = plan.route === 'between' ? await theirStar(chart.natal) : null;
   if (plan.route === 'between' && !between) plan = { ...plan, route: 'knot' };
   const reading = await turnAndRead({
-    chart, warm, door, shadow, text: told.text, line: matter.line, plan, between, matter: matter.matter, sealed,
+    chart, warm, door, shadow, text: told.text, line: matter.line, plan, between, matter: matter.matter, sealed, ai,
   });
   if (reading.crisis) return reading;
   if (reading.decline) return turnAway(reading);

@@ -5,6 +5,7 @@ import { openStore } from '../src/store.js';
 import { createApp, MATTER_LIMITS } from '../src/app.js';
 import { configFrom } from '../src/config.js';
 import { civilOf, dayKey, addDays } from '../../web/js/rules.js';
+import { AI_NOTICE } from '../../web/js/copy.js';
 
 // A stand-in model: answers by which job is asked, or fails on demand.
 const SORTED = { decline: 'none', route: 'knot', act: null, occasion: false, occasion_in_days: null };
@@ -90,6 +91,29 @@ test('only the derived chart is accepted as a profile', async () => {
   assert.equal((await call('/api/profile', { body: { mansion: 3, guardian: 'acala' }, cookie })).status, 200);
   assert.equal((await call('/api/profile', { body: { mansion: 30, guardian: 'acala' }, cookie })).status, 400);
   assert.equal((await call('/api/profile', { body: { birth: '1996-03-14' }, cookie })).status, 400);
+});
+
+test('without both agreements her words never reach the model, and each answer is kept with its version and time', async () => {
+  const me = await call('/api/me', { method: 'GET', cookie });
+  assert.equal(me.body.consent, null);
+  assert.deepEqual(me.body.ai, { on: true, provider: null, version: AI_NOTICE.version });
+  const text = 'The one above me takes my work into meetings as his.';
+  const before = fake.calls;
+  const r = await call('/api/restate', { body: { door: 'work', shadow: 'above', text, today }, cookie });
+  assert.equal(r.body.source, 'template');
+  // An old notice can't be answered, and one agreement alone is not enough.
+  assert.equal((await call('/api/consent', { body: { version: 'ai-2000-01-01', ai: true, health: true }, cookie })).status, 409);
+  assert.equal((await call('/api/consent', { body: { version: AI_NOTICE.version, ai: 'yes', health: true }, cookie })).status, 400);
+  const half = await call('/api/consent', { body: { version: AI_NOTICE.version, ai: true, health: false }, cookie });
+  assert.equal(half.body.consent.granted, false);
+  const still = await call('/api/restate', { body: { door: 'work', shadow: 'above', text, today }, cookie });
+  assert.equal(still.body.source, 'template');
+  assert.equal(fake.calls, before);
+  const yes = await call('/api/consent', { body: { version: AI_NOTICE.version, ai: true, health: true }, cookie });
+  assert.deepEqual([yes.body.consent.granted, yes.body.consent.version], [true, AI_NOTICE.version]);
+  const rows = store.db.prepare('SELECT version, ai, health, at FROM consents ORDER BY id').all();
+  assert.deepEqual(rows.map((x) => [x.version, x.ai, x.health]), [[AI_NOTICE.version, 1, 0], [AI_NOTICE.version, 1, 1]]);
+  assert.ok(Math.abs(rows[1].at - Date.now()) < 60_000);
 });
 
 test('restatement comes from the model, checked, with her own day and a matter to belong to', async () => {

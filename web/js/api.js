@@ -17,12 +17,21 @@ async function post(path, body) {
   return data;
 }
 
+let me = null;
+
 export const api = {
+  /** The account: its notice and her answer, its lamps. Kept for account.get() too. */
   async me() {
     const res = await fetch('/api/me', { credentials: 'same-origin' });
-    return res.ok ? res.json() : null;
+    me = res.ok ? await res.json() : null;
+    return me;
   },
   session: (invite) => post('/api/session', { invite }),
+  consent: async (p) => {
+    const r = await post('/api/consent', p);
+    if (me) me.consent = r.consent;
+    return r;
+  },
   profile: (p) => post('/api/profile', p),
   restate: (p) => post('/api/restate', p),
   reading: (p) => post('/api/reading', p),
@@ -31,6 +40,9 @@ export const api = {
   close: (p) => post('/api/lamp/close', p),
   event: (name, props) => post('/api/event', { name, props }).catch(() => {}),
 };
+
+/** The account as last fetched, without asking the server again. */
+export const account = { get: () => me };
 
 // The birth date, the words of the matter and the reading stay here, in this browser only.
 const KEY = 'stillburn.v1';

@@ -1,7 +1,8 @@
 // SQLite storage. What is kept: invitations, anonymous accounts, sessions (hashed), the derived
 // chart (mansion and guardian, never the birth date), matters (only how many model calls each has
 // had, and the route the guardian took), lamps (door, shadow, block, remedy, lot: no words), nights
-// tended, usage counters, and funnel events with small enumerated props.
+// tended, usage counters, funnel events with small enumerated props, and her answers to the notice
+// before her words go to the model (version, provider named, the two agreements, when).
 // Nothing she types is ever stored, and nor is why a matter was turned away.
 
 import { DatabaseSync } from 'node:sqlite';
@@ -79,6 +80,19 @@ CREATE TABLE IF NOT EXISTS events (
   name TEXT NOT NULL,
   props TEXT
 );
+-- Her answers to the notice before her words go to the model: which version of the notice, the
+-- provider it named, each of the two agreements, and when. A new row each time she answers, so
+-- what she agreed to can always be shown; the latest row is the one that counts.
+CREATE TABLE IF NOT EXISTS consents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  version TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  ai INTEGER NOT NULL,
+  health INTEGER NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS consents_user ON consents(user_id, id);
 `;
 
 export function openStore(path) {
@@ -124,6 +138,8 @@ export function openStore(path) {
     closeLamp: q("UPDATE lamps SET status = ?, closed_day = ? WHERE id = ? AND status = 'lit'"),
     insertTend: q('INSERT INTO tends (lamp_id, night, day, at) VALUES (?, ?, ?, ?)'),
     insertEvent: q('INSERT INTO events (user_id, at, name, props) VALUES (?, ?, ?, ?)'),
+    insertConsent: q('INSERT INTO consents (user_id, version, provider, ai, health, at) VALUES (?, ?, ?, ?, ?, ?)'),
+    consent: q('SELECT * FROM consents WHERE user_id = ? ORDER BY id DESC LIMIT 1'),
   };
 
   return {
@@ -194,5 +210,11 @@ export function openStore(path) {
     closeLamp: (lampId, status, day) => s.closeLamp.run(status, day, lampId),
 
     addEvent: (userId, name, props) => s.insertEvent.run(userId, Date.now(), name, props ? JSON.stringify(props) : null),
+
+    /** Her answer to the notice. Never overwritten: the latest one counts. */
+    addConsent(userId, { version, provider, ai, health }) {
+      s.insertConsent.run(userId, version, provider, ai ? 1 : 0, health ? 1 : 0, Date.now());
+    },
+    consentOf: (userId) => s.consent.get(userId) || null,
   };
 }

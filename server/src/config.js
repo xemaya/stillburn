@@ -36,6 +36,9 @@ export function configFrom(env = process.env) {
       baseUrl: (env.LLM_BASE_URL || env.OPENAIROUTER_BASE_URL || '').replace(/\/+$/, ''),
       apiKey: env.LLM_API_KEY || env.OPENAIROUTER_API_KEY || '',
       model: env.LLM_MODEL || 'gpt-6.2-sol',
+      // The company named on the notice she agrees to before her words go to the model (doc 04 §6 item 9).
+      // Not set: the notice shows a placeholder, and the server says so at start.
+      providerName: (env.LLM_PROVIDER_NAME || '').trim(),
       // For reasoning models. 'low' took the restatement from 7.7 s to 2.8 s on gpt-6.2-sol (2026-12-08)
       // with no loss in the wording. Set it empty to send nothing.
       reasoningEffort: env.LLM_REASONING_EFFORT ?? 'low',
