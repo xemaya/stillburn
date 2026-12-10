@@ -1,4 +1,6 @@
-// The session at launch (C; architecture.md 3.11). S0 stub: the declarations.
+// The session at launch (C; architecture.md 3.11, 5.2). Under today's server a session needs an invitation, so the
+// gate in boot asks for it; once server changes S2 and S3 exist, `.open` creates the account silently with a token
+// the app proposes, which makes the call safe to repeat.
 
 import Foundation
 import StillburnWire
@@ -14,6 +16,15 @@ public final class SessionBootstrap {
         self.policy = policy
     }
 
-    /// .invite: with no stored token returns nil (the gate runs). .open: creates the account silently, retry-safe with S3.
-    public func ensure(invite: String?) async throws -> MeResponse? { fatalError("stream C") }
+    /// `.invite`: nothing is sent; returns nil, and boot's own /api/me and the gate decide (the web's order, so a
+    /// walk's requests are the web's). `.open`: with no stored token, or a stored one /api/me no longer knows, the
+    /// account is created (POST /api/session without an invitation) and /api/me read again. Throws when offline; the
+    /// app tries again later (5.2).
+    public func ensure(invite: String?) async throws -> MeResponse? {
+        guard policy == .open else { return nil }
+        if tokens.load() != nil, let me = try await api.me() { return me }
+        tokens.clear()
+        _ = try await api.join(invite: invite)
+        return try await api.me()
+    }
 }

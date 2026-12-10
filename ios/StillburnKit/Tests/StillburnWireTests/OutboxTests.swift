@@ -1,0 +1,336 @@
+// The outbox (architecture.md 3.11, 5.4): ordering, backoff and drop rules, the id a queued tend learns from its
+// lightLamp, the flush after a successful call, its file, and the wipe of Erase everything (R6).
+
+import Foundation
+import Testing
+@testable import StillburnFlow
+import StillburnRules
+import StillburnTestSupport
+import StillburnWire
+
+/// A phone lamp sealed on `sealed`, as the scripts store it (its words are not needed here).
+func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46, door: Door = .work,
+                shadow: ShadowKey = .above) -> StoredLamp {
+    let l = ReadingLot(number: lot, upper: 0, lower: 0, moving: 0, lines: [], grade: .tight, name: "", poem: [], gradeName: "",
+                       clause: "")
+    let c = ComposedReading(sealedDay: sealed, dateLabel: "", line: "Her line.", lot: l, block: .hiddenHand, blockName: "",
+                            verdict: [], special: nil, still: false, loosen: Loosen(night: 5, kind: .origin), loosenText: "",
+                            when: nil, between: nil, remedy: .seal, foretold: nil, guardianLine: "", bija: "", byChart: "",
+                            door: door, shadow: shadow, source: "local")
+    return StoredLamp(id: id, night: night, lastDay: sealed, lastAt: 0, vow: nil, reading: StoredReading(c, plan: .plain, matter: nil, mark: nil))
+}
+
+/// A FakeServer account, the phone, and the outbox between them.
+@MainActor final class Desk {
+    let clock: TestDayClock
+    let tokens = MemoryTokenStore()
+    let log = RequestLog()
+    let server: FakeServer
+    let phone = MemoryPhoneStore()
+    let store = MemoryOutboxStore()
+    let outbox: Outbox
+
+    init(faults: [WalkFault] = [], day: String = "2026-12-10", seed: String? = nil) async throws {
+        clock = TestDayClock(day: day)
+        server = FakeServer(FakeServerConfig(ai: false, seed: seed), day: clock, tokens: tokens, faults: faults, log: log,
+                            oracle: .standIn)
+        outbox = Outbox(store: store, api: server, day: clock)
+        outbox.attach(phone: phone)
+        if seed == nil { _ = try await server.join(invite: FakeServer.inviteCode) }
+    }
+
+    var today: DayKey { clock.today }
+
+    func lampRequest(_ day: DayKey, lot: Int = 46) -> LampRequest {
+        LampRequest(sealedDay: day, door: .work, shadow: .above, block: .hiddenHand, remedy: .seal, lot: lot, grade: .tight,
+                    loosenNight: 5, matter: nil)
+    }
+
+    /// The calls that reached the server, as "METHOD path status", after `from`.
+    func calls(from: Int = 0) -> [String] {
+        log.entries.dropFirst(from).map { "\($0.method) \($0.path) \($0.status)" }
+    }
+
+    var kinds: [OutboxRecord.Kind] { outbox.records.map(\.kind) }
+}
+
+// MARK: - Ordering
+
+@Test func aLightLampGoesBeforeItsLampsTendsAndACloseDropsThem() async throws {
+    let d = try await Desk()
+    let a = UUID(), b = UUID()
+    let now = d.clock.now()
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(1)), lamp: a, at: now))
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 3, guardian: .acala), at: now))
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(2)), lamp: a, at: now))
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today), lamp: a, at: now))
+    #expect(d.kinds == [.lightLamp, .tend, .profile, .tend])
+    // A second lightLamp of the same lamp is the same call: not queued twice.
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today), lamp: a, at: now))
+    #expect(d.kinds.filter { $0 == .lightLamp }.count == 1)
+    // Another lamp's records are left alone; a newer profile replaces the old one.
+    d.outbox.enqueue(.tend(TendRequest(id: "b1", day: d.today), lamp: b, at: now))
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 4, guardian: .acala), at: now))
+    #expect(d.kinds == [.lightLamp, .tend, .tend, .tend, .profile])
+    // A close drops the lamp's tends, and nothing of that lamp is queued after it but its lightLamp.
+    d.outbox.enqueue(.close(CloseRequest(id: "", outcome: .tied, day: d.today.plus(6)), lamp: a, at: now))
+    #expect(d.kinds == [.lightLamp, .tend, .profile, .close])
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(7)), lamp: a, at: now))
+    #expect(d.kinds == [.lightLamp, .tend, .profile, .close])
+    #expect(d.outbox.records[1].lamp == b)
+}
+
+@Test func aFlushSendsInOrderAndTheLampsIdReachesItsTends() async throws {
+    let d = try await Desk()
+    let local = UUID()
+    var lamp = storedLamp(sealed: d.today)
+    lamp.local = local
+    d.phone.set { $0.lamp = lamp }
+    let now = d.clock.now()
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today), lamp: local, at: now))
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(1)), lamp: local, at: now))
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(2)), lamp: local, at: now))
+    let before = d.log.entries.count
+    let settled = await d.outbox.flush(force: true)
+    #expect(settled == [.lightLamp: 1, .tend: 2])
+    #expect(d.outbox.isEmpty)
+    #expect(d.calls(from: before) == ["POST /api/lamp 201", "POST /api/lamp/tend 200", "POST /api/lamp/tend 200"])
+    let id = try #require(d.phone.get().lamp?.id)
+    #expect(d.server.status(ofLamp: id) == .lit)
+    #expect(try await d.server.me()?.litLamp?.night == 3)
+    #expect(d.log.entries.filter { $0.path == "/api/lamp/tend" }.allSatisfy { $0.body?.contains(id) == true })
+}
+
+@Test func tendsWaitWhileTheirLightLampCannotBeSent() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "lamp", status: 503), WalkFault(call: "lamp", status: 503)])
+    let local = UUID()
+    let now = d.clock.now()
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today), lamp: local, at: now))
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(1)), lamp: local, at: now))
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 5, guardian: .acala), at: now))
+    let before = d.log.entries.count
+    #expect(await d.outbox.flush(force: true) == [.profile: 1])
+    #expect(d.calls(from: before) == ["POST /api/lamp 503", "POST /api/profile 200"], "the tend waited")
+    #expect(d.kinds == [.lightLamp, .tend])
+}
+
+// MARK: - Backoff
+
+@Test func withinALaunchARecordIsTriedAtOnceThenAfter30sTwoMinutesTenMinutesThenOncePerLaunch() async throws {
+    let faults = (0..<12).map { _ in WalkFault(call: "tend", status: 503) }
+    let d = try await Desk(faults: faults)
+    let lampID = try await d.server.lightLamp(d.lampRequest(d.today)).id
+    // A script's tend failed just now: that was the first try.
+    d.outbox.enqueue(.tend(TendRequest(id: lampID, day: d.today.plus(1)), lamp: UUID(), at: d.clock.now()))
+    func tries() -> Int { d.log.entries.filter { $0.path == "/api/lamp/tend" }.count }
+    await d.outbox.flush()
+    #expect(tries() == 0, "not before 30 s")
+    d.clock.advance(30)
+    #expect(d.outbox.hasDue)
+    await d.outbox.flush()
+    #expect(tries() == 1)
+    d.clock.advance(119)
+    await d.outbox.flush()
+    #expect(tries() == 1, "not before two minutes")
+    d.clock.advance(1)
+    await d.outbox.flush()
+    #expect(tries() == 2)
+    d.clock.advance(599)
+    await d.outbox.flush()
+    #expect(tries() == 2, "not before ten minutes")
+    d.clock.advance(1)
+    await d.outbox.flush()
+    #expect(tries() == 3)
+    d.clock.advance(3600)
+    #expect(!d.outbox.hasDue)
+    await d.outbox.flush()
+    #expect(tries() == 3, "then only once per launch")
+    d.outbox.launched()
+    await d.outbox.flush()
+    #expect(tries() == 4)
+    await d.outbox.flush()
+    #expect(tries() == 4)
+    #expect(d.outbox.records.first?.tries == 5)
+}
+
+@Test func offlineStopsTheFlushAndAForcedFlushTriesAgainAtOnce() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "profile", offline: true)])
+    let now = d.clock.now()
+    d.outbox.launched()
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 6, guardian: .acala), at: now), tried: false)
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today), lamp: UUID(), at: now), tried: false)
+    #expect(await d.outbox.flush() == [:])
+    #expect(d.kinds == [.profile, .lightLamp], "nothing after the offline try was sent")
+    // Unforced, the profile waits out its backoff; the lightLamp, never tried in this launch, goes.
+    #expect(await d.outbox.flush() == [.lightLamp: 1])
+    #expect(d.kinds == [.profile])
+    #expect(await d.outbox.flush(force: true) == [.profile: 1])
+    #expect(d.server.profile(of: try #require(d.server.currentAccount))?.mansion == 6)
+}
+
+@Test func a401StopsTheFlushAndKeepsEverything() async throws {
+    let d = try await Desk()
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 7, guardian: .acala), at: d.clock.now()), tried: false)
+    d.server.expireSessions()
+    #expect(await d.outbox.flush(force: true) == [:])
+    #expect(d.kinds == [.profile])
+}
+
+// MARK: - Drop rules
+
+@Test func definitiveAnswersDropTheRecord() async throws {
+    let d = try await Desk()
+    let id = try await d.server.lightLamp(d.lampRequest(d.today)).id
+    let now = d.clock.now()
+    let lamp = UUID()
+    // `already` (the same day) is a 200: settled.
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: d.today), lamp: lamp, at: now), tried: false)
+    // lampNotFound, input (before the sealed day), notYet: dropped, and said why.
+    d.outbox.enqueue(.tend(TendRequest(id: "gone", day: d.today.plus(1)), lamp: UUID(), at: now), tried: false)
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: d.today.plus(-1)), lamp: UUID(), at: now), tried: false)
+    d.outbox.enqueue(.close(CloseRequest(id: id, outcome: .tied, day: d.today), lamp: UUID(), at: now), tried: false)
+    let settled = await d.outbox.flush(force: true)
+    #expect(settled == [.tend: 3, .close: 1])
+    #expect(d.outbox.isEmpty)
+    #expect(d.outbox.dropped.map(\.why) == ["lampNotFound", "input", "notYet"])
+}
+
+@Test func aRecordFourteenDaysOldIsDropped() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "profile", status: 503)])
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 8, guardian: .acala), at: d.clock.now()))
+    d.clock.advance(days: 14)
+    d.outbox.launched()
+    await d.outbox.flush(force: true)
+    #expect(d.kinds == [.profile], "still kept at exactly 14 days (the 503 was taken)")
+    d.clock.advance(1)
+    d.outbox.launched()
+    let before = d.log.entries.count
+    #expect(await d.outbox.flush(force: true) == [:])
+    #expect(d.outbox.isEmpty && d.outbox.dropped.last?.why == "old")
+    #expect(d.calls(from: before).isEmpty)
+}
+
+@Test func aLostLightLampIsAdoptedFromMeWhenTheResendIs409Lit() async throws {
+    // R04: the 201 was lost; the resend is 409 lit; the lamp with the same sealed day, door, shadow and lot is hers.
+    let d = try await Desk(faults: [WalkFault(call: "lamp", error: "lost")])
+    let local = UUID()
+    var lamp = storedLamp(sealed: d.today)
+    lamp.local = local
+    d.phone.set { $0.lamp = lamp }
+    let req = d.lampRequest(d.today)
+    #expect(await failure { _ = try await d.server.lightLamp(req) } == .offline(.networkConnectionLost))
+    d.outbox.enqueue(.lightLamp(req, lamp: local, at: d.clock.now()))
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(1)), lamp: local, at: d.clock.now()))
+    #expect(await d.outbox.flush(force: true) == [.lightLamp: 1, .tend: 1])
+    let id = try #require(d.phone.get().lamp?.id)
+    #expect(try await d.server.me()?.litLamp?.id == id)
+    #expect(try await d.server.me()?.litLamp?.night == 2)
+}
+
+@Test func a409LitForAnotherLampIsKept() async throws {
+    let d = try await Desk()
+    _ = try await d.server.lightLamp(d.lampRequest(d.today, lot: 12))
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today, lot: 46), lamp: UUID(), at: d.clock.now()), tried: false)
+    #expect(await d.outbox.flush(force: true) == [:])
+    #expect(d.kinds == [.lightLamp])
+}
+
+// MARK: - The flush after a successful call
+
+@Test func anySuccessfulCallFlushesTheOutbox() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "profile", offline: true)])
+    var spawned: [() async -> Void] = []
+    let api = FlushingAPI(d.server, outbox: d.outbox, spawn: { spawned.append($0) })
+    await #expect(throws: APIFailure.self) { try await api.setProfile(ProfileRequest(mansion: 9, guardian: .acala)) }
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 9, guardian: .acala), at: d.clock.now()))
+    #expect(spawned.isEmpty)
+    await api.record(.lamp)
+    #expect(spawned.isEmpty, "an event says nothing about the network")
+    _ = try await api.health()
+    #expect(spawned.count == 1)
+    for s in spawned { await s() }
+    #expect(d.outbox.isEmpty)
+    _ = try await api.me()
+    #expect(spawned.count == 1, "nothing queued: no flush")
+}
+
+// MARK: - The file
+
+@Test func theOutboxFileKeepsTheRecordsAndGoesWhenEmpty() throws {
+    let dir = scratchFolder()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let store = FileOutboxStore(directory: dir)
+    #expect(store.load().isEmpty)
+    let now = Date(timeIntervalSince1970: 1_796_900_000)
+    let records: [OutboxRecord] = [.profile(ProfileRequest(mansion: 1, guardian: .acala), at: now),
+                                   .tend(TendRequest(id: "x", day: DayKey("2026-12-11")!), lamp: UUID(), at: now)]
+    store.save(records)
+    #expect(FileOutboxStore(directory: dir).load() == records)
+    let file = dir.appendingPathComponent("outbox.json")
+    #expect(ProtectedFile.isExcludedFromBackup(file))
+    try Data("not json".utf8).write(to: file)
+    #expect(store.load().isEmpty)
+    store.save(records)
+    store.save([])
+    #expect(!FileManager.default.fileExists(atPath: file.path))
+}
+
+@Test func aRecordNeverHoldsFreeText() throws {
+    let r = OutboxRecord.lightLamp(LampRequest(sealedDay: DayKey("2026-12-10")!, door: .work, shadow: .above, block: .hiddenHand,
+                                               remedy: .seal, lot: 46, grade: .tight, loosenNight: 5, matter: "m-1"),
+                                   lamp: UUID(), at: Date())
+    let keys = try #require(try JSONSerialization.jsonObject(with: r.body) as? [String: Any]).keys
+    #expect(Set(keys) == ["sealedDay", "door", "shadow", "block", "remedy", "lot", "grade", "loosenNight", "matter"])
+}
+
+// MARK: - Erase everything (R6)
+
+@Test func clearEmptiesTheOutboxAndItsTries() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "profile", status: 503)])
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 2, guardian: .acala), at: d.clock.now()))
+    await d.outbox.flush(force: true)
+    d.outbox.clear()
+    #expect(d.outbox.isEmpty && d.store.load().isEmpty)
+    d.outbox.enqueue(.profile(ProfileRequest(mansion: 3, guardian: .acala), at: d.clock.now()), tried: false)
+    #expect(d.outbox.hasDue, "a cleared outbox forgets what it tried")
+}
+
+@Test func theEraseWipeSendsNothingQueuedAndNoStaleTokenToTheNextAccount() async throws {
+    // keeping.js forgetView, natively: deleteAccount, then phone, outbox and token are cleared before the restart.
+    let dir = scratchFolder()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let clock = TestDayClock(day: "2026-12-10")
+    let tokens = FileTokenStore(directory: dir)
+    let log = RequestLog()
+    let server = FakeServer(FakeServerConfig(ai: false), day: clock, tokens: tokens, log: log, oracle: .standIn)
+    let phone = FilePhoneStore(directory: dir)
+    let outbox = Outbox(store: FileOutboxStore(directory: dir), api: server, day: clock)
+    outbox.attach(phone: phone)
+    _ = try await server.join(invite: FakeServer.inviteCode)
+    let first = try #require(server.currentAccount)
+    let id = try await server.lightLamp(LampRequest(sealedDay: clock.today, door: .work, shadow: .above, block: .hiddenHand,
+                                                     remedy: .seal, lot: 46, grade: .tight, loosenNight: 5, matter: nil)).id
+    var lamp = storedLamp(sealed: clock.today, id: id)
+    lamp.local = UUID()
+    phone.set { $0.lamp = lamp }
+    outbox.enqueue(.tend(TendRequest(id: id, day: clock.today.plus(1)), lamp: lamp.local, at: clock.now()))
+    outbox.enqueue(.profile(ProfileRequest(mansion: 4, guardian: .acala), at: clock.now()))
+
+    try await server.deleteAccount()
+    phone.clear()
+    outbox.clear()
+    tokens.clear()
+
+    for name in ["phone.json", "outbox.json", "session"] {
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path), "\(name)")
+    }
+    let before = log.entries.count
+    _ = try await server.join(invite: FakeServer.inviteCode)
+    let second = try #require(server.currentAccount)
+    #expect(second != first)
+    outbox.launched()
+    #expect(await outbox.flush(force: true) == [:])
+    #expect(log.entries.dropFirst(before).map(\.path) == ["/api/session"])
+    #expect(log.entries.dropFirst(before).first?.headerNames == ["content-type"], "no stale token on the new session")
+    #expect(FilePhoneStore(directory: dir).get() == PhoneState())
+}
