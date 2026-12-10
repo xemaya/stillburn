@@ -73,7 +73,8 @@ const evening = (d) => (d.getHours() * 60 + d.getMinutes() - 18 * 60 + 1440) % 1
 /**
  * Coming back on a later night (doc 12 §7). Nights 2 to 6: a line about tonight, one question about
  * the block, a word back and what kind of night it is, perhaps the act again, one thing given to the
- * lamp, and the lamp tended. Night 7 asks whether it has given. No model at night.
+ * lamp, and the lamp tended. Night 7 asks whether it has given, or, when it is the night to act, says
+ * so and asks on the night after. No model at night.
  * After the seventh night the lamp closes, and this resolves so she can bring something else.
  */
 export async function nightly(lamp) {
@@ -98,8 +99,8 @@ export async function nightly(lamp) {
   let room = await lampRoom(lamp.night, { lit: lamp.night >= 7 });
   await speak(room, opener);
   await wait(900);
-  // The seventh night was tended, but she never said whether it gave.
-  if (lamp.night >= 7) return seventh(room, { ...lamp, lastDay: dayKey(today), lastAt: now.getTime() }, today);
+  // The seventh night was tended, and she has not said yet whether it gave.
+  if (lamp.night >= 7) return seventh(room, { ...lamp, lastDay: dayKey(today), lastAt: now.getTime() }, today, { past: true });
 
   if (lamp.night + 1 < 7 && t && NIGHT_ASK[rd.block]) {
     const answer = await askAbout(room, NIGHT_ASK[rd.block]);
@@ -121,10 +122,18 @@ export async function nightly(lamp) {
     }
   }
 
+  // The seventh night is the night to act: she is told so, and whether it gave is asked on the night
+  // after, once she has done it, not before.
+  const actTonight = lamp.night + 1 >= 7 && !!t?.act && !!rd.when?.act;
+  if (actTonight) {
+    await speak(room, tonightLine(t, { act: rd.when.act }));
+    await tap(room.el, { delay: 1400 });
+  }
+
   const next = await tend(room, lamp, today, now);
-  if (next.night >= 7) return seventh(room, next, today);
+  if (next.night >= 7 && !actTonight) return seventh(room, next, today);
   const phase = t ? t.phase : next.night < loosen ? 'before' : next.night === loosen ? 'gives' : 'after';
-  await speak(room, NIGHTLY[phase]);
+  await speak(room, actTonight ? NIGHTLY.tellMe : NIGHTLY[phase]);
   await tap(room.el, { text: 'Rest' });
   return resting(next);
 }
@@ -132,9 +141,10 @@ export async function nightly(lamp) {
 /**
  * The seventh night: has it given? "It has": the vow is returned on a night after this one. "Not yet":
  * a free closing, the lamp tied and left with the guardian. No shop and no next lamp here (doc 10 §8).
+ * past: asked on a night after the seventh.
  */
-async function seventh(room, lamp, today) {
-  await speak(room, NIGHTLY.seventh);
+async function seventh(room, lamp, today, { past = false } = {}) {
+  await speak(room, past ? NIGHTLY.seventhPast : NIGHTLY.seventh);
   const yes = h('button.btn', {}, NIGHTLY.yes);
   const no = h('button.btn.quiet', {}, NIGHTLY.notYet);
   room.below.append(h('div.row', {}, yes, no));

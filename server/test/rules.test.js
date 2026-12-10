@@ -159,6 +159,11 @@ test('later nights: counted by the calendar, with the night it gives, the night 
   // Nothing to act on, no mark: no eve.
   const t5 = R.tonightOf({ natal: 19, sealed, today: day(5), loosen: 7 });
   assert.ok(!t5.act && !t5.actEve && !t5.markEve);
+  // The seventh night can be the night to act; the lamp says so, and asks whether it gave the night after.
+  const t7 = R.tonightOf({ natal: 19, sealed, today: day(7), loosen: 5, actDay: R.dayKey(day(7)), markDay: R.dayKey(day(7)) });
+  assert.ok(t7.night === 7 && t7.act && t7.markToday && t7.phase === 'after');
+  assert.equal(tonightLine(t7, { act: 'speak' }), 'Tonight is the night to say it. Carry the mark with you.');
+  assert.ok(NIGHTLY.tellMe && NIGHTLY.seventhPast.endsWith('Has it given?'));
 });
 
 test('later nights: every block has a question and three answers; every class and answer a word back', () => {

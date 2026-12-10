@@ -583,6 +583,10 @@ export const NIGHTLY = {
   // It pressed, and tonight is not a still night: the same act again, smaller.
   again: 'Then we break its hold once more, smaller this time.',
   seventh: 'Seventh night. Has it given?',
+  // Asked on a later night: she did not say on the seventh, or the seventh was the night to act.
+  seventhPast: 'The seventh night is behind us. Has it given?',
+  // The seventh night is the night to act: whether it gave waits for the night after.
+  tellMe: 'Come back tomorrow night, and tell me if it has given.',
   yes: 'It has',
   notYet: 'Not yet',
   saidYes: 'Then tomorrow we return the vow. Come back, and bring nothing.',
