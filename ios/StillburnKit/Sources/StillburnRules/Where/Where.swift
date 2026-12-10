@@ -1,7 +1,8 @@
-// Where she is, for the help lines (A; architecture.md 3.5). S0 stub: declarations only.
-// S0 review A1: a line is copy.js CRISIS.lines' triple, [what she taps, who answers, the link], because the links
-// cannot be rebuilt from numbers (three are sms: links with a body, `other` is an https directory); the emergency
-// numbers are a list (IE has two) and empty for `other`, where the web says CRISIS.dangerElsewhere instead.
+// Where she is, for the help lines (A; architecture.md 3.5): where.js, plus the storefront (help-storefront) and the
+// help a phone that says nothing of where it is gets (no-country, Q45). A line is copy.js CRISIS.lines' triple,
+// [what she taps, who answers, the link], because the links cannot be rebuilt from numbers (three are sms: links with a
+// body, `other` is an https directory); the emergency numbers are a list (IE has two) and empty for `other`, where the
+// web says CRISIS.dangerElsewhere instead (S0 review A1).
 
 import Foundation
 
@@ -16,12 +17,62 @@ public struct HelpLine: Codable, Equatable, Sendable {
 }
 
 public enum Where {
-    /// where.js, exact.
-    public static func countryOf(zone: String, languages: [String]) -> HelpCountry { fatalError("stream A") }
+    // js: where.js#countryOf 445a7e03
+    /// where.js, exact: the zone first, because it moves with the phone; the region of her languages only when the zone
+    /// says nothing.
+    public static func countryOf(zone: String, languages: [String]) -> HelpCountry {
+        if Safety.isASCII(zone), let c = ZONES[zone] { return c }
+        if zone.utf8.starts(with: "Australia/".utf8) { return .AU }
+        if US.test(zone) { return .US }
+        if CA.test(zone) { return .CA }
+        if !SILENT.test(zone) { return .other }
+        for tag in languages {
+            let parts = tag.unicodeScalars.split(omittingEmptySubsequences: false) { $0 == "-" || $0 == "_" }
+            guard parts.count > 1 else { continue }
+            let region = JS.upper(String(String.UnicodeScalarView(parts[1])))
+            if Safety.isASCII(region), let c = REGIONS[region] { return c }
+        }
+        return .other
+    }
+
+    /// The App Store countries with their own lines, by the storefront's alpha-3 code.
+    static let storefronts: [String: HelpCountry] = ["USA": .US, "GBR": .GB, "CAN": .CA, "AUS": .AU, "IRL": .IE, "NZL": .NZ]
+
     // native: help-storefront
-    public static func helpCountry(storefront: String?, zone: String, languages: [String]) -> HelpCountry { fatalError("stream A") }
-    /// CRISIS.lines[c], or CRISIS.lines.other.
-    public static func lines(for c: HelpCountry) -> [HelpLine] { fatalError("stream A") }
+    /// The storefront's country when it is one with its own lines (Q43 a), else where.js on the zone and languages.
+    public static func helpCountry(storefront: String?, zone: String, languages: [String]) -> HelpCountry {
+        if let s = storefront, let c = storefronts[s] { return c }
+        return countryOf(zone: zone, languages: languages)
+    }
+
+    // native: no-country
+    /// Whether anything says where the phone is: a storefront, a zone that names a place, or a language with a region.
+    public static func knowsCountry(storefront: String?, zone: String, languages: [String]) -> Bool {
+        if storefront != nil || !SILENT.test(zone) { return true }
+        return languages.contains { tag in
+            let parts = tag.unicodeScalars.split(omittingEmptySubsequences: false) { $0 == "-" || $0 == "_" }
+            return parts.count > 1 && !parts[1].isEmpty
+        }
+    }
+
+    /// CRISIS.lines[c]; `other` is the international directory.
+    public static func lines(for c: HelpCountry) -> [HelpLine] { CRISIS.lines[c] }
+
     /// CRISIS.emergency[c]: the first is the one the call row dials; empty for `other`.
-    public static func emergency(for c: HelpCountry) -> [String] { fatalError("stream A") }
+    public static func emergency(for c: HelpCountry) -> [String] { CRISIS.emergency[c] }
+
+    // native: no-country
+    /// The help page's lines: those of helpCountry; with no country at all, the US lines and then the international
+    /// directory (Q45 a, map-requirements E16; the web shows the directory alone).
+    public static func helpLines(storefront: String?, zone: String, languages: [String]) -> [HelpLine] {
+        guard knowsCountry(storefront: storefront, zone: zone, languages: languages) else { return lines(for: .US) + lines(for: .other) }
+        return lines(for: helpCountry(storefront: storefront, zone: zone, languages: languages))
+    }
+
+    // native: no-country
+    /// The help page's emergency numbers: those of helpCountry; with no country at all, the US number (Q45 a).
+    public static func helpEmergency(storefront: String?, zone: String, languages: [String]) -> [String] {
+        guard knowsCountry(storefront: storefront, zone: zone, languages: languages) else { return emergency(for: .US) }
+        return emergency(for: helpCountry(storefront: storefront, zone: zone, languages: languages))
+    }
 }
