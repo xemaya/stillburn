@@ -204,3 +204,23 @@ private func folder() throws -> URL {
     store.clear()
     #expect(!store.readOnly && !FileManager.default.fileExists(atPath: file.path), "Erase everything removes it")
 }
+
+/// main.js and home.js (51d7779) keep the main screen's keys: the day she was last there and the dust left on the card,
+/// whether she has cleared thick dust, whether the main screen has been shown, the full moon's flowers' day, and a
+/// deliberate start over. A web-shaped file with them reads, and they are written back under the web's names.
+@Test func theMainScreensKeysReadAndWriteAsTheWebsDo() throws {
+    let web = #"{"chart":{"birth":"1994-03-02","natal":11,"guardian":"acala"},"invited":true,"seen":"2026-12-10","dust":2,"dustLearned":true,"homeSeen":true,"flowersDay":"2026-12-24","fresh":true}"#
+    let s = try JSONDecoder().decode(PhoneState.self, from: Data(web.utf8))
+    #expect(s.seen == DayKey("2026-12-10") && s.dust == 2 && s.dustLearned == true && s.homeSeen == true)
+    #expect(s.flowersDay == DayKey("2026-12-24") && s.fresh == true)
+    let enc = JSONEncoder()
+    enc.outputFormatting = [.sortedKeys]
+    let back = String(decoding: try enc.encode(s), as: UTF8.self)
+    for key in [#""seen":"2026-12-10""#, #""dust":2"#, #""dustLearned":true"#, #""homeSeen":true"#, #""flowersDay":"2026-12-24""#, #""fresh":true"#] {
+        #expect(back.contains(key), "\(key)")
+    }
+    // A file from before them has none, and writes none.
+    let old = try JSONDecoder().decode(PhoneState.self, from: Data(#"{"invited":true}"#.utf8))
+    #expect(old.seen == nil && old.dust == nil && old.homeSeen == nil && old.fresh == nil)
+    #expect(!String(decoding: try enc.encode(old), as: UTF8.self).contains("seen"))
+}

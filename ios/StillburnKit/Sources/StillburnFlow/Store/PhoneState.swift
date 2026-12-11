@@ -12,10 +12,23 @@ nonisolated public struct PhoneState: Codable, Equatable, Sendable {
     public var invited: Bool?
     public var lamp: StoredLamp?
     public var past: [PastLamp]?
+    // The main screen (home.js, main.js 51d7779; C).
+    /// The civil day she was last on the main screen.
+    public var seen: DayKey?
+    /// The dust left on the card that day (dust.js level, 0...3): back the same day, it is still there.
+    public var dust: Int?
+    /// She has cleared thick dust once: no hint after that.
+    public var dustLearned: Bool?
+    /// The main screen has been shown once: the first note is said only before.
+    public var homeSeen: Bool?
+    /// The day the full moon's flowers fell, so they fall once that day.
+    public var flowersDay: DayKey?
+    /// Started over on purpose (?reset): the server's guardian is not taken back until the new run has its own.
+    public var fresh: Bool?
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case v, warm, chart, invited, lamp, past }
+    enum CodingKeys: String, CodingKey { case v, warm, chart, invited, lamp, past, seen, dust, dustLearned, homeSeen, flowersDay, fresh }
 
     /// A file without `v` is version 1, as the web's.
     public init(from decoder: Decoder) throws {
@@ -26,6 +39,12 @@ nonisolated public struct PhoneState: Codable, Equatable, Sendable {
         invited = try c.decodeIfPresent(Bool.self, forKey: .invited)
         lamp = try c.decodeIfPresent(StoredLamp.self, forKey: .lamp)
         past = try c.decodeIfPresent([PastLamp].self, forKey: .past)
+        seen = try c.decodeIfPresent(DayKey.self, forKey: .seen)
+        dust = try c.decodeIfPresent(Int.self, forKey: .dust)
+        dustLearned = try c.decodeIfPresent(Bool.self, forKey: .dustLearned)
+        homeSeen = try c.decodeIfPresent(Bool.self, forKey: .homeSeen)
+        flowersDay = try c.decodeIfPresent(DayKey.self, forKey: .flowersDay)
+        fresh = try c.decodeIfPresent(Bool.self, forKey: .fresh)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -36,6 +55,12 @@ nonisolated public struct PhoneState: Codable, Equatable, Sendable {
         try c.encodeIfPresent(invited, forKey: .invited)
         try c.encodeIfPresent(lamp, forKey: .lamp)
         try c.encodeIfPresent(past, forKey: .past)
+        try c.encodeIfPresent(seen, forKey: .seen)
+        try c.encodeIfPresent(dust, forKey: .dust)
+        try c.encodeIfPresent(dustLearned, forKey: .dustLearned)
+        try c.encodeIfPresent(homeSeen, forKey: .homeSeen)
+        try c.encodeIfPresent(flowersDay, forKey: .flowersDay)
+        try c.encodeIfPresent(fresh, forKey: .fresh)
     }
 }
 
