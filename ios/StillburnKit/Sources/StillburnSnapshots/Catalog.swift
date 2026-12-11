@@ -166,24 +166,11 @@ final class CatalogBuilder {
                 let it = stage.add(r, .buttons(ButtonGroup(buttons: group.map(Self.button))), fades: group[0].has("fade"))
                 on(it, group[0])
                 match(it, "button.btn", union(group.map(\.box)), x: true, key: true)
-            } else if isHelp(n) && s.kind == .help {
-                // The crisis page: h1, p, the lines, the danger line, the emergency line and the page link, as one item.
-                var run = [n]
-                while i + 1 < nodes.count, isHelp(nodes[i + 1]) {
-                    i += 1
-                    run.append(nodes[i])
-                }
-                let it = stage.add(r, help(run))
-                match(it, "help (h1 .. a.more)", union(run.map(\.box)), x: true, key: true)
             } else {
                 try await element(n, screen: s, region: r)
             }
             i += 1
         }
-    }
-
-    private func isHelp(_ n: DOMNode) -> Bool {
-        n.tag == "h1" || n.tag == "a" || (n.tag == "p" && n.classes.isEmpty)
     }
 
     private func element(_ n: DOMNode, screen s: Screen, region r: Region) async throws {
@@ -202,7 +189,16 @@ final class CatalogBuilder {
         case "div" where n.has("below"):
             try await fill(n.kids, screen: s, region: s.below)
         case "div" where n.has("giftbox"):
-            try await fill(n.kids, screen: s, region: r)
+            // lamp.js giveToLamp's box: one item, its field, note and row judged as parts.
+            let input = n.kids.first { $0.tag == "input" }, note = n.kids.first { $0.has("note") }
+            let row = n.kids.first { $0.has("row") }
+            let field = FieldSpec(label: input?.p ?? "", placeholder: input?.p ?? "", maxLength: input?.m ?? 90, multiline: false,
+                                  initial: input?.v ?? "", kind: .gift)
+            let it = add(n, r, .giftBox(field, note: note?.text ?? "",
+                                        buttons: ButtonGroup(buttons: row?.kids.filter { $0.tag == "button" }.map(Self.button) ?? [])))
+            for (el, part) in [(input, "field"), (note, "note"), (row, "row")] {
+                if let el { match(it, el.e, el.box, x: true, key: true, part: part) }
+            }
         case "p" where n.has("voice") || (n.has("matter") && !n.kids.isEmpty):
             let style: Voice = n.has("matter") ? .matter : n.has("dim") ? .dim : n.has("big") ? .big : n.has("quiet") ? .quiet
                 : n.has("small") ? .small : .voice
@@ -284,13 +280,19 @@ final class CatalogBuilder {
             // The controls sheet's two ticks, off and on: the rest with its agreements alone.
             ticks(n, n.kids, r, links: [], buttons: [], foot: "")
         case "div" where n.has("helpbox"):
-            add(n, r, help(n.kids))
+            // keeping.js's help view: one item, each of its parts judged where the web lays it.
+            let it = add(n, r, .helpLines(Self.helpBox(n.kids)))
+            for (i, k) in n.kids.enumerated() { match(it, k.e, k.box, x: true, key: true, part: "part\(i)") }
         case "div" where n.has("links"):
             add(n, r, .links(n.kids.map { LinkSpec(label: $0.text, target: Self.target($0.h)) }))
         case "p" where n.has("forget-status"):
             add(n, r, .status(n.text))
-        case "p" where sheet && n.classes.isEmpty:
+        case "p" where (sheet || s.kind == .help) && n.classes.isEmpty:
             add(n, r, .para(n.text))
+        case "a" where s.kind == .help && n.has("more"):
+            add(n, r, .helpMore(n.text))
+        case "a" where s.kind == .help:
+            add(n, r, .helpLine(Self.helpLine(n)))
         case "div" where n.has("plan"):
             add(n, r, .plan(n.kids.map { PlanRow(icon: Self.icon($0), text: $0.first { $0.tag == "p" }?.text ?? "") }))
         case "div" where n.has("lotline"):
@@ -316,14 +318,21 @@ final class CatalogBuilder {
             let state: OrbState = orb.map { o in
                 o.has("gold") ? .gold : o.has("flicker") ? .flicker : o.has("out") ? .out : o.has("idle") ? .idle : .held
             } ?? .idle
-            let it = add(n, r, .orb(state), key: false)
+            // lamp.js returnVow appends div.vow-seal > seal(bija, small) into the orb-hit: the orb's inside.
+            let vowSeal = n.kids.first { $0.has("vow-seal") }.flatMap { v in v.first { $0.has("seal") } }.map { seal in
+                SealSpec(bija: seal.text, small: seal.has("small"), vow: true, stamped: seal.has("stamped"))
+            }
+            let it = add(n, r, .orb(state, vowSeal: vowSeal), key: false)
             if orb?.has("away") == true { stage.set(it, .away) }
         case "div" where n.has("nights"):
             let it = add(n, r, .nights(lit: n.kids.filter { $0.has("lit") }.count), key: false)
             if n.has("gold") { stage.set(it, .gold) }
         case "div" where n.has("seal") || n.has("vow-seal") || (n.classes.isEmpty && n.b[2] == 134 && n.b[3] == 134):
-            let it = add(n, r, .seal(SealSpec(bija: n.text, small: n.has("small"), vow: n.has("vow-seal"))), key: false)
-            if n.has("stamped") { stage.set(it, .stamped) }
+            // clearing.js's seal act holds the seal in a bare div (`held`): the item is the holder.
+            let seal = n.has("seal") ? n : n.first { $0.has("seal") } ?? n
+            let it = add(n, r, .seal(SealSpec(bija: n.text, small: seal.has("small"), vow: n.has("vow-seal"), held: n.classes.isEmpty,
+                                              stamped: seal.has("stamped"))), key: false)
+            if seal.has("stamped") { stage.set(it, .stamped) }
         case "div" where n.has("plate"):
             let it = add(n, r, .plate(PlateSpec(guardian: .akasagarbha, eyes: [], haze: view.name.hasSuffix("plate-haze"))), key: false)
             for f in [Flag.small, .closeup, .awake] where n.has(f.rawValue) { stage.set(it, f) }
@@ -347,7 +356,9 @@ final class CatalogBuilder {
             let mark = MarkGlyph(bija: "", lines: [1, 0, 1, 1, 0, 1], moving: 1, natal: 0, label: "", day: nil, stamp: "")
             add(n, r, .mark(mark, traced: n.has("lit")), key: false)
         case "div" where n.has("giftwords") || n.has("giftline"):
-            add(n, r, .giftWords(n.kidTexts.isEmpty ? n.text : n.kidTexts.joined(separator: " ")), key: false)
+            // lamp.js's div.giftline each in div.giftwords; the vow night's are div.giftwords.fade > div.giftline.dim.
+            let vow = n.has("fade") || n.has("dim") || n.kids.contains { $0.has("dim") }
+            add(n, r, .giftWords(lines: n.kidTexts.isEmpty ? [n.text] : n.kidTexts, vow: vow), key: false)
         case "div" where n.kids.count == 2 && n.kids[1].has("deva"):
             add(n, r, .guardianName(name: n.kids[0].text, deva: n.kids[1].text))
         case "div" where n.kids.count == 2 && n.kids[0].has("meta") && (n.kids[1].has("meta") || n.kids[1].has("note")):
@@ -406,22 +417,22 @@ final class CatalogBuilder {
         boxes.dropFirst().reduce(boxes.first ?? .zero) { $0.union($1) }
     }
 
-    /// help.js helpLines: the lines before the danger paragraph are the country's; the one after it is the emergency
-    /// number.
-    private func help(_ nodes: [DOMNode]) -> Content {
-        var lines: [HelpLine] = []
-        var emergency: [String] = []
-        var paragraphs = 0
-        for n in nodes {
-            if n.tag == "p" { paragraphs += 1 }
-            guard n.tag == "a", !n.has("more") else { continue }
-            if paragraphs >= 2, let h = n.h, h.hasPrefix("tel:") {
-                emergency.append(String(h.dropFirst(4)))
-            } else {
-                lines.append(HelpLine(what: n.own, service: n.kids.last?.text ?? "", href: n.h ?? ""))
-            }
-        }
-        return .helpLines(country: .US, lines: lines, emergency: emergency)
+    /// help.js helpLines, from the web's elements in its order: the title, the word, the country's lines, the danger
+    /// line, the emergency line when there is a number, and the page link.
+    static func helpBox(_ kids: [DOMNode]) -> HelpBox {
+        let paras = kids.indices.filter { kids[$0].tag == "p" }
+        let danger = paras.count > 1 ? paras[1] : kids.count
+        let rows = kids.enumerated().filter { $0.element.tag == "a" && !$0.element.has("more") }
+        return HelpBox(title: kids.first { $0.tag == "h1" }?.text ?? "", body: paras.first.map { kids[$0].text } ?? "",
+                       lines: rows.filter { $0.offset < danger }.map { helpLine($0.element) },
+                       danger: paras.count > 1 ? kids[danger].text : "",
+                       call: rows.first { $0.offset > danger }.map { helpLine($0.element) },
+                       more: kids.first { $0.has("more") }?.text ?? "")
+    }
+
+    /// `a [what | span who]` with its href.
+    static func helpLine(_ n: DOMNode) -> HelpLine {
+        HelpLine(what: n.own, service: n.kids.last?.text ?? "", href: n.h ?? "")
     }
 
     private func lot(_ n: DOMNode) -> ReadingPart {
