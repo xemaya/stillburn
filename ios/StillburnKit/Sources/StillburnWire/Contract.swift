@@ -353,7 +353,7 @@ public enum FunnelEvent: Sendable, Equatable {
     case arrive(hour: Int)
     case breath(bucket: String)                 // flash | short | even | deep | long
     case take(object: WarmObject, switched: Bool)
-    case birth, wipe, eyes, seal, turn
+    case birth, seal, turn
     /// The guardian appeared in its light (opening.js 51d7779).
     case appear
     /// The main screen (home.js): the dust found there (dust.js level) and where the lamp stands.
@@ -393,8 +393,6 @@ public enum FunnelEvent: Sendable, Equatable {
         case .breath(let b): return ev("breath", ["bucket": .word(b)])
         case .take(let o, let s): return ev("take", ["object": .word(o.rawValue), "switched": .bool(s)])
         case .birth: return ev("birth")
-        case .wipe: return ev("wipe")
-        case .eyes: return ev("eyes")
         case .seal: return ev("seal")
         case .turn: return ev("turn")
         case .appear: return ev("appear")

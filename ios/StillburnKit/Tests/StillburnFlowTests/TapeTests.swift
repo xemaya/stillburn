@@ -99,15 +99,18 @@ func goldenAPILines(_ id: String) throws -> [String] {
     #expect(me.wallet.balance == 1 && me.wallet.free == 1)
     #expect(me.lamps.isEmpty && me.litLamp == nil)
 
-    // opening.js: arrive, breathe, take, the birth date (only the mansion and guardian leave the phone), the plate.
+    // opening.js: arrive, breathe, take, the birth date, the guardian appearing, the plate sealed; then her star and
+    // guardian (only the mansion and guardian leave the phone).
     await api.record(.arrive(hour: 21))
     await api.record(.breath(bucket: "even"))
     await api.record(.take(object: .lamp, switched: false))
     await api.record(.birth)
-    try await api.setProfile(ProfileRequest(mansion: 15, guardian: .amitabha))
-    await api.record(.wipe)
-    await api.record(.eyes)
+    await api.record(.appear)
     await api.record(.seal)
+    try await api.setProfile(ProfileRequest(mansion: 15, guardian: .amitabha))
+    // home.js: the main screen, no lamp yet; main.js: something on her mind, so the account is read again.
+    await api.record(.home(dust: 0, lamp: .none))
+    await api.record(.ask)
     me = try #require(try await api.me())
     #expect(me.user.guardian == .amitabha && me.user.mansion == 15)
 
@@ -147,6 +150,8 @@ func goldenAPILines(_ id: String) throws -> [String] {
                                                   remedy: slots.remedy, lot: 54, grade: .hand, loosenNight: 5, matter: matter))
     #expect(lit.night == 1 && lit.id == TapeAPI.uuid(3))
     await api.record(.lamp)
+    // home.js: back on the main screen, the lamp lit.
+    await api.record(.home(dust: 0, lamp: .lit))
 
     #expect(api.failures.isEmpty, "\(api.failures.joined(separator: "; "))")
     #expect(api.unmatched.isEmpty, "\(api.unmatched.map(\.describe))")
@@ -154,7 +159,7 @@ func goldenAPILines(_ id: String) throws -> [String] {
     let mine = apiLines(log)
     let golden = try goldenAPILines("F02")
     #expect(mine == golden, "\(firstDifference(golden.joined(separator: "\n"), mine.joined(separator: "\n")))")
-    #expect(mine.count == 27)
+    #expect(mine.count == 29)
 }
 
 // MARK: Matching
