@@ -2,7 +2,7 @@
 // accessibility action that answers a gesture without making it (hold-a11y, A11yReplies).
 //
 // Views call only `stage.press` (the gesture's events: down, up, progress, a pick) and `stage.answer` (its reply).
-// Holds, the ring, the breath and the wipe run on raw time (performance.now() on the web), never stage time.
+// Holds, the ring and the breath run on raw time (performance.now() on the web), never stage time.
 
 import SwiftUI
 import StillburnRules

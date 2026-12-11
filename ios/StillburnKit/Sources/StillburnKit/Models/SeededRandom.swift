@@ -1,4 +1,4 @@
-// A small seeded generator (E): the particles, the dust, the haze's clouds and the lights draw from it, so a frame is
+// A small seeded generator (E): the particles, the dust, the petals and the lights draw from it, so a frame is
 // the same every time it is drawn (architecture.md 9.6: particles are deterministic with a seed). SplitMix64.
 
 import Foundation
