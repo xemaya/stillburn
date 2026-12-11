@@ -223,7 +223,8 @@ const PORTED = {
   'where.js': { timeZone: 'the zone is passed in (Intl in the browser)' },
 };
 /** Units of other modules that StillburnRules ports (Compose): these must have a marker; the rest are B's. */
-const PORTED_ELSEWHERE = { 'asking.js': ['markFor'], 'reading.js': ['actNight', 'compose'], 'mark.js': ['markOf', 'markOfLamp', 'stampOf'] };
+const PORTED_ELSEWHERE = { 'asking.js': ['markFor'], 'reading.js': ['actNight', 'compose'], 'mark.js': ['markOf', 'markOfLamp', 'stampOf'],
+  'lines.js': ['lineFor', 'gcd'], 'dust.js': ['dustLevel'] };
 
 function unitsOf(root, file) {
   const p = path.join(root, '..', 'web/js', file);
