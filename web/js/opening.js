@@ -1,5 +1,5 @@
 // The opening: the door, the warm-up (the hour, the breath, the object) and inviting the guardian
-// (the birth night, the haze, the eyes, the name, the seal). docs/review-2026-12-08/09-the-opening.md
+// (the birth night, its appearing, the name, the seal). docs/review-2026-12-08/09-the-opening.md
 
 import { h, screen, say, tap, wait, hint, vanish, clicked, hold, centreOf } from './ui.js';
 import { api } from './api.js';
@@ -8,8 +8,8 @@ import {
   arrivalLine, arrivalMeta, BREATH, BREATH_PROMPT, breathOf, TAKE_PROMPT, OBJECTS, hesitationLine, WARM_CLOSE,
   INVITE, GUARDIANS, GATE,
 } from './copy.js';
-import { OBJECT_SVG, seal } from './glyphs.js';
-import { dissolveToPoint, flare, haze } from './fx.js';
+import { seal } from './glyphs.js';
+import { appearLight, dissolveToPoint, flare, flowers, preloadLight } from './fx.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -127,7 +127,8 @@ export async function take() {
   const grid = h('div.objects.fade');
   const keys = ['lamp', 'key', 'thread', 'paper'];
   const btns = keys.map((k, i) => {
-    const b = h('button.obj', { 'aria-label': OBJECTS[k].name, svg: OBJECT_SVG[k], style: { animationDelay: `${-i * 1.7}s` } });
+    const b = h('button.obj', { 'aria-label': OBJECTS[k].name, style: { animationDelay: `${-i * 1.7}s` } },
+      h('img', { src: `/img/objects/${k}.png`, alt: '', draggable: 'false' }));
     grid.append(b);
     return [b, k];
   });
@@ -212,6 +213,7 @@ export async function birth() {
   await clicked(give);
   const date = valid();
   const chart = chartOf(date);
+  preloadLight(chart.guardian);
   api.event('birth');
 
   // The date turns to light and goes up to the one who will know her by it. Her star is not
@@ -233,84 +235,39 @@ export async function birth() {
 
 export async function inviteGuardian(chart, warm) {
   const g = GUARDIANS[chart.guardian];
+  preloadLight(chart.guardian);
   const el = await screen('plate-screen');
   const slot = h('div.slot');
-  const img = h('img', { src: `/assets/plates/${chart.guardian}.jpg`, alt: '', draggable: 'false' });
-  const inner = h('div.plate-in', {}, img);
-  const plate = h('div.plate', {}, inner);
-  const cover = h('canvas.haze', { 'aria-label': 'Haze' });
-  plate.append(cover);
+  const src = `/img/plates/${chart.guardian}.png`;
+  const img = h('img', { src, alt: '', draggable: 'false' });
+  const inner = h('div.plate-in', {}, h('img.glow', { src, alt: '', 'aria-hidden': 'true' }), img);
+  const plate = h('div.plate.unseen', {}, inner);
   el.append(slot, plate);
   await img.decode().catch(() => {});
 
-  // Wipe away the haze.
-  let line = say(slot, INVITE.wipe, { cls: 'voice small' });
+  // It appears: its light seeps out of the card's own engraving (js/lights), and it is there.
+  let line = say(slot, INVITE.waiting, { cls: 'voice small' });
   await line.done;
-  const wipeHint = hint(el, INVITE.wipeHint, 1600);
-  await haze(cover, 0.55);
-  wipeHint.clear();
-  cover.remove();
-  api.event('wipe');
-
-  // Open its eyes. First move in on the face, so the eyes are big enough to touch on a phone.
-  await vanish(line, 400);
-  const face = { x: (g.eyes[0][0] + g.eyes[1][0]) / 2, y: (g.eyes[0][1] + g.eyes[1][1]) / 2 };
-  const zoom = 2.8;
-  inner.style.transformOrigin = `${face.x}% ${face.y}%`;
-  plate.style.setProperty('--zoom', zoom);
-  plate.classList.add('closeup');
-  line = say(slot, INVITE.eyes, { cls: 'voice small' });
-  await Promise.all([line.done, wait(1500)]);
-  const eyeHint = hint(el, INVITE.eyesHint, 1400);
-  // Where each eye sits once the image is scaled about the face.
-  const eyes = g.eyes.map(([x, y]) => {
-    const left = face.x + (x - face.x) * zoom;
-    const top = face.y + (y - face.y) * zoom;
-    const e = h('div.eye', { role: 'button', 'aria-label': 'Eye', style: { left: `${left}%`, top: `${top}%` } }, h('i'));
-    plate.append(e);
-    return e;
-  });
-  await new Promise((resolve) => {
-    const open = (e) => {
-      if (!e || e.classList.contains('done')) return;
-      e.classList.add('done');
-      const c = centreOf(e);
-      flare(c.x, c.y, { r: 18, color: '#FF8E7E', ms: 800 });
-      if (eyes.every((x) => x.classList.contains('done'))) {
-        plate.removeEventListener('pointerdown', down);
-        resolve();
-      }
-    };
-    // A touch opens whichever unopened eye is nearest, so the two never compete for one finger.
-    const down = (ev) => {
-      ev.preventDefault();
-      let best = null;
-      let bestD = Infinity;
-      for (const e of eyes) {
-        if (e.classList.contains('done')) continue;
-        const c = centreOf(e);
-        const d = Math.hypot(c.x - ev.clientX, c.y - ev.clientY);
-        if (d < bestD) { bestD = d; best = e; }
-      }
-      if (bestD <= 64) open(best);
-    };
-    plate.addEventListener('pointerdown', down);
-    for (const e of eyes) e.addEventListener('click', () => open(e)); // assistive technology
-  });
-  eyeHint.clear();
-  api.event('eyes');
-  await wait(600);
+  await wait(700);
+  const r = plate.getBoundingClientRect();
+  const [[lx, ly], [rx, ry]] = g.eyes;
+  const brow = { x: r.left + (r.width * (lx + rx)) / 200, y: r.top + (r.height * ((ly + ry) / 2 - 2.6)) / 100 };
+  api.event('appear');
+  const light = appearLight(chart.guardian, brow, r);
+  await wait(900);
+  plate.classList.add('appearing');
+  // The light resolves by the clock; this is only a backstop so the first run can never stall here.
+  await Promise.race([light, new Promise((r) => setTimeout(r, 9000))]); // real seconds, not wait(): never cut the light short
   plate.classList.add('awake');
-  eyes.forEach((e) => e.classList.add('glint'));
-  await wait(2000);
-  eyes.forEach((e) => e.remove());
-  plate.classList.remove('closeup');
-  await wait(1500);
+  // Flowers fall once it is there: nothing from outside competes with its own light while it comes.
+  const rain = flowers({ avoid: plate });
+  await wait(600);
 
   // Its name, then its first words: who was watching, what it saw, what it is.
   await vanish(line, 400);
   const name = h('div.fade', {}, h('h1.title', {}, g.name), h('div.deva', {}, g.deva));
   slot.append(name);
+  rain.avoid(name); // the flowers part around its name and words too, so nothing falls on what is being read
   await wait(60);
   name.classList.add('on');
   await wait(1800);
@@ -318,10 +275,12 @@ export async function inviteGuardian(chart, warm) {
   await wait(900);
   const saw = (BREATH.find((b) => b.key === warm?.bucket) || BREATH[1]).callback;
   const words = say(el, `${INVITE.watching} ${saw} ${g.own}`, { cls: 'voice small', stagger: 1500 });
+  rain.avoid(words);
   await words.done;
   await tap(el);
 
-  // The seal.
+  // The seal. The flowers were for its appearing; they settle now.
+  rain.stop();
   await Promise.all([vanish(plate, 600), vanish(words, 600), vanish(name, 600)]);
   slot.style.minHeight = '0';
   const s = seal(g.bija);

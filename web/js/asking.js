@@ -9,7 +9,7 @@ import {
 } from './copy.js';
 import { flagsCrisis } from './safety.js';
 import { declineOf } from './bounds.js';
-import { OBJECT_SVG, hexagram, seal } from './glyphs.js';
+import { hexagram, seal } from './glyphs.js';
 import { dissolveToPoint, flare } from './fx.js';
 import { keepingEntry } from './keeping.js';
 
@@ -29,11 +29,22 @@ function planFrom(r) {
   };
 }
 
-/** The four doors. `note`, under them: no lamp left, so she knows before she tells anything (doc 07 §9.1). */
+/** A quiet way back to the main screen, for every step before her words are given. */
+function notNow(el, where) {
+  const b = h('button.btn.quiet.fade', {}, ASK.notNow);
+  el.append(b);
+  return [b, null, where];
+}
+
+/**
+ * The four doors, with what the asking is for above them. `note`, under them: no lamp left, so she
+ * knows before she tells anything (doc 07 §9.1). Resolves null if she goes back to the main screen.
+ */
 export async function doors(guess, { note = null } = {}) {
   const el = await screen();
   keepingEntry(el);
   const v = say(el, ASK.bring);
+  const what = h('div.note.fade', {}, ASK.what);
   const row = h('div.doors.fade');
   const btns = DOORS.map((d) => {
     const b = h(`button.door${d === guess ? '.lit' : ''}`, { 'aria-label': DOOR_NAMES[d] },
@@ -41,13 +52,15 @@ export async function doors(guess, { note = null } = {}) {
     row.append(b);
     return [b, d];
   });
-  el.append(row);
+  el.append(what, row);
   const said = note ? h('div.note.plain.fade.doors-note', {}, note) : null;
   if (said) el.append(said);
+  const [away] = notNow(el);
   await v.done;
-  row.classList.add('on');
-  said?.classList.add('on');
-  const door = await choose(btns);
+  for (const x of [what, row, said, away]) x?.classList.add('on');
+  const door = await choose([...btns, [away, null]]);
+  if (!door) { api.event('notnow', { where: 'door' }); return null; }
+  await Promise.all([vanish(away, 300), vanish(what, 300)]);
   btns.find(([, d]) => d === door)[0].classList.add('open');
   row.classList.add('chosen');
   api.event('door', { door, hit: door === guess });
@@ -69,9 +82,13 @@ export async function shadows(door) {
     return [b, s.key];
   });
   el.append(list);
+  const [away] = notNow(el);
   await v.done;
   list.classList.add('on');
-  const key = await choose(btns);
+  away.classList.add('on');
+  const key = await choose([...btns, [away, null]]);
+  if (!key) { api.event('notnow', { where: 'shadow' }); return null; }
+  away.remove();
   const chosen = btns.find(([, k]) => k === key)[0];
   chosen.classList.add('on');
   list.classList.add('chosen');
@@ -96,13 +113,17 @@ export async function tell(door, shadow, { ai = false } = {}) {
   const note = h(ai ? 'div.note.plain' : 'div.note', {}, ai ? ASK.tellNote : ASK.tellNoteLocal);
   const give = h('button.btn', { disabled: true }, ASK.give);
   el.append(ta, note, give);
+  const [away] = notNow(el);
+  away.classList.add('on');
   await v.done;
   ta.focus();
   ta.setSelectionRange(ta.value.length, ta.value.length);
   const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
   const need = words(starter) + 2;
   ta.addEventListener('input', () => { give.disabled = words(ta.value) < need; });
-  await clicked(give);
+  const went = await choose([[give, true], [away, false]]);
+  if (!went) { api.event('notnow', { where: 'tell' }); return null; }
+  away.remove();
   const text = ta.value.trim();
   api.event('tell', { words: words(text) });
   if (flagsCrisis(text)) return { crisis: true, local: true };
@@ -268,7 +289,7 @@ export async function planAhead({ plan, guardian, sealed }) {
     s.classList.add('stamped');
     rows.push([icon(s), PLAN.mark(day)]);
   }
-  rows.push([svg(OBJECT_SVG.lamp), PLAN.lamp]);
+  rows.push([icon(h('img', { src: '/img/objects/lamp.png', alt: '', draggable: 'false' })), PLAN.lamp]);
   const list = h('div.plan');
   el.append(list);
   for (const [ic, text] of rows) {

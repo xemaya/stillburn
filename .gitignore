@@ -10,3 +10,5 @@ server/.env
 
 # eval results (server/eval/run.js): never committed
 server/eval/results/
+# python caches (web/lab tools)
+__pycache__/

@@ -135,19 +135,32 @@ export const INVITE = {
   birth: 'Every guardian knows its own by the night they were born. Tell it yours.',
   birthNote: 'It stays on this phone.',
   give: 'Give it',
-  wipe: 'It has waited a long time.',
-  wipeHint: 'Wipe away the haze',
-  eyes: 'An image is only wood until its eyes are opened.',
-  eyesHint: 'Touch its eyes',
+  waiting: 'Someone has waited a long time for you.',
   watching: 'It was me, watching.',
   seal: "Press here, and I'll stand at your door from tonight.",
   sealHint: 'Press and hold',
+};
+
+// ---------------------------------------------------------------- the main screen
+
+export const HOME = {
+  ask: 'I have something on my mind',
+  dustHint: 'Tap lightly',
+  away: 'There you are.',
+  first: "I'm here every night. Come when you like.",
+  tend: 'Tend the lamp',
+  lit: 'Lit until tomorrow night',
+  returnVow: 'Return the vow',
+  seventh: 'The seventh night',
+  fullMoon: 'Full moon',
 };
 
 // ---------------------------------------------------------------- the asking
 
 export const ASK = {
   bring: 'Bring me what weighs on you.',
+  notNow: 'Not tonight',
+  what: "We'll name it, find the night it gives, and keep a lamp for it for seven nights.",
   hit: 'I thought so.',
   miss: 'Not that one, then. That one can wait. This one first.',
   shadow: "There's a shadow on it. Which one?",
@@ -573,7 +586,7 @@ export const LAMP = {
 
 export const NIGHTLY = {
   earlier: "Earlier than last night. It's lighter, isn't it?",
-  later: 'Later tonight. It held on to you longer today.',
+  later: "Later than last night. The lamp doesn't mind the hour.",
   same: "Same hour as last night. You're keeping time with me.",
   missed: 'You missed a night. I kept the lamp anyway.',
   // Said once the lamp is tended, by where tonight falls against the night it gives.

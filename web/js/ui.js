@@ -1,6 +1,6 @@
 // Small DOM helpers: screens, lines that fade in by sentence, taps, holds.
 
-import { reduceMotion } from './fx.js';
+import { reduceMotion, settleFlowers } from './fx.js';
 
 const params = new URLSearchParams(location.search);
 /** ?fast speeds everything up and makes holds a tap; for walking the flow while building it. */
@@ -38,6 +38,7 @@ let current = null;
 export async function screen(...classes) {
   const next = h(['section', 'screen', ...classes].join('.'));
   if (current) {
+    settleFlowers();
     current.classList.remove('in');
     await wait(560);
     current.remove();
@@ -136,6 +137,7 @@ export function hold(el, { ms = 800, accumulate = false, onProgress = () => {}, 
     let done = false;
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     const finish = () => {
+      removeEventListener('blur', stop);
       done = true;
       down = false;
       cancelAnimationFrame(raf);
@@ -155,7 +157,7 @@ export function hold(el, { ms = 800, accumulate = false, onProgress = () => {}, 
     const start = (e) => {
       if (done) return;
       e.preventDefault();
-      el.setPointerCapture?.(e.pointerId);
+      if (e.pointerId != null) el.setPointerCapture?.(e.pointerId);
       onDown();
       if (FAST) return finish();
       down = true;
@@ -173,6 +175,14 @@ export function hold(el, { ms = 800, accumulate = false, onProgress = () => {}, 
     el.addEventListener('pointerup', stop);
     el.addEventListener('pointercancel', stop);
     el.addEventListener('lostpointercapture', stop);
+    // Space or Enter held down works the same, for keyboards and switch control.
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    const isKey = (e) => e.key === ' ' || e.key === 'Enter';
+    el.addEventListener('keydown', (e) => { if (isKey(e) && !e.repeat) { e.preventDefault(); start(e); } });
+    el.addEventListener('keyup', (e) => { if (isKey(e)) stop(); });
+    // A key held while focus or the window goes elsewhere never sends its keyup: count that as letting go.
+    el.addEventListener('blur', stop);
+    addEventListener('blur', stop);
   });
 }
 

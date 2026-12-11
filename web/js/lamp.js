@@ -1,19 +1,18 @@
-// The lamp: the first night, the nights after, returning the vow.
+// The lamp: the first night, the nights after, returning the vow. Each starts at the main screen and,
+// at Rest, goes back to it (home.js), which shows the lamp at rest.
 
-import { h, screen, say, tap, wait, holdHint, hold, vanish, choose, clicked, centreOf } from './ui.js';
+import { h, screen, say, tap, wait, holdHint, hold, vanish, choose, centreOf } from './ui.js';
 import { api, account, local } from './api.js';
 import { civilOf, daysBetween, dayKey, parseDayKey, shadowOf, tonightOf } from './rules.js';
 import {
-  ANSWERS, GIFT, GUARDIANS, LAMP, MARK, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, PAYWALL, READING, VOW, tonightLine,
+  ANSWERS, GIFT, GUARDIANS, LAMP, NIGHT_ASK, NIGHT_REPLY, NIGHTLY, PAYWALL, READING, VOW, tonightLine,
 } from './copy.js';
 import { flagsCrisis } from './safety.js';
 import { crisis } from './help.js';
-import { keepingEntry } from './keeping.js';
 import { dissolveToPoint, flare } from './fx.js';
 import { clearAgain } from './clearing.js';
 import { seal } from './glyphs.js';
 import { packs as packList } from './paywall.js';
-import { markOfLamp, showMark } from './mark.js';
 
 function lampView(el, night, { lit = true } = {}) {
   const orb = h(`div.orb${lit ? '.flicker' : '.out'}`, { style: { '--s': '1.7' } });
@@ -46,25 +45,6 @@ export async function firstLamp({ reading, warm }) {
   const v = say(el, words.join(' '), { cls: 'voice small', stagger: 1400 });
   await v.done;
   await tap(el, { text: 'Rest' });
-  return resting(local.get().lamp);
-}
-
-/** The lamp, lit, until tomorrow night. */
-export async function resting(lamp) {
-  const el = await screen();
-  keepingEntry(el);
-  lampView(el, lamp.night);
-  const words = lamp.night < 7 || !lamp.vow ? LAMP.resting : lamp.vow === 'yes' ? NIGHTLY.saidYes : NIGHTLY.saidNo;
-  el.append(h('p.voice.small', {}, words));
-  el.append(h('div.note', { style: { maxWidth: '18em' } }, lamp.reading?.line || ''));
-  // The mark given with this lamp, to see again or keep, until the lamp closes.
-  const mark = markOfLamp(lamp, local.get().chart);
-  if (mark) {
-    const again = h('button.btn.quiet', { type: 'button' }, MARK.again(mark.label));
-    again.addEventListener('click', () => showMark(mark));
-    el.append(again);
-  }
-  return new Promise(() => {});
 }
 
 // Minutes since six in the evening, so that one in the morning counts as later than eleven at night.
@@ -75,13 +55,14 @@ const evening = (d) => (d.getHours() * 60 + d.getMinutes() - 18 * 60 + 1440) % 1
  * the block, a word back and what kind of night it is, perhaps the act again, one thing given to the
  * lamp, and the lamp tended. Night 7 asks whether it has given, or, when it is the night to act, says
  * so and asks on the night after. No model at night.
- * After the seventh night the lamp closes, and this resolves so she can bring something else.
+ * Reached from the main screen when the lamp is due. Resolves 'bring' when, after the vow is returned,
+ * she chose to bring something else; otherwise it resolves at Rest, back to the main screen.
  */
 export async function nightly(lamp) {
   const now = new Date();
   const today = civilOf(now);
   const last = parseDayKey(lamp.lastDay);
-  if (!last || daysBetween(last, today) <= 0) return resting(lamp);
+  if (!last || daysBetween(last, today) <= 0) return;
   if (lamp.night >= 7 && lamp.vow === 'yes') return returnVow(lamp, today);
   if (lamp.night >= 7 && lamp.vow === 'no') return letGo(lamp);
 
@@ -135,7 +116,6 @@ export async function nightly(lamp) {
   const phase = t ? t.phase : next.night < loosen ? 'before' : next.night === loosen ? 'gives' : 'after';
   await speak(room, actTonight ? NIGHTLY.tellMe : NIGHTLY[phase]);
   await tap(room.el, { text: 'Rest' });
-  return resting(next);
 }
 
 /**
@@ -155,7 +135,6 @@ async function seventh(room, lamp, today, { past = false } = {}) {
   if (!gave) closeLamp(kept, 'tied', today);
   await speak(room, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo);
   await tap(room.el, { text: 'Rest' });
-  return resting(kept);
 }
 
 /**
@@ -211,6 +190,7 @@ async function returnVow(lamp, today) {
 /**
  * The shop, in the moment after a returned vow, and only then (doc 07 §9.1). In the app the packs are
  * bought here; in the web preview they are shown, and the next lamp is given when a new matter needs it.
+ * Resolves 'bring' to go straight to the asking, or 'later' for the main screen.
  */
 async function shop() {
   const el = await screen();
@@ -226,28 +206,12 @@ async function shop() {
   for (const x of [packs, preview, row]) x.classList.add('on');
   const choice = await choose([[bring, 'bring'], [later, 'later']]);
   api.event('shop', { choice });
-  if (choice === 'later') await sanctuary();
+  return choice;
 }
 
-/** No lamp burning: the guardian's seal, and one way in. */
-export async function sanctuary() {
-  const { chart } = local.get();
-  const el = await screen();
-  keepingEntry(el);
-  if (chart) {
-    const s = seal(GUARDIANS[chart.guardian].bija, { small: true });
-    s.removeAttribute('role');
-    s.classList.add('stamped');
-    el.append(s);
-  }
-  await say(el, VOW.rest, { cls: 'voice small' }).done;
-  const go = h('button.btn.quiet', {}, VOW.bring);
-  el.append(go);
-  await clicked(go);
-}
-
-/** Tied on the seventh night, and now a night later: it is over, and nothing is owed. */
-async function letGo(lamp) {
+/** Tied on the seventh night, and now a night later: it is over, and nothing is owed. The main screen
+ * does this quietly when it finds such a lamp. */
+export function letGo(lamp) {
   if (lamp.id) api.close({ id: lamp.id, outcome: 'tied', day: lamp.lastDay }).catch(() => {});
   archive(lamp, 'tied');
 }
