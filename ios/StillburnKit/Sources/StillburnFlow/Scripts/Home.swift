@@ -82,7 +82,7 @@ extension Flow {
         return Compose.dustLevel(Rules.daysBetween(last, today))
     }
 
-    // js: home.js#home f7137117
+    // js: home.js#home d6eccb1c
     /// Shows the main screen and returns what she chose. Her one control, the way in or the lamp row when it is due, is
     /// asked for once tonight's line is said, as the other screens ask after their words and as the oracle records it.
     /// With a lamp lit until tomorrow night there is nothing to choose: the web's promise never settles, and the flow
