@@ -54,7 +54,7 @@ struct ItemView: View {
         case .meta, .heading, .note, .title, .anchor, .matter, .bigDate, .caption, .rule, .guardianName:
             MetaView(stage: stage, item: item, t: t)                          // D: Primitives/Meta.swift
         case .hint: HintView(stage: stage, item: item, t: t)                  // D: Primitives/HintView.swift
-        case .corner: CornerView(stage: stage, item: item, t: t)              // D: App/Chrome.swift (menu-everywhere)
+        case .corner: CornerView(stage: stage, item: item, t: t)              // D: App/Chrome.swift (the web's corner; menu-everywhere is ChromeMenu)
         case .buttons: ButtonsView(stage: stage, item: item, t: t)            // D: Primitives/Buttons.swift
         case .field, .giftBox: FieldsView(stage: stage, item: item, t: t)     // D: Primitives/Fields.swift
         case .dates: DateWheels(stage: stage, item: item, t: t)               // D: Primitives/DateWheels.swift

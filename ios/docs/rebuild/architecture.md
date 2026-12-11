@@ -1228,6 +1228,8 @@ public final class Outbox {
 ```swift
 public enum ReconcileAction: Equatable, Sendable {
     case adopt(LampDTO)               // a lit lamp the phone lacks: adopt without her words (Q-adopt default)
+    case closeAgain(LampDTO, CloseOutcome, day: DayKey)   // lit on the server, let go on the phone (its sealed day in
+                                      // `past`): not adopted back; the close is sent again on a day the server takes
     case closeLocal(LampStatus)       // lapsed, tied or returned on the server: close on the phone, never tend
     case register(UUID)               // a phone lamp without a server id: queue lightLamp
     case resendProfile                // user.mansion is null but the phone has a chart
@@ -1799,7 +1801,7 @@ Web golden unless marked **ios**.
   - limits;
   - the error mapping;
   - finish answers.
-- **`swift run StillburnWalk <id> --live <info.json>`:** runs a web walk with the real HTTP client. The transcript is compared with the golden, leaving out `api` bodies that the model changes. The ones that run live: F02, F07, F14 (with a minted transaction), N02 (within the ±2-day windows) and P01. Nights beyond ±2 days need server change S13. A walk of the set runs live once it writes its golden offline in its `WalkWorld`; until then it is skipped and said (2026-12-10: B's oracle merged ahead of B's scripts). The app is launched with the live server's invitation.
+- **`swift run StillburnWalk <id> --live <info.json | dir>`** (with a dir, each walk takes the info file of the server its `server` config asks for; `--all-live --live <dir>` runs the set, `--live-servers <file> [ids...]` lists the servers, and `STILLBURN_LIVE_WALKS="<ids>"` tries other walks live through test.sh): runs a web walk with the real HTTP client. The transcript is compared with the golden, leaving out `api` bodies that the model changes. The ones that run live: F02, F07, F14 (with a minted transaction), N02 (within the ±2-day windows) and P01. Nights beyond ±2 days need server change S13. A walk of the set runs live once it writes its golden offline in its `WalkWorld`; until then it is skipped and said (2026-12-10: B's oracle merged ahead of B's scripts). The app is launched with the live server's invitation.
 
 ---
 
@@ -2037,14 +2039,29 @@ if [ "$snaps" = 1 ]; then
 fi
 
 if [ "$live" = 1 ]; then
-  mkdir -p "$here/.live"
-  node "$here/tools/serve-local.mjs" --repo "$repo" --info "$here/.live/info.json" --model fake &
-  srv=$!
-  trap 'kill "$srv" 2>/dev/null || true' EXIT INT TERM
-  node "$here/tools/serve-local.mjs" --wait "$here/.live/info.json"
+  # One serve-local per server configuration the live walks ask for, each on its own port with its info file in .live
+  # (StillburnWalk --live-servers writes them a line each, its name and its arguments; the standard one comes first, and
+  # the Live tests run on it). Every server is stopped on the way out, whichever step fails, and on an interrupt.
+  dir="$here/.live"
+  mkdir -p "$dir"
+  servers=""
+  stop_servers() { for p in $servers; do kill "$p" 2>/dev/null || true; done; }
+  trap stop_servers EXIT
+  trap 'stop_servers; exit 130' INT
+  trap 'stop_servers; exit 143' TERM
+  swift run StillburnWalk --live-servers "$dir/servers.txt"
+  while read -r name args; do
+    # shellcheck disable=SC2086
+    node "$here/tools/serve-local.mjs" --repo "$repo" --info "$dir/$name.json" $args </dev/null &
+    servers="$servers $!"
+  done <"$dir/servers.txt"
+  while read -r name args; do
+    node "$here/tools/serve-local.mjs" --wait "$dir/$name.json" </dev/null
+  done <"$dir/servers.txt"
+  standard=$(sed -n '1s/ .*//p' "$dir/servers.txt")
   # shellcheck disable=SC2086
-  STILLBURN_LIVE="$here/.live/info.json" swift test $TESTFLAGS --filter Live
-  swift run StillburnWalk --all-live --live "$here/.live/info.json"
+  STILLBURN_LIVE="$dir/$standard.json" swift test $TESTFLAGS --filter Live
+  swift run StillburnWalk --all-live --live "$dir"
 fi
 ```
 
@@ -2053,7 +2070,7 @@ fi
 ### 8.4 `ios/tools/serve-local.mjs` (C; graft G2)
 
 ```
-node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--port 0] [--gift] [--wait <file>]
+node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--free-lamps <n>] [--port 0] [--gift] [--wait <file>]
 ```
 
 - It imports `createApp` and `openStore` from `server/src`, `fakeLlm` from `server/test/helpers/server.js`, and the stand-in App Store (`testStore`) from `server/test/helpers/apple.js`. Configuration is given in-process; `server/` is never edited.
@@ -2062,7 +2079,9 @@ node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [-
 - Limits are raised, and there is one invite with 10,000 seats.
 - The test bundle id is `app.test.stillburn`.
 - `--gift` turns on the preview gift.
-- It writes `info.json`: `{ base: "<LOCAL_URL>", invite, mint: "<LOCAL_URL>/mint" }`. These are local values only, never committed.
+- `--model off` serves no model (the prewritten lines); `--free-lamps <n>` is what every account starts with, as a walk's `server.freeLamps` says (FakeServer counts it the same way).
+- It writes `info.json`: `{ base: "<LOCAL_URL>", invite, mint: "<LOCAL_URL>/mint", model, freeLamps }`. These are local values only, never committed.
+- test.sh starts one per server configuration the live walks ask for (`StillburnWalk --live-servers <file> [ids...]` writes them, a line each: a name and its arguments; the standard one first, which the Live tests use), each with its own info file in `ios/.live/`.
 - It runs a mint port: `POST /mint {productId, appAccountToken}` returns a signed transaction from the stand-in CA, for live purchase tests.
 - `--wait` polls `info.json` and `/api/health` until the server is up, for at most 20 s.
 

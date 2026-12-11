@@ -142,7 +142,11 @@ public struct ProfileRequest: Encodable, Sendable {
 }
 public struct OKResponse: Decodable, Sendable { public let ok: Bool }
 
-public struct ProbeAnswer: Codable, Sendable, Equatable { public var question: String; public var answer: String }
+public struct ProbeAnswer: Codable, Sendable, Equatable {
+    public var question: String
+    public var answer: String
+    public init(question: String, answer: String) { self.question = question; self.answer = answer }
+}
 
 public struct RestateRequest: Encodable, Sendable {
     public var door: Door

@@ -103,8 +103,10 @@ enum Desk {
         let runner = WalkWorld.runner(for: walk)
         var shots: [(caption: String, image: CGImage)] = []
         let m = size.metrics
+        // The clock, not the runner: the hook must not hold the runner that holds it (as StillburnSnapshots' walks).
+        let clock = runner.clock
         runner.checkpoint = { prompt, stage, moment in
-            let t = runner.clock.now
+            let t = clock.now
             let view = StageView(stage: stage)
                 .environment(\.stageTime, .fixed(t))
                 .environment(\.metrics, m)
@@ -122,6 +124,7 @@ enum Desk {
             shots.append(("t=\(Int(t)) \(what)", img))
         }
         let result = await runner.run()
+        runner.checkpoint = nil
         return (shots, result.outcome)
     }
 

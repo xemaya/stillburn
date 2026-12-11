@@ -212,9 +212,11 @@ public final class WalkRunner {
     /// 5.2 step 3: wake the next sleeper or timer only when every tracked task is parked.
     private func loop(until: String) async -> WalkOutcome {
         var launchStop: Int?
+        var wanted = 0
         if until.hasPrefix("prompt:") {
             guard let n = Int(until.dropFirst("prompt:".count)), n > 0 else { return .failed("until \(until)") }
             launchStop = posted.count + n
+            wanted = n
         }
         let since = ContinuousClock.now
         var spins = 0
@@ -230,6 +232,11 @@ public final class WalkRunner {
             // for, so a cancelled launch is never read as a finished one (S0 review B2).
             if !host.restarting, let main = host.main, let r = main.result {
                 if case .failure(let e) = r, !(e is CancellationError) { return .failed(String(describing: e)) }
+                // A launch that said `until: prompt:N` and whose run ended before prompt N dead-ended early: F14b on the
+                // old firstLamp "finished" at 13 of its 14 prompts, and only its golden saw it (B's request 10).
+                if let launchStop, posted.count < launchStop {
+                    return .failed("the run ended at prompt \(wanted - (launchStop - posted.count)) of \(wanted), before \(until)")
+                }
                 return .finished
             }
             // The prompt under a sheet is answered once the menu's own run has finished (S0 review B1).

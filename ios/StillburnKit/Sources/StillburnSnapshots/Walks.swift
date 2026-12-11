@@ -33,9 +33,12 @@ enum WalkShots {
 
     static func run(_ walk: Walk, sizes: [PhoneSize], variants: [Variant], scale: Double) async -> (frames: [WalkFrame], outcome: WalkOutcome) {
         let runner = WalkWorld.runner(for: walk)
+        // The hook captures the clock, not the runner: a runner holding a closure that holds the runner kept every
+        // walk's stage and frames alive, and after some 2,000 frames the PNG writes failed (B's request 1, 2026-12-11).
+        let clock = runner.clock
         var out: [WalkFrame] = []
         runner.checkpoint = { prompt, stage, moment in
-            let t = runner.clock.now
+            let t = clock.now
             let name: String
             switch moment {
             case .settled: name = askName(prompt.ask)
@@ -53,6 +56,7 @@ enum WalkShots {
             out.append(WalkFrame(index: out.count + 1, name: name, t: t, frames: bySize))
         }
         let result = await runner.run()
+        runner.checkpoint = nil
         return (out, result.outcome)
     }
 }
