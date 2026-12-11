@@ -63,10 +63,25 @@ struct HomeCardView: View {
                 .allowsHitTesting(false)
             }
             .opacity(shown ? 1 : 0)
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .global) { p in DustTaps.knock(stage, global: p) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { DustTaps.frames[item.id] = $0 }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: card.guardian.rawValue))
-            .onAppear { dust.lay(level: card.dust, seed: item.id) }
+            .accessibilityAction(named: Text(verbatim: "Clear")) { DustTaps.knock(stage, card: item.id, at: nil) }
+            .onAppear {
+                dust.reduce = access.reduceMotion
+                dust.lay(level: card.dust, seed: item.id)
+                DustTaps.fields[item.id] = dust
+            }
+            .onDisappear { DustTaps.fields[item.id] = nil; DustTaps.frames[item.id] = nil }
             .onChange(of: card.dust) { _, lv in dust.lay(level: lv, seed: item.id) }
+            // A few specks drift off by themselves 5 s after their ask opens (dust.js drift 5000).
+            .task(id: DustTaps.prompt(stage, card: item.id)?.id) {
+                guard mode == .live, let p = DustTaps.prompt(stage, card: item.id), case .dust(_, let level) = p.ask, level <= 1 else { return }
+                try? await Task.sleep(for: .milliseconds(5000))   // raw time, as dust.js's setTimeout
+                DustTaps.knock(stage, card: item.id, at: nil, all: true)
+            }
         )
     }
 }
@@ -102,6 +117,43 @@ private struct Sheen: View {
 }
 
 // MARK: - Dust
+
+/// The dust's taps: the cards on screen and their fields, and the open `.dust` ask they answer.
+@MainActor enum DustTaps {
+    static var fields: [Int: CardDust] = [:]
+    static var frames: [Int: CGRect] = [:]
+
+    static func prompt(_ stage: Stage, card: Int) -> Prompt? {
+        guard let item = stage.item(card), let p = stage.prompt(for: item), case .dust = p.ask,
+              stage.clock.now >= p.armAt else { return nil }
+        return p
+    }
+
+    /// A tap at a point on the screen (global): it knocks the dust of whichever card has its ask open.
+    static func knock(_ stage: Stage, global: CGPoint) {
+        for (id, f) in frames {
+            let at = Point2(x: (global.x - f.minX) / max(1, f.width), y: (global.y - f.minY) / max(1, f.height))
+            knock(stage, card: id, at: at)
+        }
+    }
+
+    /// dust.js knock: a share falls, the tap's flare where she touched, the share fallen reported; once all is down
+    /// and out of sight (its fade, 1.4 s; .4 s with Reduce Motion), the ask is answered.
+    static func knock(_ stage: Stage, card: Int, at: Point2?, all: Bool = false) {
+        guard let p = prompt(stage, card: card), case .dust(_, let level) = p.ask, let field = fields[card],
+              field.knock(all: all) else { return }
+        if let at { stage.fx.post(.flare(item: card, use: level <= 1 ? .dustDrift : .dust, at: at)) }
+        stage.press(p.id, .progress(field.fallen))
+        guard field.resting == 0 else { return }
+        let id = p.id
+        let fade = field.reduce ? 450 : 1450
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(fade))
+            guard stage.prompts.contains(where: { $0.id == id }) else { return }
+            stage.answer(id, .done)
+        }
+    }
+}
 
 /// dust.js: the specks in card units (0..1 across, 0..1 down, a little below 1 is the ground in front).
 final class CardDust {

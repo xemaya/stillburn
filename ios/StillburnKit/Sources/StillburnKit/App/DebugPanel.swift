@@ -58,7 +58,16 @@ public struct DebugPanel: View {
                 try? await Task.sleep(for: .milliseconds(700))
                 stage.set(ask, .on)
             }
-            if dust >= 2 { stage.hint(s.slot, "Touch the card", delay: 1800) }
+            if dust >= 2 {
+                let hl = stage.add(s.slot, .hint("Touch the card"))
+                Task { @MainActor in try? await Task.sleep(for: .milliseconds(1800)); stage.set(hl, .on) }
+            }
+            if dust >= 1 {
+                Task { @MainActor in
+                    _ = try? await stage.ask(.dust(card: card.id, level: dust))
+                    stage.fx.post(.sheen(item: card.id))
+                }
+            }
             if dust >= 3 { stage.add(s.slot, .note("You were away a while.", plain: false)) }
             stage.say(s.slot, "A sample of tonight's line. It comes in sentence by sentence.", style: .line, stagger: 1100)
             if dust >= 3 { stage.fx.post(.flowers(avoid: [card.id], count: 44)) }

@@ -17,8 +17,10 @@ struct HintView: View {
 
     var body: some View {
         if case .hint(let text) = item.content {
+            // `.hint.inline` (a hint in the slot, the main screen's dust hint) is made hidden and shown by its `.on`.
+            let from = place.slot == .slot ? item.flags[.on] : (item.showAt ?? item.at)
             let face = RoleText(text: text, role: .hint, color: Palette.faint(access))
-                .opacity(Self.opacity(showAt: item.showAt ?? item.at, t: t, still: access.reduceMotion || access.increaseContrast))
+                .opacity(from.map { Self.opacity(showAt: $0, t: t, still: access.reduceMotion || access.increaseContrast) } ?? 0)
             if Self.goesOn(stage, text: text, sheet: place.sheet != nil) {
                 face
                     .accessibilityAddTraits(.isButton)

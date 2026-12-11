@@ -268,8 +268,9 @@ struct ScreenView: View {
             // The ground, around and between the blocks: a tap there lowers the keyboard, and goes on (ui.js tap()).
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture {
+                .onTapGesture(coordinateSpace: .global) { p in
                     Keyboard.dismiss()
+                    DustTaps.knock(stage, global: p)   // home.js: a tap anywhere but a control knocks the card's dust
                     tap()
                 }
             content(f, blocks)
