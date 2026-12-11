@@ -1,8 +1,8 @@
 // The chrome (D; architecture.md 3.12, deviations menu-everywhere and disclosure): the corner word that opens Privacy
 // & help (`.corner`: mono 9.5, .2em, uppercase, pearl-dim, padding 12 x 14, at least 44 tall; StageBody puts it T + 6
 // down and 8 in from the box's right edge), and the line that says no person is on the other side, drawn from
-// `stage.disclosureAt` until the next answer. Its wording is NativeWords' (`NATIVE.disclosure`), pending approval
-// (Q13, COPY-PENDING until the product owner signs it off; `test.sh --ship` holds a store build until then).
+// `stage.disclosureAt` until the next answer. Its wording is NativeWords' (`NATIVE.disclosure`), not yet approved
+// (Q13): NativeWords marks it, and `test.sh --ship` holds a store build until the product owner signs it off.
 
 import SwiftUI
 import StillburnRules
