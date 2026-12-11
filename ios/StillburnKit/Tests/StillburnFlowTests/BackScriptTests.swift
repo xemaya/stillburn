@@ -88,6 +88,8 @@ struct ActCase: Sendable, CustomTestStringConvertible {
     ActCase(walk: "F17d", door: .work, shadow: .season, object: .lamp, remedy: .lamp),
     ActCase(walk: "F17e", door: .love, shadow: .left, object: .key, remedy: .sendoff),
     ActCase(walk: "F17f", door: .myself, shadow: .fear, object: .key, remedy: .callback),
+    // F13b: the reading answered 500, so the phone's own reading (source offline), and the shadow's first act.
+    ActCase(walk: "F13b", door: .love, shadow: .left, object: .lamp, remedy: .sendoff),
 ])
 func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
     let h = Harness()
@@ -136,7 +138,7 @@ func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
 /// The nights walks whose first launch is F02's: every later launch, the back's part of it (nightly), on a fresh
 /// harness from the phone and the moment the launch before it left, its boot (B's) primed, must write that launch's
 /// golden lines. A launch that stops at a prompt is compared up to its last line.
-@Test(arguments: ["N01", "N03", "N04", "N07", "N08", "N09", "N10", "N12", "N13", "N15"])
+@Test(arguments: ["N01", "N03", "N04", "N05", "N07", "N08", "N09", "N10", "N12", "N13", "N15"])
 func everyLaterNightWritesItsWalksLines(_ id: String) async throws {
     let walk = try Walk.load(id)
     let first = Harness()
