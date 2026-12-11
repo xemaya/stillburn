@@ -379,16 +379,9 @@ nonisolated public struct PlateSpec: Equatable, Sendable {
     public var guardian: GuardianKey
     public var eyes: [Point2]
     public var haze: Bool
-    /// opening.js 51d7779: the card is `div.plate.unseen` until its light seeps out, `.appearing` while it does,
-    /// `.awake` once it is there. Plates elsewhere are awake. (The haze and the eyes are the 10ea427 opening's.)
-    public var shown: PlateShown
-    public init(guardian: GuardianKey, eyes: [Point2], haze: Bool, shown: PlateShown = .awake) {
-        self.guardian = guardian; self.eyes = eyes; self.haze = haze; self.shown = shown
-    }
+    /// The 51d7779 opening shows the plate by flags, as the web by classes: none (unseen), `.appearing`, `.awake`.
+    public init(guardian: GuardianKey, eyes: [Point2], haze: Bool) { self.guardian = guardian; self.eyes = eyes; self.haze = haze }
 }
-
-/// The plate's classes in opening.js inviteGuardian: unseen, then appearing (900 ms into the light), then awake.
-nonisolated public enum PlateShown: String, Sendable { case unseen, appearing, awake }
 
 /// home.js's card: her guardian, and how thick the dust lies on it tonight.
 nonisolated public struct HomeCard: Equatable, Sendable {
