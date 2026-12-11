@@ -139,7 +139,8 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
 /// The prompt under the sheet is answered after the menu's own run has ended, its dwell counted from then (S0 review B1).
 @Test func aSheetStepWaitsForTheSheetToClose() async throws {
     var walk = try Walk.load("S01")
-    walk.launches[0].answers.insert(contentsOf: [.sheet(.keeping), .clicked("Close")], at: 0)
+    // keeping.js's main view is one choose (C-21): Close is its "close" value.
+    walk.launches[0].answers.insert(contentsOf: [.sheet(.keeping), .choose("close")], at: 0)
     let runner = s0Runner(walk)
     let result = await runner.run()
     #expect(result.outcome == .parked)
@@ -148,8 +149,8 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
     let close = try #require(lines.firstIndex(of: "sheet close"))
     let love = try #require(lines.firstIndex(of: "choose -> Love"))
     #expect(open < close && close < love)
-    #expect(lines[open..<close].contains("clicked Close"))
-    #expect(runner.posted.map(\.ask.kind) == ["choose", "clicked", "choose", "tap", "parked"])
+    #expect(lines[open..<close].contains("choose -> Close"))
+    #expect(runner.posted.map(\.ask.kind) == ["choose", "choose", "choose", "tap", "parked"])
 }
 
 /// A restart asked for by the flow is the start of a new boot, not the end of the launch (S0 review B2).

@@ -81,11 +81,12 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 /// A kill while the corner sheet is open ends the menu's run too: no prompt, task or menu is left (S0 review B3).
 @Test func aKillWithTheSheetOpenLeavesNothing() async throws {
     var walk = try Walk.load("S01")
-    walk.launches[0].answers.insert(contentsOf: [.sheet(.keeping), .clicked("Close")], at: 0)
+    // keeping.js's main view is one choose (C-21): Close is its "close" value.
+    walk.launches[0].answers.insert(contentsOf: [.sheet(.keeping), .choose("close")], at: 0)
     let runner = s0Runner(walk)
     let killed = await runner.run(toPrompt: 2)
     #expect(killed.outcome == .finished)
-    #expect(runner.posted.map(\.ask.kind) == ["choose", "clicked"])
+    #expect(runner.posted.map(\.ask.kind) == ["choose", "choose"])
     #expect(runner.host.stage.prompts.isEmpty)
     #expect(runner.host.main == nil && runner.host.menu == nil)
     #expect(runner.clock.ledger.live == 0 && runner.clock.ledger.blocked == 0)
