@@ -4,6 +4,12 @@ You are stream B of the native Swift rebuild of Stillburn, and the critical path
 `ios-rebuild` at the S0 skeleton. Read [README.md](README.md) in this folder first: it holds the rules every stream
 shares.
 
+## Scope change, 2026-12-10
+
+The back scripts move to C ([c-back-scripts.md](c-back-scripts.md)): Reading, Clearing, Mark, Lamp and Keeping,
+`policy/back.mjs`, walks F10–F13, F17, F18, N01–N17 and N-golden, and `LampWordsTests`. B keeps the oracle core, the
+front scripts, their walks and the harness. Everything below that names the back half now belongs to C.
+
 ## Read first
 
 - `ios/docs/rebuild/architecture.md`: the header, §1, §3.7–3.10, §3.13, §4.4, all of §5, §7, §8, §9.3, §9.8 and §9.9.

@@ -2110,6 +2110,10 @@ If B lags, it can be split at the file boundary without moving any other ownersh
 
 ### 9.3 B: Flow & web oracle
 
+*Scope change, 2026-12-10:* the back scripts (Reading, Clearing, Mark, Lamp, Keeping), their oracle policies,
+walks F10–F13, F17, F18, N01–N17 and N-golden, and `LampWordsTests` moved to C (`streams/c-back-scripts.md`).
+B keeps the oracle core, the front scripts and their walks, and the harness.
+
 - **Inputs:**
   - `web/js/*.js` (the flow modules);
   - map-flow-front, map-flow-back;

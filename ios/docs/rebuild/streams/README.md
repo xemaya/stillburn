@@ -8,6 +8,7 @@ worktree cut from `ios-rebuild`. Each stream's brief is in this folder; this REA
 | A Rules & Words | [a-rules-words.md](a-rules-words.md) | 3–4 days |
 | B Flow & web oracle (the critical path) | [b-flow-oracle.md](b-flow-oracle.md) | 6–8 days |
 | C Platform, server & store | [c-platform-server.md](c-platform-server.md) | 3–4 days |
+| C, part 2: the back scripts (from B, 2026-12-10) | [c-back-scripts.md](c-back-scripts.md) | 4–5 days |
 | D Look & shell | [d-look-shell.md](d-look-shell.md) | 4–6 days |
 | E Scenes, effects & gestures | [e-scenes-fx.md](e-scenes-fx.md) | 4–6 days |
 
