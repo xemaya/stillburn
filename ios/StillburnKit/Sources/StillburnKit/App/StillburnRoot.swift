@@ -19,8 +19,12 @@ public struct StillburnRoot: View {
     }
 
     public var body: some View {
+        // The safe area is read here, where it is respected (a reader under `.ignoresSafeArea()` is told 0); the stage
+        // itself spans the whole screen. The keyboard is not part of it: fields lift themselves (StageBody).
         GeometryReader { g in
-            let m = Metrics(width: g.size.width, height: g.size.height, top: g.safeAreaInsets.top, bottom: g.safeAreaInsets.bottom)
+            let inset = g.safeAreaInsets
+            let m = Metrics(width: g.size.width + inset.leading + inset.trailing, height: g.size.height + inset.top + inset.bottom,
+                            top: inset.top, bottom: inset.bottom)
             ZStack(alignment: .topLeading) {
                 StageView(stage: model.host.stage)
                 TimelineView(.animation) { _ in
@@ -34,9 +38,10 @@ public struct StillburnRoot: View {
             }
             .frame(width: m.width, height: m.height, alignment: .topLeading)
             .environment(\.metrics, m)
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
-        .background(Palette.night)
+        .ignoresSafeArea(.keyboard)
+        .background(Palette.night.ignoresSafeArea())
         .environment(\.access, Access(reduceMotion: reduceMotion, increaseContrast: contrast == .increased, boldText: weight == .bold))
         .environment(\.stageActions, model.actions)
         .preferredColorScheme(.dark)
