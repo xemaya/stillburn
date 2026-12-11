@@ -1,5 +1,6 @@
 // PaperView (E; architecture.md 3.12, map-look 3.16): her line on a sheet of paper: at most 330 wide, padding 24 x 22,
-// radius 6, a 1 pt paper@.3 border on paper@.045, Cormorant 22 / 1.35, centred.
+// radius 6, a 1 pt paper@.3 border on paper@.045, Cormorant 22 / 1.35 (D's TextRole.paperLine, CSS line boxes),
+// centred.
 //
 // What it reads: the content (lines, one per line); the burn (BurnAct: the hold's progress cuts the paper away from
 // the bottom up); the send-off (SendoffAct: dragged up with her finger, then `away` or a `fly` motion flies it off);
@@ -89,13 +90,12 @@ struct PaperFace: View {
 
     var body: some View {
         Text(verbatim: lines.joined(separator: "\n"))
-            .font(Faces.cormorant(22))
-            .lineSpacing(22 * (1.35 - 1.211))   // line-height 1.35 over Cormorant's own 1.211
+            .role(.paperLine)
             .multilineTextAlignment(.center)
             .foregroundStyle(Palette.pearl)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
-            .padding(.horizontal, 22)
+            .padding(.vertical, 25)      // 24 and the 1 pt border
+            .padding(.horizontal, 23)    // 22 and the 1 pt border
             .background(RoundedRectangle(cornerRadius: 6).fill(Palette.paper.opacity(0.045)))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.paper.opacity(0.3), lineWidth: 1))
             .frame(maxWidth: 330)

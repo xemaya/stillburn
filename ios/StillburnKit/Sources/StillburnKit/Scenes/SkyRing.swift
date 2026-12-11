@@ -50,6 +50,7 @@ struct SkyRing: View, GestureScene {
                 .onEnded { _ in release() },
             including: open == nil ? .subviews : .all)
         .gestureAccess(stage: stage, item: item, t: t, releaseDeg: rot)
+        .padding(.bottom, RingLook.baseline)
     }
 
     private var open: Prompt? {
@@ -91,6 +92,10 @@ enum RingLook {
 
     /// .ring-wrap: min(86vw, 380).
     static func width(_ m: Metrics) -> Double { min(m.vw(86), 380) }
+
+    /// The inline svg sits on the line's baseline, so .ring-wrap is 4 pt taller than the ring, below it (the web's
+    /// boxes, D's Placeholder). The item's frame includes it; the ring is the square at its top.
+    static let baseline = 4.0
 
     static func spec(_ item: Item) -> RingSpec {
         if case .ring(let r) = item.content { return r }
@@ -156,7 +161,7 @@ enum RingLook {
     static func point(of i: Int, in frame: CGRect, rotation: Double) -> CGPoint {
         let a = (Double(i) * RingSpin.step + rotation - 90) * .pi / 180
         let s = frame.width / 400
-        return CGPoint(x: frame.midX + cos(a) * R * s, y: frame.midY + sin(a) * R * s)
+        return CGPoint(x: frame.midX + cos(a) * R * s, y: frame.minY + frame.width / 2 + sin(a) * R * s)
     }
 
     static func draw(_ ctx: inout GraphicsContext, size: CGSize, spec: RingSpec, rotation: Double, spin: Spin?, item: Item,
