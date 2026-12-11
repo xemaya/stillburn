@@ -76,12 +76,27 @@ if [ "$snaps" = 1 ]; then
 fi
 
 if [ "$live" = 1 ]; then
-  mkdir -p "$here/.live"
-  node "$here/tools/serve-local.mjs" --repo "$repo" --info "$here/.live/info.json" --model fake &
-  srv=$!
-  trap 'kill "$srv" 2>/dev/null || true' EXIT INT TERM
-  node "$here/tools/serve-local.mjs" --wait "$here/.live/info.json"
+  # One serve-local per server configuration the live walks ask for, each on its own port with its info file in .live
+  # (StillburnWalk --live-servers writes them a line each, its name and its arguments; the standard one comes first, and
+  # the Live tests run on it). Every server is stopped on the way out, whichever step fails, and on an interrupt.
+  dir="$here/.live"
+  mkdir -p "$dir"
+  servers=""
+  stop_servers() { for p in $servers; do kill "$p" 2>/dev/null || true; done; }
+  trap stop_servers EXIT
+  trap 'stop_servers; exit 130' INT
+  trap 'stop_servers; exit 143' TERM
+  swift run StillburnWalk --live-servers "$dir/servers.txt"
+  while read -r name args; do
+    # shellcheck disable=SC2086
+    node "$here/tools/serve-local.mjs" --repo "$repo" --info "$dir/$name.json" $args </dev/null &
+    servers="$servers $!"
+  done <"$dir/servers.txt"
+  while read -r name args; do
+    node "$here/tools/serve-local.mjs" --wait "$dir/$name.json" </dev/null
+  done <"$dir/servers.txt"
+  standard=$(sed -n '1s/ .*//p' "$dir/servers.txt")
   # shellcheck disable=SC2086
-  STILLBURN_LIVE="$here/.live/info.json" swift test $TESTFLAGS --filter Live
-  swift run StillburnWalk --all-live --live "$here/.live/info.json"
+  STILLBURN_LIVE="$dir/$standard.json" swift test $TESTFLAGS --filter Live
+  swift run StillburnWalk --all-live --live "$dir"
 fi

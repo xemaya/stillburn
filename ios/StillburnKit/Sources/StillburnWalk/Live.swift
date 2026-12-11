@@ -1,7 +1,10 @@
-// Live walks (C; architecture.md 5.8): `StillburnWalk <id> --live <info.json>` runs one walk with the real HTTP client
-// against the server ios/tools/serve-local.mjs started on 127.0.0.1, and `StillburnWalk --all-live --live <info.json>`
-// (test.sh --live) runs the live set; a walk of the set runs once it writes its golden offline (WalkWorld). main.swift
-// (B) dispatches here before it reads a walk id (S0 review C4), so C writes this file alone.
+// Live walks (C; architecture.md 5.8): `StillburnWalk <id> --live <info.json | dir>` runs one walk with the real HTTP
+// client against a server ios/tools/serve-local.mjs started on 127.0.0.1, and `StillburnWalk --all-live --live <dir>`
+// (test.sh --live) runs the live set; a walk of the set runs once it writes its golden offline (WalkWorld). Each walk
+// runs on a server with the configuration its `server` asks for (LiveServerConfig): `--live-servers <file> [ids...]`
+// lists them for test.sh, which starts one serve-local per configuration with its info file in <dir>; given one info
+// file instead, every walk runs on that server, and one that asks for another configuration fails. main.swift (B)
+// dispatches here before it reads a walk id (S0 review C4), so C writes this file alone.
 
 import Foundation
 import StillburnRules
@@ -10,22 +13,33 @@ import StillburnFlow
 import StillburnTestSupport
 
 enum LiveWalks {
-    /// The walks `--all-live` runs (5.8): F02, F07, F14 (with a minted transaction), N02 (within the two-day windows),
-    /// P01.
-    static let all = ["F02", "F07", "F14", "N02", "P01"]
+    /// The live set (5.8): F02, F07, F14 (with a minted transaction), N02 (within the two-day windows), P01.
+    static let set = ["F02", "F07", "F14", "N02", "P01"]
 
-    /// Runs the live walks when `args` asks for them (`--live <info.json>`, with a walk id or `--all-live`) and returns
-    /// the exit code; nil when `args` asks for no live walk.
+    /// The walks `--all-live` runs, and `--live-servers` starts servers for: the live set, or the walks
+    /// STILLBURN_LIVE_WALKS names (ids, space-separated), to try others live through test.sh
+    /// (`STILLBURN_LIVE_WALKS="S01 N02" sh ios/test.sh --live`).
+    static var all: [String] {
+        let named = (ProcessInfo.processInfo.environment["STILLBURN_LIVE_WALKS"] ?? "").split(separator: " ").map(String.init)
+        return named.isEmpty ? set : named
+    }
+
+    /// Runs the live walks when `args` asks for them (`--live <info.json | dir>`, with a walk id or `--all-live`), or
+    /// lists their servers (`--live-servers <file> [ids...]`), and returns the exit code; nil when `args` asks for
+    /// neither.
     static func main(_ args: [String]) async -> Int32? {
+        if let k = args.firstIndex(of: "--live-servers") { return servers(args, at: k) }
         guard args.contains("--live") || args.contains("--all-live") else { return nil }
         guard let i = args.firstIndex(of: "--live"), i + 1 < args.count else {
-            say("usage: StillburnWalk <id> --live <info.json> | StillburnWalk --all-live --live <info.json>")
+            say("usage: StillburnWalk <id> --live <info.json | dir> | StillburnWalk --all-live --live <info.json | dir>")
             return 2
         }
-        let info: LiveInfo
-        do { info = try LiveInfo.read(URL(fileURLWithPath: args[i + 1])) } catch {
-            say("StillburnWalk: cannot read the live server's info: \(error)")
-            return 2
+        let place = LivePlace(URL(fileURLWithPath: args[i + 1]))
+        if case .file(let file) = place {
+            do { _ = try LiveInfo.read(file) } catch {
+                say("StillburnWalk: cannot read the live server's info: \(error)")
+                return 2
+            }
         }
         let ids: [String]
         if args.contains("--all-live") {
@@ -44,18 +58,64 @@ enum LiveWalks {
                 say("StillburnWalk: \(id) skipped live: no walk file yet")
                 continue
             }
+            let config: LiveServerConfig
+            switch LiveServerConfig.of(walk.server) {
+            case .success(let c): config = c
+            case .failure(let why):
+                say("StillburnWalk: \(id) skipped live: serve-local serves no server with \(why)")
+                continue
+            }
+            // Its server first: one missing, or serving another configuration, is the setup's fault, said even for a
+            // walk that would be skipped.
+            let info: LiveInfo
+            do { info = try place.info(for: config) } catch {
+                say("StillburnWalk: \(id) live: \(error)")
+                ran += 1
+                failed += 1
+                continue
+            }
             // Until the scripts a walk needs are ported, a live run has nothing to compare, and the walk tests already
             // say what is missing (lead, at the merge of B's oracle ahead of B's scripts).
             guard await WalkWorld.matchesGolden(walk) else {
-                say("StillburnWalk: \(id) skipped live: does not write its golden offline yet (StillburnWalk \(id) --diff)")
+                say("StillburnWalk: \(id) skipped live on \(config.name): does not write its golden offline yet (StillburnWalk \(id) --diff)")
                 continue
             }
             ran += 1
+            say("StillburnWalk: \(id) live on \(config.name)")
             let ok = await runLive(walk, info: info)
             if !ok { failed += 1 }
         }
         say("StillburnWalk: live walks: \(ran) run, \(failed) failed, \(ids.count - ran) skipped")
         return failed == 0 ? 0 : 1
+    }
+
+    /// `--live-servers <file> [ids...]`: the servers the live set (or the walks named) asks for, written to <file> a
+    /// line each, its name and then serve-local's arguments for it (`fake-1 --model fake --free-lamps 1`). The standard
+    /// one comes first whether or not a walk asks for it: the Live tests run on it (test.sh). A walk without a file
+    /// yet, or one serve-local cannot serve, asks for none.
+    static func servers(_ args: [String], at k: Int) -> Int32 {
+        guard k + 1 < args.count, !args[k + 1].hasPrefix("--") else {
+            say("usage: StillburnWalk --live-servers <file> [ids...]")
+            return 2
+        }
+        let named = args.indices.filter { !args[$0].hasPrefix("--") && $0 != k + 1 }.map { args[$0] }
+        var configs = [LiveServerConfig.standard]
+        var askedBy: [LiveServerConfig: [String]] = [:]
+        for id in named.isEmpty ? all : named {
+            guard let walk = try? Walk.load(id), case .success(let c) = LiveServerConfig.of(walk.server) else { continue }
+            if !configs.contains(c) { configs.append(c) }
+            askedBy[c, default: []].append(id)
+        }
+        let lines = configs.map { ([$0.name] + $0.arguments).joined(separator: " ") + "\n" }.joined()
+        do { try Data(lines.utf8).write(to: URL(fileURLWithPath: args[k + 1]), options: .atomic) } catch {
+            say("StillburnWalk: cannot write the live servers: \(error)")
+            return 2
+        }
+        say("StillburnWalk: live servers: " + configs.map { c in
+            let by = (c == .standard ? ["the Live tests"] : []) + (askedBy[c] ?? [])
+            return "\(c.name) (\(by.joined(separator: ", ")))"
+        }.joined(separator: "; "))
+        return 0
     }
 
     // MARK: Live
@@ -104,11 +164,71 @@ enum LiveWalks {
     }
 }
 
-/// serve-local.mjs's info.json: `{base, invite, mint}`, local values only.
+/// What a walk's `server` asks of serve-local.mjs: the model, the stand-in or none (on when `ai` is, FakeServer's rule),
+/// and what every account starts with (`freeLamps`). Walks that ask for the same share a server. The rest of the
+/// walk's server must be what every serve-local serves: purchases checked, the stand-in provider, today's notice, no
+/// seeded state, and an App Store that offers both packs and can pay (MintedPurchases).
+struct LiveServerConfig: Hashable {
+    let model: String
+    let freeLamps: Int
+
+    /// serve-local.mjs's defaults: the stand-in model, and the server's own one free lamp.
+    static let standard = LiveServerConfig(model: "fake", freeLamps: 1)
+
+    /// Its name, and its info file's in test.sh's folder: `<model>-<free lamps>`, as `fake-1`.
+    var name: String { "\(model)-\(freeLamps)" }
+
+    /// serve-local.mjs's arguments for it.
+    var arguments: [String] { ["--model", model, "--free-lamps", String(freeLamps)] }
+
+    static func of(_ s: FakeServerConfig) -> Result<LiveServerConfig, Unservable> {
+        if !s.purchases { return .failure(Unservable("purchases off")) }
+        if let p = s.provider, p != "Example Model Co" { return .failure(Unservable("the provider \(p)")) }
+        if let v = s.noticeVersion { return .failure(Unservable("the notice \(v)")) }
+        if let seed = s.seed { return .failure(Unservable("the seeded state \(seed)")) }
+        if let o = s.offers, o != "ok" { return .failure(Unservable("offers \(o)")) }
+        if s.canPay == false { return .failure(Unservable("a phone that cannot pay")) }
+        guard (0...99).contains(s.freeLamps) else { return .failure(Unservable("\(s.freeLamps) free lamps")) }
+        return .success(LiveServerConfig(model: s.ai ? "fake" : "off", freeLamps: s.freeLamps))
+    }
+
+    struct Unservable: Error, CustomStringConvertible {
+        let description: String
+        init(_ d: String) { description = d }
+    }
+}
+
+/// Where a live walk finds its server: one info file for every walk (`--live <info.json>`), or test.sh's folder with
+/// one per configuration, `<name>.json` (`--live <dir>`).
+enum LivePlace {
+    case file(URL)
+    case folder(URL)
+
+    init(_ url: URL) {
+        var folder: ObjCBool = false
+        self = FileManager.default.fileExists(atPath: url.path, isDirectory: &folder) && folder.boolValue ? .folder(url) : .file(url)
+    }
+
+    /// The server for a walk that asks for `c`.
+    func info(for c: LiveServerConfig) throws -> LiveInfo {
+        switch self {
+        case .file(let f): return try LiveInfo.read(f, serving: c)
+        case .folder(let d):
+            let f = d.appendingPathComponent(c.name + ".json")
+            guard FileManager.default.fileExists(atPath: f.path) else { throw LiveInfo.Wrong("no server \(c.name) is up in \(d.path)") }
+            return try LiveInfo.read(f, serving: c)
+        }
+    }
+}
+
+/// serve-local.mjs's info.json: `{base, invite, mint, model, freeLamps}`, local values only.
 struct LiveInfo: Decodable {
     let base: URL
     let invite: String
     let mint: URL
+    /// What it serves (written since serve-local.mjs took --free-lamps; nil in an older info file).
+    let model: String?
+    let freeLamps: Int?
 
     static func read(_ url: URL) throws -> LiveInfo {
         let info = try JSONDecoder().decode(LiveInfo.self, from: Data(contentsOf: url))
@@ -116,7 +236,22 @@ struct LiveInfo: Decodable {
         return info
     }
 
+    /// The info file, if the server it names serves `c`, as far as the file says.
+    static func read(_ url: URL, serving c: LiveServerConfig) throws -> LiveInfo {
+        let info = try read(url)
+        if let m = info.model, let n = info.freeLamps, LiveServerConfig(model: m, freeLamps: n) != c {
+            throw Wrong("the walk asks for serve-local \(c.arguments.joined(separator: " ")); \(url.lastPathComponent) serves "
+                        + LiveServerConfig(model: m, freeLamps: n).arguments.joined(separator: " "))
+        }
+        return info
+    }
+
     struct NotLoopback: Error, CustomStringConvertible { var description: String { "the live server must be on 127.0.0.1" } }
+
+    struct Wrong: Error, CustomStringConvertible {
+        let description: String
+        init(_ d: String) { description = d }
+    }
 }
 
 /// What a live transcript is compared on (5.8): the lines as they are, except the bodies of `api` lines whose answer
