@@ -40,6 +40,8 @@ final class Checks {
     var overflow: [OverflowRow] = []
     var yellow: [Finding] = []
     var ocr: [Finding] = []
+    /// Han that Vision read once and not again on the frame read larger (OCR.read): written down, never failed on.
+    var ocrDropped: [Finding] = []
     var strings: [Finding] = []
     /// StringChecks is stream B's; until it lands it traps, so it runs only when asked (`--string-checks`).
     var runStringChecks = false
@@ -153,6 +155,11 @@ final class Checks {
         return [Int(data[0]), Int(data[1]), Int(data[2])]
     }
 
+    func ocr(_ name: String, _ reading: OCR.Reading) {
+        ocr += reading.held.map { Finding(frame: name, what: $0) }
+        ocrDropped += reading.dropped.map { Finding(frame: name, what: $0) }
+    }
+
     func yellow(_ name: String, _ image: CGImage) {
         let n = PNG.yellow(image)
         if n > 0 { yellow.append(Finding(frame: name, what: "\(n) placeholder-yellow pixels (an unsupported view under ImageRenderer)")) }
@@ -182,13 +189,15 @@ final class Checks {
         try enc.encode(overflow).write(to: out.appendingPathComponent("overflow.json"))
         try enc.encode(yellow).write(to: out.appendingPathComponent("yellow.json"))
         try enc.encode(ocr).write(to: out.appendingPathComponent("ocr.json"))
+        try enc.encode(ocrDropped).write(to: out.appendingPathComponent("ocr-dropped.json"))
         try enc.encode(strings).write(to: out.appendingPathComponent("strings.json"))
     }
 
     var summary: String {
         let keys = layout.filter(\.key)
         return "layout \(keys.count - layoutFailures.count)/\(keys.count) within \(Int(Self.limit)) pt; overflow \(overflow.count); "
-            + "yellow \(yellow.count); ocr \(ocr.count); strings \(strings.count)"
+            + "yellow \(yellow.count); ocr \(ocr.count)" + (ocrDropped.isEmpty ? "" : " (\(ocrDropped.count) dropped)")
+            + "; strings \(strings.count)"
     }
 
     static func rect(_ r: CGRect) -> [Double] { [round(r.minX), round(r.minY), round(r.width), round(r.height)] }
