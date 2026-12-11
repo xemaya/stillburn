@@ -1,10 +1,21 @@
-// The App Store storefront's country, live (C; architecture.md 3.10, deviation help-storefront). S0 stub (S0 review
-// C9, D4): the init App/Live.swift calls; country() traps until C writes it.
+// The App Store storefront's country, live (C; architecture.md 3.10, deviation help-storefront): the help lines are
+// chosen by it. StoreKit gives ISO 3166-1 alpha-3 ("USA"), as FixedStorefront does in walks.
 
 import Foundation
 import StillburnFlow
+#if canImport(StoreKit)
+import StoreKit
+#endif
 
 public final class SystemStorefront: StorefrontSource {
     public init() {}
-    public func country() async -> String? { fatalError("stream C") }
+
+    /// Nil when the storefront is not known (no App Store account, or none reachable yet).
+    public func country() async -> String? {
+        #if canImport(StoreKit)
+        return await Storefront.current?.countryCode
+        #else
+        return nil
+        #endif
+    }
 }

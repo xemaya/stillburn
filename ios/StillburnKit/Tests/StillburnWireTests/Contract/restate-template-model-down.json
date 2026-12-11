@@ -1,0 +1,9 @@
+{
+  "line": "The one above you is pressing on you, and you've been carrying it quietly.",
+  "needMore": false,
+  "probe": null,
+  "crisis": false,
+  "source": "template",
+  "reason": "timeout",
+  "matter": "ae64f081-41cc-4bd9-8b76-ca2c4151dfa5"
+}

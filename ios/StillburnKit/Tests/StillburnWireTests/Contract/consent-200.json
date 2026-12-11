@@ -1,0 +1,11 @@
+{
+  "consent": {
+    "version": "ai-2026-12-09",
+    "provider": "Example Model Co",
+    "ai": true,
+    "health": true,
+    "at": 1796910377503,
+    "current": true,
+    "granted": true
+  }
+}

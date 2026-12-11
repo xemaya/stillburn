@@ -1,0 +1,220 @@
+[
+  {
+    "name": "health",
+    "status": 200
+  },
+  {
+    "name": "error-401-auth",
+    "status": 401
+  },
+  {
+    "name": "error-403-invite",
+    "status": 403
+  },
+  {
+    "name": "error-415-json-only",
+    "status": 415
+  },
+  {
+    "name": "error-413-too-large",
+    "status": 413
+  },
+  {
+    "name": "error-400-bad-json",
+    "status": 400
+  },
+  {
+    "name": "session-201",
+    "status": 201
+  },
+  {
+    "name": "session-200-already",
+    "status": 200
+  },
+  {
+    "name": "me-fresh",
+    "status": 200
+  },
+  {
+    "name": "error-404-not-found",
+    "status": 404
+  },
+  {
+    "name": "profile-200",
+    "status": 200
+  },
+  {
+    "name": "error-400-input",
+    "status": 400
+  },
+  {
+    "name": "error-409-version",
+    "status": 409
+  },
+  {
+    "name": "restate-template-no-consent",
+    "status": 200
+  },
+  {
+    "name": "consent-200",
+    "status": 200
+  },
+  {
+    "name": "restate-model-probe",
+    "status": 200
+  },
+  {
+    "name": "restate-model-line-when",
+    "status": 200
+  },
+  {
+    "name": "restate-model-line-failed-check",
+    "status": 200
+  },
+  {
+    "name": "restate-template-model-down",
+    "status": 200
+  },
+  {
+    "name": "restate-model-decline",
+    "status": 200
+  },
+  {
+    "name": "restate-model-crisis",
+    "status": 200
+  },
+  {
+    "name": "restate-server-crisis",
+    "status": 200
+  },
+  {
+    "name": "restate-server-decline",
+    "status": 200
+  },
+  {
+    "name": "reading-model",
+    "status": 200
+  },
+  {
+    "name": "reading-template-matter-used",
+    "status": 200
+  },
+  {
+    "name": "reading-server-crisis",
+    "status": 200
+  },
+  {
+    "name": "reading-server-decline",
+    "status": 200
+  },
+  {
+    "name": "reading-template-model-down",
+    "status": 200
+  },
+  {
+    "name": "reading-model-crisis",
+    "status": 200
+  },
+  {
+    "name": "lamp-201",
+    "status": 201
+  },
+  {
+    "name": "error-409-lit",
+    "status": 409
+  },
+  {
+    "name": "error-402-lamp",
+    "status": 402
+  },
+  {
+    "name": "me-lamp-lit",
+    "status": 200
+  },
+  {
+    "name": "tend-200",
+    "status": 200
+  },
+  {
+    "name": "tend-200-already",
+    "status": 200
+  },
+  {
+    "name": "tend-200-missed",
+    "status": 200
+  },
+  {
+    "name": "error-404-lamp",
+    "status": 404
+  },
+  {
+    "name": "error-409-not-yet",
+    "status": 409
+  },
+  {
+    "name": "tend-200-done",
+    "status": 200
+  },
+  {
+    "name": "close-200",
+    "status": 200
+  },
+  {
+    "name": "close-200-already",
+    "status": 200
+  },
+  {
+    "name": "iap-verify-200-added",
+    "status": 200
+  },
+  {
+    "name": "iap-verify-200-again",
+    "status": 200
+  },
+  {
+    "name": "error-400-purchase",
+    "status": 400
+  },
+  {
+    "name": "error-403-account",
+    "status": 403
+  },
+  {
+    "name": "gift-200-not-given",
+    "status": 200
+  },
+  {
+    "name": "event-200",
+    "status": 200
+  },
+  {
+    "name": "me-after-purchase",
+    "status": 200
+  },
+  {
+    "name": "error-409-owned",
+    "status": 409
+  },
+  {
+    "name": "account-delete-200",
+    "status": 200
+  },
+  {
+    "name": "gift-200-given-or-not",
+    "status": 200
+  },
+  {
+    "name": "error-503-purchases-off",
+    "status": 503
+  },
+  {
+    "name": "error-429-limit",
+    "status": 429,
+    "note": "written in the server error shape; the status itself is reached in probe2.mjs"
+  },
+  {
+    "name": "error-429-busy",
+    "status": 429,
+    "note": "written in the server error shape; the status itself is reached in probe2.mjs"
+  }
+]
