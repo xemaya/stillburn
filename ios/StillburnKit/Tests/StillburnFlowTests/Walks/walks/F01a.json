@@ -1,0 +1,73 @@
+{
+  "id": "F01a",
+  "about": "AI off, the first run from the door to tell: the door work, the shadow above. Thursday night: work is guessed; breath 900 ms, the lamp taken, born 1994-03-02.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 900
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "work"
+        },
+        {
+          "choose": "above"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

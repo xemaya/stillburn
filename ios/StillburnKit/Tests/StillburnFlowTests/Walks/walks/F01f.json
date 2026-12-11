@@ -1,0 +1,74 @@
+{
+  "id": "F01f",
+  "about": "AI off, the first run from the door to tell: the door love, the shadow left. Friday late: love is guessed; breath 2500 ms, the key taken after the thread, born 1985-09-09.",
+  "start": "2026-12-11T22:30:00",
+  "zone": "Europe/London",
+  "languages": [
+    "en-GB"
+  ],
+  "storefront": "GBR",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 2500
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "key",
+            "first": "thread"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1985-09-09"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "F01e",
+  "about": "AI off, the first run from the door to tell: the door love, the shadow wontchoose. Friday late: love is guessed; breath 900 ms, the lamp taken, born 1991-05-20.",
+  "start": "2026-12-11T22:30:00",
+  "zone": "Europe/London",
+  "languages": [
+    "en-GB"
+  ],
+  "storefront": "GBR",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 900
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1991-05-20"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "wontchoose"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

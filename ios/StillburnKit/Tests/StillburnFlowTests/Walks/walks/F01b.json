@@ -1,0 +1,74 @@
+{
+  "id": "F01b",
+  "about": "AI off, the first run from the door to tell: the door work, the shadow beside. Thursday night: work is guessed; breath 2500 ms, the key taken after the thread, born 1988-07-14.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 2500
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "key",
+            "first": "thread"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1988-07-14"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "work"
+        },
+        {
+          "choose": "beside"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

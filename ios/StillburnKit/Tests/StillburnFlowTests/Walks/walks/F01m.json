@@ -1,0 +1,73 @@
+{
+  "id": "F01m",
+  "about": "AI off, the first run from the door to tell: the door myself, the shadow habit. Saturday evening: myself is guessed; breath 900 ms, the lamp taken, born 1987-03-21.",
+  "start": "2026-12-12T20:00:00",
+  "zone": "America/Chicago",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 900
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1987-03-21"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "myself"
+        },
+        {
+          "choose": "habit"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

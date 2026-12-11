@@ -1,0 +1,74 @@
+{
+  "id": "F01j",
+  "about": "AI off, the first run from the door to tell: the door family, the shadow wonthear. Christmas Eve: family is guessed; breath 2500 ms, the key taken after the thread, born 1990-08-08.",
+  "start": "2026-12-24T21:30:00",
+  "zone": "America/Los_Angeles",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 2500
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "key",
+            "first": "thread"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1990-08-08"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "family"
+        },
+        {
+          "choose": "wonthear"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "F01n",
+  "about": "AI off, the first run from the door to tell: the door myself, the shadow fear. Saturday evening: myself is guessed; breath 2500 ms, the key taken after the thread, born 1993-01-27.",
+  "start": "2026-12-12T20:00:00",
+  "zone": "America/Chicago",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 2500
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "key",
+            "first": "thread"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1993-01-27"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "myself"
+        },
+        {
+          "choose": "fear"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}
