@@ -355,12 +355,15 @@ struct HomeLampView: View {
             .padding(.leading, 8)
             .padding(.trailing, 18)
             Group {
-                if lamp.due, let c = HomeChoice.of(stage, item) {
-                    Button { stage.answer(c.prompt, c.reply) } label: {
+                // `button.lamp-row` (due) has its hairline from the start; it answers once her choice is open.
+                if lamp.due {
+                    let c = HomeChoice.of(stage, item)
+                    Button { if let c { stage.answer(c.prompt, c.reply) } } label: {
                         row.overlay(Capsule().strokeBorder(Palette.hairline(access), lineWidth: 1))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressFill())
+                    .allowsHitTesting(c != nil)
                 } else {
                     row
                 }

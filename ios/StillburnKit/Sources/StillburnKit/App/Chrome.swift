@@ -102,6 +102,16 @@ enum Disclosure {
         return SheetFade.cover(stage.sheet, t: t) < 1
     }
 
+    /// At the foot of the main screen, not the top: there the top is the day's line, and the foot is the way in to
+    /// asking, which the line is about. It stays where it was while it fades out on the screen she went on to.
+    static func atFoot(_ stage: Stage) -> Bool {
+        let s = stage.screens
+        guard let top = s.last else { return false }
+        if top.kind == .home { return true }
+        if let end = stage.disclosureEnd, s.count >= 2, s[s.count - 2].kind == .home, top.enteredAt >= end { return true }
+        return false
+    }
+
     /// In over 1.1 s from the raise, out over `Tempo.dim` from the end, and out as a sheet comes up over it.
     static func opacity(_ stage: Stage, t: StageMS) -> Double {
         let rise = Transition.rise(from: stage.disclosureAt, t: t, ms: Tempo.fadeOn)
@@ -110,7 +120,8 @@ enum Disclosure {
     }
 }
 
-/// The line at the top of the screen, under the corner word: mono 9.5, pearl-dim, centred, fading in over 1.1 s.
+/// The line at the top of the screen, under the corner word (on the main screen, at its foot): mono 9.5, pearl-dim,
+/// centred, fading in over 1.1 s.
 struct DisclosureLine: View {
     let stage: Stage
     let t: StageMS
@@ -118,10 +129,12 @@ struct DisclosureLine: View {
 
     var body: some View {
         if Disclosure.shown(stage, t: t) {
+            let foot = Disclosure.atFoot(stage)
             RoleText(text: Disclosure.words, role: .corner, color: Palette.pearlDim)
                 .frame(width: m.column)
-                .padding(.top, m.top + 6 + 44)
-                .frame(width: m.width, alignment: .top)
+                .padding(.top, foot ? 0 : m.top + 6 + 44)
+                .padding(.bottom, foot ? m.bottom + 10 : 0)
+                .frame(width: m.width, height: foot ? m.height : nil, alignment: foot ? .bottom : .top)
                 .opacity(Disclosure.opacity(stage, t: t))
                 .allowsHitTesting(false)
                 .accessibilityAddTraits(.isStaticText)
