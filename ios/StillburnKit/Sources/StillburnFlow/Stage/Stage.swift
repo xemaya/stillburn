@@ -297,7 +297,8 @@ import StillburnRules
         try await wait(ms)
     }
 
-    /// lamp.js resting(): `return new Promise(() => {})`. Parks until the task is cancelled.
+    /// `return new Promise(() => {})`, as home.js's choice with a lamp lit until tomorrow night. Parks until the task is
+    /// cancelled.
     public func park() async throws -> Never {
         log("park")
         _ = try await post(.parked, armAfter: .infinity, screen: nil)
@@ -537,6 +538,7 @@ import StillburnRules
         case (.trace, _): return "trace"
         case (.swipe, _): return "swipe"
         case (.gather, _): return "gather"
+        case (.dust, _): return "dust"
         case (.buy, .bought(let o)): return "buy " + o.transcript
         case (.keep, .kept(let b)): return "keep \(b)"
         default: return p.ask.kind + " " + String(describing: r)
