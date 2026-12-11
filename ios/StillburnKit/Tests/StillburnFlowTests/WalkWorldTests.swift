@@ -10,7 +10,7 @@ import StillburnTestSupport
 @Test func aWebWalkReplaysItsTapeAndAnIosWalkMeetsFakeServer() throws {
     let clock = VirtualClock(pace: .normal)
     let day = WalkDayClock(start: Date(timeIntervalSince1970: 0), zone: TimeZone(identifier: "UTC")!, clock: clock)
-    let web = try Walk.load("F02"), ios = try Walk.load("S01")
+    let web = try Walk.load("F02"), ios = try Walk.load("F16")
     #expect(web.oracle == "web" && ios.oracle == "ios")
     #expect(WalkWorld.api(for: web, day: day, clock: clock, tokens: MemoryTokenStore(), log: nil) is TapeAPI)
     #expect(WalkWorld.api(for: ios, day: day, clock: clock, tokens: MemoryTokenStore(), log: nil) is FakeServer)
@@ -24,7 +24,7 @@ import StillburnTestSupport
 }
 
 @Test func anInviteWalkIsLaunchedWithAnInvitationItsServerSeats() throws {
-    let web = try Walk.load("F02"), ios = try Walk.load("S01")
+    let web = try Walk.load("F02"), ios = try Walk.load("F16")
     #expect(web.server.session == "invite" && ios.server.session == "invite")
     // The tape writes the web's `?i=<code>` as `<invite>`; FakeServer seats only its own code.
     #expect(WalkWorld.runner(for: web).host.flags.invite == "<invite>")
@@ -42,7 +42,7 @@ import StillburnTestSupport
 
 /// C-13: a walk step opens the resting lamp's mark; with no lamp, there is no mark, and the walk says so.
 @Test func aMarkStepWithNoMarkFailsTheWalk() async throws {
-    var walk = try Walk.load("S01")
+    var walk = try Walk.load("F16")   // a fresh phone: no lamp, so no mark
     walk.launches[0].answers.insert(.sheet(.mark), at: 0)
     let result = await WalkWorld.runner(for: walk).run()
     #expect(result.outcome == .failed("sheet mark: the lamp gave no mark"))

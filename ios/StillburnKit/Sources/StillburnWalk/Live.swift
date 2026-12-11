@@ -18,7 +18,7 @@ enum LiveWalks {
 
     /// The walks `--all-live` runs, and `--live-servers` starts servers for: the live set, or the walks
     /// STILLBURN_LIVE_WALKS names (ids, space-separated), to try others live through test.sh
-    /// (`STILLBURN_LIVE_WALKS="S01 N02" sh ios/test.sh --live`).
+    /// (`STILLBURN_LIVE_WALKS="F16 N02" sh ios/test.sh --live`).
     static var all: [String] {
         let named = (ProcessInfo.processInfo.environment["STILLBURN_LIVE_WALKS"] ?? "").split(separator: " ").map(String.init)
         return named.isEmpty ? set : named

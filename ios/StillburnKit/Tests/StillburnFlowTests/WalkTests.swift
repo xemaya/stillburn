@@ -27,9 +27,7 @@ nonisolated let partWalks: [String: (through: String, why: String)] = [
 ]
 
 /// The walks no test of B's runs, each with its reason.
-nonisolated let walksNotRun: [String: String] = [
-    "S01": "S0's own walk (lead): its golden is S0's placeholder front, which B's replaced; WalkWorldTests reads its file",
-]
+nonisolated let walksNotRun: [String: String] = [:]
 
 /// The walk with its first launch only.
 func firstLaunch(_ id: String) throws -> Walk {

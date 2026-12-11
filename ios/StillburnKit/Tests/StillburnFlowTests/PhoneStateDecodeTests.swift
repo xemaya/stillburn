@@ -119,8 +119,7 @@ private func folder() throws -> URL {
 // MARK: Walk seeds and oracle dumps
 
 /// Every walk's `phone`, when it is a state, and every `stillburn.v1` value kept anywhere under Walks/ (an oracle
-/// localStorage dump, as a JSON string or an object), decodes. Today the only walk is S01 (`fresh`); B's seeds and
-/// the oracle's dumps join as they land.
+/// localStorage dump, as a JSON string or an object), decodes: B's seeds and the oracle's dumps.
 @Test func everyWalkSeedAndOracleDumpDecodes() throws {
     let root = Walk.directory
     let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
