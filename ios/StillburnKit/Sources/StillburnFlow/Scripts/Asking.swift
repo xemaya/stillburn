@@ -147,7 +147,7 @@ extension Flow {
                 try await asked.done
                 set(stack, .on)
                 let picked = try await choose((q.options + [INLINE.noneOfThese]).enumerated().map { (stack.button($0.offset), $0.element) })
-                probe = Self.probeAnswer(q.question, picked)
+                probe = ProbeAnswer(question: q.question, answer: picked)
                 continue
             case .line(let said, let src, let p, let m, _)?:
                 matter = m
@@ -179,13 +179,6 @@ extension Flow {
                 return .matter(line: try await sealMatter(edited, guardian, attempt: attempt, edited: true), plan: plan, matter: matter)
             }
         }
-    }
-
-    /// `probe = { question, answer }`. ProbeAnswer has no public init (LEAD REQUEST); it is Codable, so it is built
-    /// from its two strings.
-    static func probeAnswer(_ question: String, _ answer: String) -> ProbeAnswer? {
-        guard let json = try? JSONEncoder().encode(["question": question, "answer": answer]) else { return nil }
-        return try? JSONDecoder().decode(ProbeAnswer.self, from: json)
     }
 
     // js: asking.js#sayItYourWay 0f01d9f4
