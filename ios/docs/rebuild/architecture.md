@@ -1194,7 +1194,9 @@ public final class Outbox {
 ```
 
 **Outbox rules:**
-- Ordering: `lightLamp` goes before that lamp's `tend`s, and a `close` drops the lamp's queued `tend`s.
+- Ordering: `lightLamp` goes before that lamp's `tend`s. A `close` goes behind the lamp's queued `tend`s and replaces a queued
+  `close` of the same lamp: the server closes a lamp only after its seventh tend, and answers 409 `not yet` before it
+  (amended 2026-12-10, merge review: the first rule dropped the tends, so the close was refused and then dropped too).
 - A record is dropped on a definitive answer: 2xx, `already`, `lampNotFound` or `notYet` (`notYet` is logged).
 - A record is also dropped once it is 14 days old.
 - The outbox flushes at launch, on `.active`, and after any successful call.
@@ -1240,6 +1242,10 @@ public final class PurchaseCoordinator {
     public func verify(_ p: SignedPurchase) async -> VerifyOutcome
 }
 ```
+
+Known gap (merge review, 2026-12-10): `me()` is nil for any non-2xx answer, as in api.js. Under `.open`, a 5xx at launch
+would therefore clear the token and create a second account. Before `.open` ships with S2 and S3, the contract gets a call
+that tells a 401 from other failures, and the bootstrap rejoins only on a 401. Under `.invite`, today, nothing is sent.
 
 ### 3.12 Kit contracts (`StillburnKit`; S0 declares, D and E implement)
 

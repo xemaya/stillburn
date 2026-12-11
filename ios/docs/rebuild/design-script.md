@@ -977,7 +977,7 @@ tests; never header values.
 | `reading` | `turnAndRead` | late (16 s) or any error -> offline composition (`blockFor`, `chooseRemedy`) |
 | `lightLamp` | `firstLamp` | `402` -> paywall then retry (native); `409 lit` -> adopt (native); other -> `id = nil`, kept on the phone, outbox |
 | `tend` | `tend` | local `night + 1`; outbox; `.already` -> the server's night; `.done` -> treated as night 7 |
-| `close` | `closeLamp` | outbox; `notYet` -> logged, kept (should not happen) |
+| `close` | `closeLamp` | outbox; `notYet` -> logged, dropped (should not happen once the close waits behind its tends) |
 | `verifyPurchase` | `shop`, `lampFor` | the finish table (5.5) |
 | `record` | everywhere | swallowed |
 | `deleteAccount` | `forgetView` | `KEEPING.forgetFailed`; nothing erased locally |
@@ -995,7 +995,8 @@ Each record is retried with backoff (30 s, 2 m, 10 m, then each launch). A recor
 - on a definitive answer: 2xx, `already`, `lampNotFound`, `notYet` (logged);
 - after 14 days (the server lapses the lamp anyway).
 
-**Ordering.** `lightLamp` comes before the `tend`s of the same lamp. A `close` cancels any queued `tend`s.
+**Ordering.** `lightLamp` comes before the `tend`s of the same lamp. A `close` waits behind the lamp's queued `tend`s,
+because the server closes a lamp only after its seventh tend (amended 2026-12-10; it used to cancel them).
 
 **Why the web does not need this:** a tab is rarely killed between two awaits; an app is.
 
