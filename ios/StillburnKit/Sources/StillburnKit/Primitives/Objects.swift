@@ -2,7 +2,9 @@
 // between rows and 46 between columns. Each is a 98 pt round target with its line drawing (OBJECT_SVG, 62 pt) and a
 // soft warm shadow, bobbing 6 pt every 6 s (each 1.7 s ahead of the one before; still under Reduce Motion). A touch
 // lifts it (10 up, 1.18 larger, a stronger glow, over .5 s) and the others go to .3; once taken they go to 0. The
-// lift goes to the script as a pick (`stage.press(.pick)`), and the lifted object is kept in Drafts for Take it.
+// lift goes to the script as a pick (`stage.press(.pick)`), and the lifted object is kept in Drafts for Take it. Once
+// taken, the item's `picked` names it (the script sets it at the take), so a frame drawn without the drafts, a
+// walk's, shows it lifted and the others gone, as the web does.
 
 import SwiftUI
 import StillburnRules
@@ -30,7 +32,10 @@ struct ObjectsView: View {
         }
     }
 
-    private var lifted: Int? { drafts?.lifted[item.id] }
+    /// The lifted object: the touch (Drafts, live), else the take as the stage records it (`picked`). Without the
+    /// second a walk's frames would show the four objects untouched after the take, where the web shows the one taken,
+    /// lifted, and the others gone (`.objects.taken .obj:not(.lifted)`).
+    private var lifted: Int? { drafts?.lifted[item.id] ?? item.picked }
     /// When the lift happened, for the .5 s transition: the drafts' first lift, or the has-lift flag.
     private var liftedAt: StageMS { drafts?.firstLift[item.id]?.at ?? item.flags[.hasLift] ?? item.at }
 
