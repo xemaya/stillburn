@@ -20,7 +20,8 @@ struct Gallery {
         <h1>Stillburn snapshots</h1><p>
         """
         h += esc(summary) + "</p><p>Checks: <a href=\"layout-diff.json\">layout-diff.json</a> · <a href=\"overflow.json\">overflow.json</a> · "
-            + "<a href=\"ocr.json\">ocr.json</a> · <a href=\"yellow.json\">yellow.json</a> · <a href=\"strings.json\">strings.json</a> · "
+            + "<a href=\"ocr.json\">ocr.json</a> (<a href=\"ocr-dropped.json\">dropped</a>) · <a href=\"yellow.json\">yellow.json</a> · "
+            + "<a href=\"strings.json\">strings.json</a> · "
             + "<a href=\"layout.json\">layout.json</a></p>\n<h2>Contact sheets</h2>\n"
         for s in sheets { h += "<figure><figcaption>\(esc(s.title))</figcaption><img src=\"\(s.path)\" loading=\"lazy\"></figure>\n" }
         h += "<h2>Web | native</h2>\n"

@@ -40,6 +40,8 @@ final class Checks {
     var overflow: [OverflowRow] = []
     var yellow: [Finding] = []
     var ocr: [Finding] = []
+    /// Han that Vision read once and not again on the frame read larger (OCR.read): written down, never failed on.
+    var ocrDropped: [Finding] = []
     var strings: [Finding] = []
     /// StringChecks is stream B's; until it lands it traps, so it runs only when asked (`--string-checks`).
     var runStringChecks = false
@@ -98,7 +100,9 @@ final class Checks {
     /// check could not see a platform control that lost its snapshot face. And Vision must read a Han glyph, or the
     /// OCR check could not see one; with a drawing's mask over the half without it, still; over its own half, not (the
     /// mask lands where it is told, the right way up); and a mask on paper is paper (it takes the colour round it, and
-    /// leaves no dark box to be read). Run before every render.
+    /// leaves no dark box to be read). A Han glyph drawn in a frame, in a seal's ring or inside a line of Latin, must
+    /// hold up when the frame is read again larger (OCR.read), or that second read would let a real one by. Run before
+    /// every render.
     static func selfTest(ocr: Bool) -> [String] {
         var failures: [String] = []
         let field = TextField(text: .constant("")) { Text(verbatim: "field") }.frame(width: 120, height: 40)
@@ -131,6 +135,30 @@ final class Checks {
                     failures.append("a drawing's mask over a Han glyph leaves it read: the mask does not land")
                 }
             }
+            // A real glyph drawn in a frame, as art would draw it by mistake: in a seal's ring where its bija should be,
+            // and inside a line of Latin where a Sanskrit mark should be, with the screen's text round it.
+            let pearl = Color(red: 0xC9 / 255, green: 0xE7 / 255, blue: 0xE2 / 255)
+            let cinnabar = Color(red: 0xC8 / 255, green: 0x37 / 255, blue: 0x2D / 255)
+            func screen(_ art: some View) -> some View {
+                VStack(spacing: 28) {
+                    Text(verbatim: "TONIGHT").font(.system(size: 11, design: .monospaced)).tracking(3).foregroundStyle(pearl.opacity(0.6))
+                    Text(verbatim: "Bring me what weighs on you.").font(.system(size: 22, design: .serif)).foregroundStyle(pearl)
+                    art
+                    Text(verbatim: "Hold to keep the vow").font(.system(size: 15, weight: .light)).foregroundStyle(pearl.opacity(0.6))
+                }
+                .frame(width: 402, height: 874)
+                .background(Color(red: 0x0B / 255, green: 0x0C / 255, blue: 0x0E / 255))
+            }
+            let seal = Text(verbatim: han).font(.system(size: 20)).foregroundStyle(cinnabar)
+                .frame(width: 40, height: 40).overlay(Circle().stroke(cinnabar, lineWidth: 2))
+            let line = Text(verbatim: "NIGHT " + han + " OF 7").font(.system(size: 12, design: .monospaced)).tracking(3)
+                .foregroundStyle(pearl.opacity(0.6))
+            for (name, frame) in [("in a seal's ring", AnyView(screen(seal))), ("inside a line of Latin", AnyView(screen(line)))] {
+                if let img = Renderer.image(frame, width: 402, height: 874, scale: 2), !reads(img) {
+                    failures.append("a Han glyph drawn in a frame, \(name), is not read or not read again larger: the OCR check "
+                                    + "would let it by" + vision())
+                }
+            }
             let paper = Text(verbatim: han).font(.system(size: 40)).foregroundStyle(.black)
                 .frame(width: 200, height: 100).background(Color(red: 0xF3 / 255, green: 0xEF / 255, blue: 0xE6 / 255))
             if let img = Renderer.image(paper, width: 200, height: 100, scale: 2),
@@ -151,6 +179,11 @@ final class Checks {
               let data = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         ctx.draw(image, in: CGRect(x: -x, y: y - image.height + 1, width: image.width, height: image.height))
         return [Int(data[0]), Int(data[1]), Int(data[2])]
+    }
+
+    func ocr(_ name: String, _ reading: OCR.Reading) {
+        ocr += reading.held.map { Finding(frame: name, what: $0) }
+        ocrDropped += reading.dropped.map { Finding(frame: name, what: $0) }
     }
 
     func yellow(_ name: String, _ image: CGImage) {
@@ -182,13 +215,15 @@ final class Checks {
         try enc.encode(overflow).write(to: out.appendingPathComponent("overflow.json"))
         try enc.encode(yellow).write(to: out.appendingPathComponent("yellow.json"))
         try enc.encode(ocr).write(to: out.appendingPathComponent("ocr.json"))
+        try enc.encode(ocrDropped).write(to: out.appendingPathComponent("ocr-dropped.json"))
         try enc.encode(strings).write(to: out.appendingPathComponent("strings.json"))
     }
 
     var summary: String {
         let keys = layout.filter(\.key)
         return "layout \(keys.count - layoutFailures.count)/\(keys.count) within \(Int(Self.limit)) pt; overflow \(overflow.count); "
-            + "yellow \(yellow.count); ocr \(ocr.count); strings \(strings.count)"
+            + "yellow \(yellow.count); ocr \(ocr.count)" + (ocrDropped.isEmpty ? "" : " (\(ocrDropped.count) dropped)")
+            + "; strings \(strings.count)"
     }
 
     static func rect(_ r: CGRect) -> [Double] { [round(r.minX), round(r.minY), round(r.width), round(r.height)] }

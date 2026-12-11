@@ -85,8 +85,8 @@ if !broken.isEmpty {
 let out = options.out
 let fm = FileManager.default
 // Only what this run writes is cleared: the size folders, the pairs and the reports.
-for sub in ["pro", "se", "max", "pairs", "layout.json", "layout-diff.json", "overflow.json", "yellow.json", "ocr.json", "strings.json",
-            "catalog-skipped.json", "index.html", "app-icon.png"] {
+for sub in ["pro", "se", "max", "pairs", "layout.json", "layout-diff.json", "overflow.json", "yellow.json", "ocr.json",
+            "ocr-dropped.json", "strings.json", "catalog-skipped.json", "index.html", "app-icon.png"] {
     try? fm.removeItem(at: out.appendingPathComponent(sub))
 }
 try fm.createDirectory(at: out, withIntermediateDirectories: true)
@@ -100,7 +100,7 @@ func emit(_ name: String, _ frame: Frame, to url: URL, variant: Variant) {
     checks.yellow(name, frame.image)
     checks.texts(name, frame.texts)
     if options.ocr == .all || (options.ocr == .base && variant == .base) {
-        for h in OCR.han(in: frame.image, masking: frame.art, scale: frame.scale) { checks.ocr.append(Finding(frame: name, what: h)) }
+        checks.ocr(name, OCR.read(frame.image, masking: frame.art, scale: frame.scale))
     }
 }
 
@@ -253,7 +253,7 @@ if options.catalog {
         guard let img = PNG.read(acts.appendingPathComponent(file)) else { continue }
         checks.yellow("acts/\(file)", img)
         if options.ocr != .none {
-            for h in OCR.han(in: img) { checks.ocr.append(Finding(frame: "acts/\(file)", what: h)) }
+            checks.ocr("acts/\(file)", OCR.read(img))
         }
         cells.append(ContactSheet.Cell(id: cells.count + 1, image: img, caption: String(file.dropLast(4))))
     }

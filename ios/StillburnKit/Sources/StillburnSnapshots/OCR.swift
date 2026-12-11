@@ -10,6 +10,16 @@
 //   name's second line. It is staged only in guardian content (Content.allowsDevanagari), and the strings check reads
 //   every staged string's code points, those included.
 // The self-test proves the mask lands where it is told, and takes the colour round it.
+//
+// And a hit must hold up before it counts: the frame is read again, 1.5 times larger, and a hit counts only if Han is
+// read again where it was. Vision, Han allowed, now and then takes faint Latin or bare ground for Han: the doors'
+// empty arches for two numerals, the 3 of NIGHT 3 OF 7 for a glyph. Read larger, those come back as Latin or as
+// nothing; a real glyph comes back. A confidence floor would not do: such misreads score 0.3 or 0.5, and so do most
+// real glyphs. Measured on this Mac: of 143 real glyphs the first read found in frame-like renders (eight glyphs, 12 to
+// 40 pt, pearl, faint, ink on paper, in a seal's ring, inside a line of Latin), the second kept 139; of 51 misreads on
+// the walks' frames read without masks, it dropped all but six, and those six lie under masks (the seal's bija, the six
+// bars). A crop of the hit, enlarged, kept only 103 to 122 of the 143: Vision often finds no line in a crop of one
+// glyph. What is dropped is written to ocr-dropped.json, which does not fail the gate.
 
 import Foundation
 import CoreGraphics
@@ -21,23 +31,71 @@ enum OCR {
     /// self-test says why.
     nonisolated(unsafe) static var lastError: Error?
 
+    /// What Vision read as Han on a frame: the hits that held up when the frame was read again, larger, and those that
+    /// did not.
+    struct Reading {
+        var held: [String] = []
+        var dropped: [String] = []
+    }
+
+    /// How much larger the second read sees the frame.
+    static let again: Double = 1.5
+
+    /// The Han glyphs Vision reads on the frame and reads again on it larger.
     static func han(in image: CGImage, masking art: [CGRect] = [], scale: Double = 1) -> [String] {
+        read(image, masking: art, scale: scale).held
+    }
+
+    static func read(_ image: CGImage, masking art: [CGRect] = [], scale: Double = 1) -> Reading {
         let seen = art.isEmpty ? image : (masked(image, art, scale: scale) ?? image)
+        guard let first = hits(in: seen), !first.isEmpty else { return Reading() }
+        // A second read that cannot be made holds every hit: the gate fails rather than lets one by.
+        guard let larger = enlarged(seen, by: again), let second = hits(in: larger) else { return Reading(held: first.map(\.text)) }
+        var reading = Reading()
+        for hit in first {
+            if second.contains(where: { $0.box.intersects(hit.box) }) {
+                reading.held.append(hit.text)
+            } else {
+                reading.dropped.append(hit.text)
+            }
+        }
+        return reading
+    }
+
+    /// The lines Vision reads that hold a Han glyph, each with the box of its Han run (its first Han glyph to its last),
+    /// normalized: a box read on the larger frame lies where it lay on the first. Nil when Vision fails.
+    static func hits(in image: CGImage) -> [(text: String, box: CGRect)]? {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["zh-Hans", "en-US"]
         request.revision = VNRecognizeTextRequestRevision3
         request.usesLanguageCorrection = false
-        let handler = VNImageRequestHandler(cgImage: seen, options: [:])
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
             try handler.perform([request])
             lastError = nil
         } catch {
             lastError = error
-            return []
+            return nil
         }
-        let read = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-        return read.filter { $0.unicodeScalars.contains(where: Checks.isHan) }
+        let isHan = { (c: Character) in c.unicodeScalars.contains(where: Checks.isHan) }
+        return (request.results ?? []).compactMap { line in
+            guard let top = line.topCandidates(1).first, let lo = top.string.firstIndex(where: isHan),
+                  let hi = top.string.lastIndex(where: isHan) else { return nil }
+            let run = (try? top.boundingBox(for: lo..<top.string.index(after: hi)))?.boundingBox ?? line.boundingBox
+            return (top.string, run)
+        }
+    }
+
+    /// The image drawn `k` times larger, smoothly.
+    static func enlarged(_ image: CGImage, by k: Double) -> CGImage? {
+        let w = Int((Double(image.width) * k).rounded()), h = Int((Double(image.height) * k).rounded())
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
     }
 
     /// How far past a drawing's frame the paint reaches, in points: a lifted object rises 10 and grows 1.18 inside its
