@@ -1,6 +1,7 @@
-// Walks against their goldens (architecture.md 5.5): every walk the ported scripts run, in its WalkWorld (a web walk
-// on its tape, an ios walk on FakeServer), in render and structure modes; the walk file model and the dwell rules.
-// The runner's own rules are tried on F16 (ios: it parks inside the front scripts) and F02 (web, on its tape).
+// Walks against their goldens (architecture.md 5.5): every walk, in its WalkWorld (a web walk on its tape, an ios walk
+// on FakeServer), in render and structure modes, a web walk read through the deviations it shows (GoldenRules:
+// pending-lamp, storekit-shop); the walk file model and the dwell rules. The runner's own rules are tried on F16 (ios:
+// it parks inside the front scripts) and F02 (web, on its tape).
 
 import Foundation
 import Testing
@@ -9,9 +10,26 @@ import StillburnRules
 import StillburnWire
 import StillburnTestSupport
 
-/// The walks the ported scripts run as their goldens say, every launch: KillTests works through these. It grows with
-/// Scripts/ and goes away once every walk runs.
-nonisolated let runnableWalks: Set<String> = Set(["F04b", "F07", "F07b", "F09", "F14", "F15", "F16", "F20", "F24", "F24b"] + "abcdefghijklmnop".map { "F01\($0)" })
+/// The walks the scripts run as their goldens say, every launch, front and back: KillTests works through these.
+nonisolated let runnableWalks: Set<String> = Set(
+    ["F01", "F02", "F03", "F04", "F04b", "F05", "F06", "F07", "F07b", "F08", "F09", "F13a", "F13b", "F14", "F15", "F16",
+     "F20", "F24", "F24b", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10", "N12", "N13", "N15"]
+        + "abcdefghijklmnop".map { "F01\($0)" } + "abcdef".map { "F17\($0)" })
+
+/// A walk that runs to its end but writes its golden only through the last line ending in `through`: why the rest
+/// differs. The walk keeps every invariant to its end.
+nonisolated let partWalks: [String: (through: String, why: String)] = [
+    // The last launch opens on a lamp tied the night before. The web's lamp.js letGo closes it again on the server
+    // (a second POST /api/lamp/close) and lets it go; the app's boot reconciles /api/me first (deviation reconcile,
+    // contract A.3), sees it tied and lets it go with no request. The tape then wants the close before the next
+    // GET /api/me, so that read fails and the doors lose their "A new matter takes a new lamp." note.
+    "N08": ("  store lamp past", "reconcile: the web closes a tied lamp again, the app reconciles it with no request"),
+]
+
+/// The walks no test of B's runs, each with its reason.
+nonisolated let walksNotRun: [String: String] = [
+    "S01": "S0's own walk (lead): its golden is S0's placeholder front, which B's replaced; WalkWorldTests reads its file",
+]
 
 /// The walk with its first launch only.
 func firstLaunch(_ id: String) throws -> Walk {
@@ -44,10 +62,56 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
 func aWalkMatchesItsGolden(_ id: String) async throws {
     let walk = try Walk.load(id)
     let result = await WalkWorld.runner(for: walk).run()
-    let golden = try walk.golden()
-    let mine = result.transcript.render()
+    let read = GoldenRules.read(golden: try walk.golden(), mine: result.transcript.render(), oracle: walk.oracle)
+    let golden = read.golden.joined(separator: "\n"), mine = read.mine.joined(separator: "\n")
     #expect(mine == golden, "\(firstDifference(golden, mine))")
-    #expect(result.transcript.structure() == Transcript.masked(golden))
+    #expect(Transcript.masked(mine) == Transcript.masked(golden))
+}
+
+/// A part walk writes its golden, read through the rules, line for line through its gap's line.
+@Test(arguments: partWalks.keys.sorted())
+func aWalkMatchesItsGoldenUpToItsGap(_ id: String) async throws {
+    let walk = try Walk.load(id)
+    let part = try #require(partWalks[id])
+    let result = await WalkWorld.runner(for: walk).run()
+    #expect(result.outcome == .finished || result.outcome == .parked, "\(id): \(result.outcome)")
+    let read = GoldenRules.read(golden: try walk.golden(), mine: result.transcript.render(), oracle: walk.oracle)
+    let g = try #require(read.golden.lastIndex { $0.hasSuffix(part.through) }, "\(id): no \(part.through) in the golden")
+    let m = try #require(read.mine.lastIndex { $0.hasSuffix(part.through) }, "\(id): no \(part.through) in mine")
+    let golden = read.golden[...g].joined(separator: "\n"), mine = read.mine[...m].joined(separator: "\n")
+    #expect(mine == golden, "\(id) (\(part.why)): \(firstDifference(golden, mine))")
+}
+
+/// Every walk file is run here in full, run to its gap, or said not to be, and why.
+@Test func everyWalkIsRunHereOrSaysWhy() throws {
+    let ids = Set(try Walk.all().map(\.id))
+    let listed = runnableWalks.union(partWalks.keys).union(walksNotRun.keys)
+    #expect(ids == listed, "not listed: \(ids.subtracting(listed).sorted()); no walk file: \(listed.subtracting(ids).sorted())")
+    #expect(runnableWalks.isDisjoint(with: partWalks.keys) && runnableWalks.isDisjoint(with: walksNotRun.keys))
+}
+
+/// C-15: the app's keep before the light moves after it, where the id's own keep stands for both; alone, it moves
+/// after the light. C-16: the shop's preview note goes from the web's lines, its `on` with it, and the items after it
+/// on its screen are numbered one lower; the next screen is left as it is.
+@Test func theDeviationRulesReadOneSideAsTheOtherWrites() {
+    let kept = ["  100  store lamp", "  100  api POST /api/lamp {} -> 201", "  100  store lamp", "  100  event lamp night=1"]
+    #expect(GoldenRules.pendingLamp(kept) == Array(kept.dropFirst()))
+    let lost = ["  100  store lamp", "  100  api POST /api/lamp {} -> 201", "  100  event lamp night=1"]
+    #expect(GoldenRules.pendingLamp(lost) == [lost[1], lost[0], lost[2]])
+    #expect(GoldenRules.pendingLamp(["  100  store lamp", "  100  api POST /api/lamp/tend {} -> 200"])
+        == ["  100  store lamp", "  100  api POST /api/lamp/tend {} -> 200"])
+
+    let shop = ["    10  screen centred", "    10  + div.meta \"m\"", "    10  + div.note \"\(VOW.preview)\"",
+                "    10  + div.row [Bring one]", "    70  on #2", "    70  on #3", "    80  chosen #3", "   900  screen centred",
+                "   900  + div.note \"x\"", "   950  on #2"]
+    #expect(GoldenRules.withoutThePreviewNote(shop) == ["    10  screen centred", "    10  + div.meta \"m\"",
+                                                        "    10  + div.row [Bring one]", "    70  on #2", "    80  chosen #2",
+                                                        "   900  screen centred", "   900  + div.note \"x\"", "   950  on #2"])
+    #expect(GoldenRules.withoutThePreviewNote(Array(shop.prefix(2))) == Array(shop.prefix(2)))
+
+    let read = GoldenRules.read(golden: shop.joined(separator: "\n"), mine: kept.joined(separator: "\n"), oracle: "web")
+    #expect(read.applied == ["pending-lamp", "storekit-shop"])
+    #expect(GoldenRules.read(golden: shop.joined(separator: "\n"), mine: kept.joined(separator: "\n"), oracle: "ios").applied.isEmpty)
 }
 
 @Test func aWalkIsTheSameEveryRun() async throws {
@@ -55,32 +119,6 @@ func aWalkMatchesItsGolden(_ id: String) async throws {
     let one = await WalkWorld.runner(for: walk).run().transcript.render()
     let two = await WalkWorld.runner(for: walk).run().transcript.render()
     #expect(one == two)
-}
-
-/// The walks that run on past the front into C's back scripts, with the last line the front writes in each. Until
-/// C's ports land here, the reading's stand-in parks there (Scripts/BackStubs.swift); each walk then moves to
-/// runnableWalks.
-nonisolated let frontOfWalks: [String: String] = [
-    "F01": "104016  remove #3",
-    "F02": "109136  remove #3",
-    "F03": "109136  remove #3",
-    "F04": "114116  remove #3",
-    "F05": "117036  remove #3",
-    "F06": "112056  remove #3",
-    "F08": "109136  remove #3",
-]
-
-/// The front scripts write such a walk's golden line for line, through the plan, the last screen before the sky turns.
-@Test(arguments: frontOfWalks.keys.sorted())
-func aWalkRunsTheFrontAsItsGoldenSays(_ id: String) async throws {
-    let walk = try Walk.load(id)
-    let result = await WalkWorld.runner(for: walk).run()
-    var mine = result.transcript.render().split(separator: "\n").map(String.init)
-    #expect(mine.last?.hasSuffix("  park") == true)
-    mine.removeLast()
-    let golden = try walk.golden().split(separator: "\n").map(String.init)
-    #expect(Array(golden.prefix(mine.count)) == mine, "\(firstDifference(golden.joined(separator: "\n"), mine.joined(separator: "\n")))")
-    #expect(mine.last?.trimmingCharacters(in: .whitespaces) == frontOfWalks[id])
 }
 
 /// A minor is stopped before anything about the birth leaves the phone, and nothing is kept (age-day).
@@ -102,8 +140,8 @@ func aWalkRunsTheFrontAsItsGoldenSays(_ id: String) async throws {
     #expect(result.phone.chart?.birth == DayKey(y: 2008, m: 2, d: 29) && result.phone.invited == true)
 }
 
-/// Every walk of B's that runs here: to its end, or to where the front ends.
-nonisolated let everyWalk: [String] = runnableWalks.union(frontOfWalks.keys).sorted()
+/// Every walk run here, to its end.
+nonisolated let everyWalk: [String] = runnableWalks.union(partWalks.keys).sorted()
 
 /// What the checkpoint saw go wrong while the walk ran.
 final class Seen { var problems: [String] = [] }
