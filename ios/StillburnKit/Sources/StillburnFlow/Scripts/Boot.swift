@@ -126,10 +126,15 @@ extension Flow {
         // main.js's ?away pretends she was last here days ago, to see the dust: the app has no address bar, and a walk
         // sets `seen` on its phone instead.
 
-        // ?reset starts over on purpose: remembered until the new run has its own guardian.
+        // A phone can lose what it keeps (the web's page storage, which iOS clears after a week unused; the app's file,
+        // with a reinstall, while its session stays in the Keychain). The server remembers her guardian and star, never
+        // the birth date, so she meets her guardian again instead of starting over. ?reset starts over on purpose:
+        // remembered until the new run has its own guardian, so a launch halfway does not bring the old one back.
         if flags.reset { s.phone.set { $0.fresh = true } }
-        // native: chart-restore. The web gives a phone that lost its chart the account's guardian and star again; here
-        // it starts over at the arrival, since a chart keeps her birth date and the server never has it.
+        let kept = s.phone.get()
+        if kept.fresh != true, kept.chart == nil, let guardian = me?.user.guardian, let natal = me?.user.mansion {
+            s.phone.set { $0.chart = Chart(birth: nil, natal: natal, guardian: guardian); $0.invited = true }
+        }
 
         let saved = s.phone.get()
         var warm = saved.warm

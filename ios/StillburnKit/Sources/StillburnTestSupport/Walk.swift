@@ -138,11 +138,15 @@ nonisolated public enum WalkPhone: Codable, Sendable, Equatable {
 nonisolated public struct WalkLaunch: Codable, Sendable, Equatable {
     /// Ends the previous launch (as a kill), moves the day clock, and boots a new Flow with the same stores.
     public var advance: WalkAdvance?
+    /// Before this launch the phone forgets everything it keeps but its session: the app's file and its outbox go with
+    /// a reinstall while the Keychain keeps the token, as iOS clears a page's storage and leaves its cookie. Silent in
+    /// the transcript; the oracle does the same (walk.mjs `cleared`).
+    public var cleared: Bool?
     public var answers: [WalkAnswer]
     /// `park`, `end`, or `prompt:<n>`
     public var until: String
-    public init(advance: WalkAdvance? = nil, answers: [WalkAnswer], until: String) {
-        self.advance = advance; self.answers = answers; self.until = until
+    public init(advance: WalkAdvance? = nil, cleared: Bool? = nil, answers: [WalkAnswer], until: String) {
+        self.advance = advance; self.cleared = cleared; self.answers = answers; self.until = until
     }
 }
 

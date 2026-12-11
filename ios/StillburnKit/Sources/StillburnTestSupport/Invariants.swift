@@ -17,7 +17,7 @@ public enum Invariants {
             + giftNeverLeaves(s?.gift, requests: r.requests, phone: r.phone, tape: tape)
             + birthDateNeverLeaves(births(of: walk), requests: r.requests)
             + textNeverStored(phone: r.phone, words: [s?.told, s?.theirBirth].compactMap { $0 } + probeAnswers(r.requests),
-                              dates: births(of: walk).filter { $0 != r.phone.chart?.birth.description })
+                              dates: births(of: walk).filter { $0 != r.phone.chart?.birth?.description })
             + priceOnlyInShop(staged: r.staged, transcript: lines)
             + noHanAnywhere(r.staged)
             + noZodiac(r.staged)

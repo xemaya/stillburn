@@ -108,15 +108,6 @@
       "walks": ["N08"]
     },
     {
-      "id": "chart-restore",
-      "what": "main.js boot gives a phone that lost its chart (iOS clears a page's storage after a week unused), and was not reset on purpose, the account's guardian and star again from /api/me, and she meets her guardian instead of starting over. The app starts over at the arrival: Chart keeps her birth date, which the server never has. No walk loses its chart, so no golden shows it.",
-      "why": "Chart.birth is not optional; making it so, or keeping the restore out, is the lead's decision.",
-      "where": "main (B, Boot.swift run)",
-      "transcript": true,
-      "walks": [],
-      "pending": "lead"
-    },
-    {
       "id": "resume-active",
       "what": "On foreground, or at 04:00 while parked (the main screen with a lamp lit until tomorrow night), a new civil night re-routes.",
       "why": "map-flow-back 7.5 #1.",

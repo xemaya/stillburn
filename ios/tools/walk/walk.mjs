@@ -487,6 +487,9 @@ for (const [i, l] of walk.launches.entries()) {
       if (l.advance.at && !at) { result = { outcome: 'failed', why: `advance at ${l.advance.at}: not HH:mm` }; break; }
       clock.advance(l.advance.days || 0, at);
     }
+    // `cleared`: the page's storage is gone (iOS clears it after a week unused), its cookie, the session, is not.
+    // Silent, as WalkRunner's (the app's file and outbox gone with a reinstall, the Keychain's token kept).
+    if (l.cleared) phone.delete(PHONE_KEY);
     log('relaunch');
   }
   await bootPage();
