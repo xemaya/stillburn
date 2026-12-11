@@ -66,9 +66,11 @@ final class ActRig {
         throw RigError.noPrompt
     }
 
-    /// The whole stage at stage time `t`, as the snapshots draw it.
-    func render(at t: StageMS, metrics: Metrics = .pro, reduce: Bool = false) -> CGImage? {
-        let view = StageView(stage: stage)
+    /// The whole stage at stage time `t`, as the snapshots draw it. `flights`: with the flights layer over it, as
+    /// StageFrame will apply it (the seal act's seal drawn from its own frame).
+    func render(at t: StageMS, metrics: Metrics = .pro, reduce: Bool = false, flights: Bool = false) -> CGImage? {
+        let base = StageView(stage: stage)
+        let view = Group { if flights { base.sceneFlights(stage: stage, t: t) } else { base } }
             .environment(\.stageTime, .fixed(t))
             .environment(\.metrics, metrics)
             .environment(\.renderMode, .snapshot)
@@ -92,6 +94,22 @@ final class ActRig {
     }
 
     enum RigError: Error { case noPrompt }
+}
+
+extension PixelGrid {
+    /// How many pixels differ from `o`'s by more than `by` in some channel (soft edges moved by a fraction of a
+    /// pixel stay under it).
+    func differing(from o: PixelGrid, by: Int = 48) -> Int {
+        guard width == o.width, height == o.height else { return width * height }
+        var n = 0
+        for i in stride(from: 0, to: bytes.count, by: 4) {
+            for c in 0..<3 where abs(Int(bytes[i + c]) - Int(o.bytes[i + c])) > by {
+                n += 1
+                break
+            }
+        }
+        return n
+    }
 }
 
 /// An act's three frames show it moving on.
@@ -210,6 +228,113 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     sc.stage.fx.post(.spin(item: ring.id, fromDeg: from, toDeg: plan.endDeg, ms: plan.ms))
     #expect(abs(RingLook.rotation(stage: sc.stage, item: ring, t: 2000) - from) < 1e-9)
     #expect(abs(RingLook.rotation(stage: sc.stage, item: ring, t: 2600) - plan.endDeg) < 1e-9)
+}
+
+// MARK: What the flow writes
+
+@Test func theBreathsOrbOncePressedNoLongerPulses() async throws {
+    let sc = ActRig()
+    try await sc.open()
+    let orb = sc.add(.orb(.idle))
+    sc.at(1000)
+    let (fill, beat) = OrbLook.state(orb, t: 1000)
+    #expect(fill == .lit && beat == .pulse)
+    let breath = Task { try await sc.stage.ask(.breath(orb: orb.id)) }
+    let p = try await sc.prompt(on: orb)
+    // opening.js takes `idle` off at the press; the oracle writes `update #2 div.orb`.
+    sc.at(1200)
+    sc.stage.press(p.id, .down)
+    sc.stage.update(orb, to: .orb(.held))
+    let (_, still) = OrbLook.state(orb, t: 1200)
+    #expect(still == .none)
+    // Pressed, it does not pulse: the same at every moment until it grows.
+    let a = OrbLook.pose(stage: sc.stage, item: orb, t: 1300, reduce: false, pressing: false)
+    let b = OrbLook.pose(stage: sc.stage, item: orb, t: 2900, reduce: false, pressing: false)
+    #expect(a == b && a.scale == 1 && a.haloOpacity == 0)
+    // It grows with the breath ...
+    sc.at(3000)
+    sc.stage.press(p.id, .progress(OrbLook.breathValue(heldMs: 1800)))
+    let grown = OrbLook.pose(stage: sc.stage, item: orb, t: 3000, reduce: false, pressing: false)
+    #expect(grown.scale > 1.5 && grown.haloOpacity > 0)
+    // ... and, let go, eases to 1.5 and stays there, still not pulsing.
+    sc.stage.press(p.id, .up)
+    sc.stage.answer(p.id, .breath(ms: 1800))
+    _ = try await breath.value
+    let rest = OrbLook.pose(stage: sc.stage, item: orb, t: 3000 + 1600, reduce: false, pressing: false)
+    let later = OrbLook.pose(stage: sc.stage, item: orb, t: 3000 + 5000, reduce: false, pressing: false)
+    #expect(abs(rest.scale - 1.5) < 1e-9 && rest == later)
+    #expect(A11yReplies.label(for: orb.content) == "The light")
+}
+
+@Test func theVowsSealSitsOverTheLampAndAnyOtherSealInItsPlace() async throws {
+    let bija = try MarkFixture.bija()
+    let alone = ActRig()
+    try await alone.open()
+    alone.add(.orb(.out))
+    // lamp.js: div.vow-seal, over the lamp, unseen until stamped; it takes no room in the column.
+    let vow = ActRig()
+    try await vow.open()
+    let vowOrb = vow.add(.orb(.out))
+    let vowSeal = vow.add(.seal(SealSpec(bija: bija, small: true, vow: true)))
+    // glyphs.js: div.seal.small, the matter's stamp, in its place under whatever is above it.
+    let plain = ActRig()
+    try await plain.open()
+    let plainOrb = plain.add(.orb(.out))
+    plain.add(.seal(SealSpec(bija: bija, small: true)))
+    for r in [alone, vow, plain] { r.at(1000) }
+    #expect(OrbLook.vowSeal(stage: vow.stage, orb: vowOrb) === vowSeal)
+    #expect(OrbLook.vowSeal(stage: plain.stage, orb: plainOrb) == nil)
+
+    let a = try #require(alone.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
+    let v = try #require(vow.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
+    let s = try #require(plain.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
+    #expect(v.sha256 == a.sha256, "the vow's seal is unseen until stamped, and takes no room")
+    #expect(s.differing(from: a) > 1000, "glyphs.js's seal is drawn in its place")
+    // Stamped, it shows over the lamp in .4 s.
+    vow.stage.set(vowSeal, .stamped)
+    vow.at(1500)
+    alone.at(1500)
+    let stamped = try #require(vow.render(at: 1500, reduce: true).flatMap(PixelGrid.init))
+    let lamp = try #require(alone.render(at: 1500, reduce: true).flatMap(PixelGrid.init))
+    #expect(stamped.differing(from: lamp) > 1000)
+
+    // The seal act's seal is glyphs.js's large one only.
+    let act = ActRig()
+    try await act.open()
+    let paper = act.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
+    act.add(.seal(SealSpec(bija: bija, vow: true)))
+    #expect(SealAct.seal(after: paper, stage: act.stage) == nil)
+}
+
+@Test func theSealLeavesFromWhereItStandsAndLandsOnThePapersCentre() async throws {
+    // D measured an 8 pt jump at the start of the flight when its start was assumed. Drawn from the seal's own frame
+    // (the flights layer) or from the column's spacing (PaperView, on a stage without it), the first frame of the
+    // flight is the seal where it stood, and both land in the same place.
+    var landed: [PixelGrid] = []
+    for flights in [true, false] {
+        let sc = ActRig()
+        try await sc.open()
+        sc.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
+        let seal = sc.add(.seal(SealSpec(bija: try MarkFixture.bija())))
+        sc.at(1000)
+        let hold = Task { try await sc.stage.hold(seal, ms: SealAct.hold) }
+        let p = try await sc.prompt(on: seal)
+        sc.at(1890)
+        sc.stage.press(p.id, .progress(1))
+        let standing = try #require(sc.render(at: 1895, reduce: true, flights: flights).flatMap(PixelGrid.init))
+        sc.at(1900)
+        sc.stage.answer(p.id, .held([SealAct.hold]))
+        try await hold.value
+        #expect(SealAct.flightStart(seal: seal, stage: sc.stage, t: 1900) == 1900)
+        let leaving = try #require(sc.render(at: 1900, reduce: true, flights: flights).flatMap(PixelGrid.init))
+        let moved = leaving.differing(from: standing)
+        #expect(moved < 300, "flights \(flights): \(moved) pixels moved as the flight began")
+        let midway = try #require(sc.render(at: 2150, reduce: true, flights: flights).flatMap(PixelGrid.init))
+        #expect(midway.differing(from: standing) > 1000, "flights \(flights): on its way")
+        landed.append(try #require(sc.render(at: 2400, reduce: true, flights: flights).flatMap(PixelGrid.init)))
+    }
+    let apart = landed[0].differing(from: landed[1])
+    #expect(apart < 300, "\(apart) pixels apart where the two flights land")
 }
 
 // MARK: The acts

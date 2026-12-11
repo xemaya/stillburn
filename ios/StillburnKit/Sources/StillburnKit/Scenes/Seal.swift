@@ -3,9 +3,11 @@
 // placed by its ink (CentredGlyph). Held, it fills its ring with the hold's progress; stamped, the disc fills in
 // (.12 s), the syllable turns to paper (.2 s) and the seal lands: 1.18 -> .94 -> 1 over .55 s.
 //
-// What it reads: the content (bija, small), the item's progress (the hold), `stamped` and its time. In the clearing's
-// seal act it flies onto the paper above it (SealAct): PaperView draws it there, and it hides here. A small seal on a
-// screen with a lamp is the vow's seal (lamp.js .vow-seal), drawn over the lamp by OrbView. Answers `hold`.
+// What it reads: the content (bija, small, vow), the item's progress (the hold), `stamped` and its time. In the
+// clearing's seal act it flies onto the paper above it (SealAct): the flights layer (or, on a stage without one,
+// PaperView) draws it on its way and where it lands, and it hides here. The vow's seal (`vow`, lamp.js div.vow-seal)
+// is drawn over the lamp by OrbView and takes no room here; every other seal is glyphs.js seal(), drawn in its place.
+// Answers `hold`.
 
 import SwiftUI
 import StillburnFlow
@@ -19,7 +21,7 @@ struct SealView: View, GestureScene {
 
     var body: some View {
         let spec = SealLook.spec(item)
-        if spec.small && SealLook.overLamp(stage: stage, seal: item) {
+        if spec.vow {
             EmptyView()
         } else {
             let box = spec.small ? SealLook.smallBox : SealLook.box
@@ -77,11 +79,6 @@ enum SealLook {
 
     /// The syllable's size in a seal of `box` points: 46, 22 small, 15 in a plan row.
     static func glyphSize(_ box: Double) -> Double { box >= 100 ? 46 : box >= 60 ? 22 : 15 }
-
-    /// The vow's seal: a small seal on a screen with a lamp.
-    static func overLamp(stage: Stage, seal: Item) -> Bool {
-        SceneScreen.other(stage, seal) { if case .orb = $0 { return true } else { return false } } != nil
-    }
 
     /// app.css `stamp`: 1.18 -> .94 at 60 % -> 1 over 550 ms, each part on cubic-bezier(.3, 1.6, .5, 1).
     static func stampScale(t: StageMS, from: StageMS?) -> Double {

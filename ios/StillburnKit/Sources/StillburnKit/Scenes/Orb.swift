@@ -2,12 +2,14 @@
 // A 22 pt core with two glows outside it, all scaled by one number, in a hit area of 190 pt (150 in the lamp room).
 //
 // What it reads:
-// - its state: the latest of the flags `gold`, `flicker` (or `lit`), `out`, `idle`, else the content's OrbState;
-// - its scale: the breath (content idle) grows while held (1 + 3.4 (1 - e^(-t/3.4)), the progress being
+// - its state: the latest of the flags `gold`, `flicker` (or `lit`), `out`, `idle`, else the content's OrbState.
+//   `held` is the breath's orb once pressed: opening.js takes `idle` off at the press (`update #n div.orb`), so it
+//   no longer pulses;
+// - its scale: the breath (content idle, then held) grows while held (1 + 3.4 (1 - e^(-t/3.4)), the progress being
 //   1 - e^(-t/3.4)) and eases to 1.5 once answered; a lamp (the night screen, or a screen with the night dots) is 1.7
 //   plus the hold's progress (x .8 for the vow, gold); any other orb is the lamp act's, 1.4;
 // - `away` (the vow: up 46, to .6 of its size, gone, over 1.6 s);
-// - a small seal on its screen: the vow's seal, drawn over it, unseen until stamped (.4 s).
+// - the vow's seal on its screen (`SealSpec.vow`, lamp.js div.vow-seal): drawn over it, unseen until stamped (.4 s).
 // The idle orb pulses and the lit one flickers, unless Reduce Motion is on. Answers `breath` and `hold`.
 
 import SwiftUI
@@ -131,6 +133,7 @@ enum OrbLook {
         }
         switch s {
         case .idle: return (.lit, .pulse)
+        case .held: return (.lit, .none)
         case .flicker: return (.lit, .flicker)
         case .out: return (.out, .none)
         case .gold: return (.gold, .flicker)
@@ -147,25 +150,28 @@ enum OrbLook {
         var p = Pose(fill: fill, scale: 1, hit: night ? 150 : 190)
         var loop = beat
 
-        if case .orb(.idle) = item.content, !lamp {
-            // The breath (opening.js:70-112).
+        if let state = breathState(item), !lamp {
+            // The breath (opening.js:70-112). `held`: the oracle's pressed orb, pressed while its prompt is open.
+            var open = false
+            if case .breath? = prompt?.ask { open = true }
+            let down = pressing || (state == .held && open)
             let v = min(0.999999, max(0, item.progress?.value ?? 0))
-            if v > 0 || pressing {
+            if v > 0 || down || state == .held {
                 loop = .none
                 let held = -3.4 * log(1 - v)
                 let s = 1 + 3.4 * v
                 let h = 0.18 + 0.82 * (1 - exp(-held / 2.8))
                 let ho = min(0.8, held / 2)
-                var open = false
-                if case .breath? = prompt?.ask { open = true }
                 p.haloScale = h
-                if open || pressing {
+                if open || down {
                     p.scale = s
                     p.haloOpacity = ho
-                } else {
-                    let at = item.progress?.at ?? t
+                } else if let at = item.progress?.at {
                     p.scale = s + (1.5 - s) * Ease.bezier(0.2, 0.8, 0.2, 1, Since.k(t, from: at, ms: 1600))
                     p.haloOpacity = ho * (1 - Ease.css(Since.k(t, from: at, ms: 1400)))
+                } else {
+                    // Let go with no progress written (a walk): where the release leaves it.
+                    p.scale = 1.5
                 }
             }
         } else {
@@ -200,14 +206,20 @@ enum OrbLook {
         return p
     }
 
+    /// The breath's orb: idle until pressed, then held.
+    static func breathState(_ item: Item) -> OrbState? {
+        guard case .orb(let s) = item.content, s == .idle || s == .held else { return nil }
+        return s
+    }
+
     /// When the current loop began: the latest state flag, else when the orb was put up.
     private static func stateSince(_ item: Item) -> StageMS? {
         [Flag.idle, .out, .lit, .flicker, .gold].compactMap { item.flags[$0] }.max()
     }
 
-    /// The vow's seal: a small seal on the lamp's screen.
+    /// The vow's seal (lamp.js div.vow-seal) on the lamp's screen.
     static func vowSeal(stage: Stage, orb: Item) -> Item? {
-        SceneScreen.other(stage, orb) { if case .seal(let s) = $0 { return s.small } else { return false } }
+        SceneScreen.other(stage, orb) { if case .seal(let s) = $0 { return s.vow } else { return false } }
     }
 
     /// A canvas large enough for the widest glow at `scale` (90 pt blur, 24 pt spread).

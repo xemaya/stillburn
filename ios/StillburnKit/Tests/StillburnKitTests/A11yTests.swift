@@ -42,6 +42,7 @@ import StillburnFlow
     #expect(A11yReplies.actionName(for: .swipe(item: 1, past: 70)) == "Swipe it up and away")
     #expect(A11yReplies.actionName(for: .gather(item: 1, ms: 4200)) == "Call it back")
     #expect(A11yReplies.label(for: .orb(.idle), ask: .breath(orb: 1)) == "The light")
+    #expect(A11yReplies.label(for: .orb(.held)) == "The light")
     #expect(A11yReplies.label(for: .orb(.out)) == "The lamp")
     #expect(A11yReplies.label(for: .knot) == "The knot")
 }

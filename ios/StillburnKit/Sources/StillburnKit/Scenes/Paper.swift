@@ -3,7 +3,8 @@
 //
 // What it reads: the content (lines, one per line); the burn (BurnAct: the hold's progress cuts the paper away from
 // the bottom up); the send-off (SendoffAct: dragged up with her finger, then `away` or a `fly` motion flies it off);
-// `fadeTo` motions (the seal act's .35). In the seal act it draws the seal flying onto it (SealAct). Answers `hold`
+// `fadeTo` motions (the seal act's .35). In the seal act, on a stage without the flights layer (`\.sceneFlights`), it
+// draws the seal flying onto it (SealAct). Answers `hold`
 // (the burn) and `swipe` (the send-off: past 70 pt it goes; let go early and it snaps back). Her words:
 // privacySensitive.
 
@@ -17,6 +18,7 @@ struct PaperView: View, GestureScene {
     let item: Item
     let t: StageMS
     @Environment(\.metrics) private var metrics
+    @Environment(\.sceneFlights) private var flights
     @State private var y0: Double?
     @State private var drag: Double?
     @State private var sent: PromptID?
@@ -48,12 +50,15 @@ struct PaperView: View, GestureScene {
             .gestureAccess(stage: stage, item: item, t: t)
     }
 
-    /// The seal of the seal act, from its place under the paper to the paper's centre.
+    /// The seal of the seal act, from its place under the paper to the paper's centre, where the stage has no flights
+    /// layer to draw it from the seal's own frame.
     @ViewBuilder private var flyingSeal: some View {
-        if let seal = SealAct.seal(after: item, stage: stage), let from = SealAct.flightStart(seal: seal, stage: stage, t: t) {
+        if !flights, let seal = SealAct.seal(after: item, stage: stage),
+           let from = SealAct.flightStart(seal: seal, stage: stage, t: t) {
             GeometryReader { g in
                 let f = SealAct.flight(t: t, from: from, paperHeight: g.size.height)
-                SealFace(spec: SealLook.spec(seal), box: SealLook.box, progress: 0, stampedAt: seal.flags[.stamped], t: t)
+                SealFace(spec: SealLook.spec(seal), box: SealLook.box, progress: seal.progress?.value ?? 0,
+                         stampedAt: seal.flags[.stamped], t: t)
                     .frame(width: SealLook.box, height: SealLook.box)
                     .scaleEffect(f.scale)
                     .position(x: g.size.width / 2, y: g.size.height / 2 + f.below)
