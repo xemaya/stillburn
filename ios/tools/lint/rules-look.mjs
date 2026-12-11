@@ -1,6 +1,7 @@
 // The look rules (D; architecture.md 9.1, map-look 6 "check-screens" and 1.1): brand faces only, colours from the
 // palette only, and the pearl opacity ladder. They read the code that draws: the Kit library and the app target. The
-// snapshot and desk tools, test support and tests may use system faces and colours for their own chrome.
+// snapshot and desk tools, test support and tests may use system faces and colours for their own chrome. One shell
+// rule rides along: the session token lives in a file (D3 a), so the Keychain store is built nowhere until Q4 changes.
 //
 // A rule is { id, about, applies(rel) -> bool, check(file, ctx) -> [{ line, message }] } (see rules-core.mjs). Each
 // rule reads `bare` (comments and string contents blanked), so a comment or a string that names a banned call is not
@@ -10,6 +11,7 @@ const KIT = 'StillburnKit/Sources/StillburnKit/';
 const FACES = KIT + 'Theme/Faces.swift';
 const PALETTE = KIT + 'Theme/Palette.swift';
 const draws = (rel) => /\.swift$/.test(rel) && (rel.startsWith(KIT) || rel.startsWith('Stillburn/'));
+const KEYCHAIN = KIT + 'Platform/KeychainTokenStore.swift';
 
 /** The pearl opacities the web uses (map-look 1.1), and no others. 0 is allowed too: a gradient's clear end. */
 export const LADDER = [1, 0.8, 0.7, 0.66, 0.6, 0.55, 0.5, 0.4, 0.35, 0.32, 0.3, 0.28, 0.22, 0.2, 0.16, 0.13, 0.06, 0.035, 0.03];
@@ -124,6 +126,18 @@ export const rules = [
           const line = decl ? file.bare.slice(0, decl.index).split('\n').length : 1;
           out.push({ line, message: "Palette.pearlLadder differs from map-look 1.1's ladder, which rules-look.mjs holds" });
         }
+      }
+      return out;
+    },
+  },
+  {
+    id: 'token-file',
+    about: 'the session token is kept in a file (D3 a, Q4): the Keychain store is written but built nowhere, as the privacy page says',
+    applies: (rel) => draws(rel) && rel !== KEYCHAIN,
+    check(file) {
+      const out = [];
+      for (const { line } of each(new RegExp('\\bKeychain' + 'TokenStore\\s*\\('), file.bare)) {
+        out.push({ line, message: 'the Keychain outlives the app (D3 b): keep FileTokenStore until Q4 changes and the privacy page and terms say so' });
       }
       return out;
     },

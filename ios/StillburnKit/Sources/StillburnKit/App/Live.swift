@@ -1,6 +1,7 @@
 // The live services (D; architecture.md 2.2, 2.4, 3.10): HTTP to the API base the build names, the phone's files in
-// Application Support, the Keychain, StoreKit, the system clock (moved by time travel in DEBUG), the system's links
-// and storefront, and the preferred languages. The app target calls `AppModel.live`, so it imports StillburnKit alone.
+// Application Support (the session token among them: D3 a, as the privacy page says, so deleting the app takes it),
+// StoreKit, the system clock (moved by time travel in DEBUG), the system's links and storefront, and the preferred
+// languages. The app target calls `AppModel.live`, so it imports StillburnKit alone.
 
 import Foundation
 import StillburnRules
@@ -12,7 +13,9 @@ extension Services {
     /// sets it); `build`: CFBundleVersion.
     public static func live(base: URL, build: String) -> Services {
         let folder = Live.folder()
-        let tokens = KeychainTokenStore()
+        // The file "session" beside phone.json (D3 a, Q4). The Keychain would outlive the app (D3 b): the privacy page
+        // and the terms would have to change first (the review of 2026-12-10, item 5).
+        let tokens = FileTokenStore(directory: folder)
         let api = HTTPStillburnAPI(base: base, tokens: tokens, client: ClientInfo(build: "ios/" + build))
         #if DEBUG
         let day: DayClock = ShiftedDayClock(base: SystemDayClock())
