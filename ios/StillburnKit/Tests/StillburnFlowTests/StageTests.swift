@@ -147,7 +147,8 @@ import StillburnTestSupport
                                   "4500  hold 400 1500"])
 }
 
-/// ask(_:onEvent:) hands the script each event before the answer (each object lifted, each eye touched); events for
+/// ask(_:onEvent:) hands the script each event before the answer (each object lifted, each press that calls the lights
+/// back); events for
 /// a prompt that is gone are ignored, and `.progress` is put on the prompt's item without a transcript line.
 @Test func askHandsTheScriptItsEvents() async throws {
     let h = Harness()
@@ -158,7 +159,7 @@ import StillburnTestSupport
     await h.run {
         let s = try await h.stage.screen()
         let plate = h.stage.add(s.main, .orb(.idle))
-        _ = try await h.stage.ask(.wipe(plate: plate.id, need: 0.55)) { e in
+        _ = try await h.stage.ask(.gather(item: plate.id, ms: 4200)) { e in
             if case .pick(let i) = e { picks.append(i) }
             if case .progress = e { progress.append(plate.progress) }
         }
@@ -166,7 +167,7 @@ import StillburnTestSupport
     }
     #expect(picks == [2, 0])
     #expect(progress == [StageProgress(value: 0.3, at: 800)])
-    #expect(h.lines.last == "1200  wipe")
+    #expect(h.lines.last == "1200  gather")
 }
 
 /// Stage.update: one line when the content changes, none when it is the same (S0 review B6).

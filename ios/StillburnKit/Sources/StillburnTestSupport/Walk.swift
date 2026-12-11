@@ -179,14 +179,14 @@ nonisolated public struct WalkSentinels: Codable, Sendable, Equatable {
 /// `{"dates": "1994-03-02"}`, `{"text": "..."}` or `{"text": null}`, `{"notice": {"ai": true, "health": true}}`,
 /// `{"ring": {"degPerMs": 0.8}}`, `{"keep": true}`, `{"buy": "purchased"}` or
 /// `{"buy": {"product": "three", "outcome": "pending"}}`, `{"sheet": {"open": "keeping"}}`, `{"approve": {}}`,
-/// `{"phase": "background"}`, `{"tick": "04:01"}`; `wipe`, `eyes`, `trace`, `swipe` and `gather` take `{}`.
+/// `{"phase": "background"}`, `{"tick": "04:01"}`; `trace`, `swipe`, `gather` and `dust` take `{}`.
 /// The sheets a walk step opens: `keeping`, the corner's entry (host.openMenu); `mark`, the resting lamp's "See your
 /// mark again" (host.openMark), whose sheet the oracle also names keeping (C-13).
 nonisolated public enum SheetStep: String, Codable, Sendable { case keeping, mark }
 
 nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
     case tap, choose(String), clicked(String), hold([Double]?), breath(ms: Double), take(object: WarmObject, first: WarmObject?)
-    case dates(DayKey), text(String?), notice(ai: Bool, health: Bool), wipe, eyes, ring(degPerMs: Double), trace, swipe, gather
+    case dates(DayKey), text(String?), notice(ai: Bool, health: Bool), ring(degPerMs: Double), trace, swipe, gather
     /// The main screen's thick dust (home.js dustOn): her taps on the card, as the policy times them.
     case dust
     /// `sheet`: a sheet the walk opens itself, as the user does: the corner's keeping sheet, or the resting lamp's
@@ -244,9 +244,7 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
         case .dates: return "dates"
         case .text: return "text"
         case .notice: return "notice"
-        case .wipe: return "wipe"
         case .dust: return "dust"
-        case .eyes: return "eyes"
         case .ring: return "ring"
         case .trace: return "trace"
         case .swipe: return "swipe"
@@ -310,9 +308,7 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
         case "notice":
             let n = try c.decode(Notice.self, forKey: k)
             self = .notice(ai: n.ai, health: n.health)
-        case "wipe": self = .wipe
         case "dust": self = .dust
-        case "eyes": self = .eyes
         case "ring":
             if let v = try? c.decode(Double.self, forKey: k) { self = .ring(degPerMs: v) } else { self = .ring(degPerMs: try c.decode(Ring.self, forKey: k).degPerMs) }
         case "trace": self = .trace
@@ -334,7 +330,7 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
         var c = encoder.container(keyedBy: Key.self)
         let k = Key(kind)
         switch self {
-        case .tap, .wipe, .eyes, .dust, .trace, .swipe, .gather, .approve: try c.encode(Empty(), forKey: k)
+        case .tap, .dust, .trace, .swipe, .gather, .approve: try c.encode(Empty(), forKey: k)
         case .choose(let v), .clicked(let v), .tick(let v): try c.encode(v, forKey: k)
         case .hold(let presses): if let presses { try c.encode(presses, forKey: k) } else { try c.encode(Empty(), forKey: k) }
         case .breath(let ms): try c.encode(Ms(ms: ms), forKey: k)

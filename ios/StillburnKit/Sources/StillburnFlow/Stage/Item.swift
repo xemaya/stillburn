@@ -44,13 +44,13 @@ import StillburnRules
 }
 
 /// The web's classes, added and removed with set/unset (`<flag> #n`, `unset <flag> #n`). S0 review B6 added, from the
-/// web's class inventory: has-lift and taken (the four objects), closeup (the plate), flicker and idle (the orb),
-/// glint and done (the eyes), lifted (an object), tonight (a star on the ring). The 51d7779 opening: the plate is
+/// web's class inventory: has-lift and taken (the four objects), flicker and idle (the orb), done (the call-back's
+/// core, unlogged), lifted (an object), tonight (a star on the ring). The 51d7779 opening: the plate is
 /// `div.plate.unseen` when added, `appearing` 900 ms into its light (the card's fade and the grey's lift count from
 /// it), `awake` once the light is done.
 nonisolated public enum Flag: String, Sendable, Hashable {
     case on, chosen, open, lit, dim, stamped, small, gold, away, awake, quiet, out, appearing
-    case hasLift = "has-lift", taken, closeup, flicker, idle, glint, done, lifted, tonight
+    case hasLift = "has-lift", taken, flicker, idle, done, lifted, tonight
 }
 
 nonisolated public struct Fade: Equatable, Sendable {

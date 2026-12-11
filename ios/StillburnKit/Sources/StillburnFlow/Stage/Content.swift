@@ -142,7 +142,7 @@ nonisolated public enum Content: Equatable, Sendable {
         case .caption(let a, let b, let note): return "div.fade [div.meta " + q(a) + " | div." + (note ? "note " : "meta ") + q(b) + "]"
         case .plan(let rows): return "div.plan " + list(rows.map(\.text))
         case .ring(let r): return "svg.ring natal=\(r.natal)" + (r.tonight.map { " tonight=\($0)" } ?? "")
-        case .plate(let p): return "div.plate " + p.guardian.rawValue + (p.haze ? " haze" : "")
+        case .plate(let p): return "div.plate " + p.guardian.rawValue
         case .readingPart(let p): return p.signature
         // clearing.js builds the paper with its one line as text (`h('div.paperline', {}, line)`), as .poem and .verdict.
         // An empty line leaves the paper with no text, and the oracle writes the bare element.
@@ -377,10 +377,8 @@ nonisolated public struct RingSpec: Equatable, Sendable {
 
 nonisolated public struct PlateSpec: Equatable, Sendable {
     public var guardian: GuardianKey
-    public var eyes: [Point2]
-    public var haze: Bool
     /// The 51d7779 opening shows the plate by flags, as the web by classes: none (unseen), `.appearing`, `.awake`.
-    public init(guardian: GuardianKey, eyes: [Point2], haze: Bool) { self.guardian = guardian; self.eyes = eyes; self.haze = haze }
+    public init(guardian: GuardianKey) { self.guardian = guardian }
 }
 
 /// home.js's card: her guardian, and how thick the dust lies on it tonight.

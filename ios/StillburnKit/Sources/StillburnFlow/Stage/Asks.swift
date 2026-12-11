@@ -37,8 +37,6 @@ nonisolated public enum Ask: Equatable, Sendable {
     case dates(item: Int)
     case field(item: Int, maxLength: Int)
     case notice(item: Int)
-    case wipe(plate: Int, need: Double)
-    case eyes(plate: Int, count: Int)
     case ring(item: Int)
     case trace(mark: Int)
     case swipe(item: Int, past: Double)
@@ -66,8 +64,6 @@ nonisolated public enum Ask: Equatable, Sendable {
         case .dates: return "dates"
         case .field: return "text"
         case .notice: return "notice"
-        case .wipe: return "wipe"
-        case .eyes: return "eyes"
         case .ring: return "ring"
         case .trace: return "trace"
         case .swipe: return "swipe"
@@ -83,7 +79,7 @@ nonisolated public enum Ask: Equatable, Sendable {
     public var item: Int? {
         switch self {
         case .choose(let i, _), .clicked(let i, _), .hold(let i, _, _), .breath(let i), .take(let i), .dates(let i),
-             .field(let i, _), .notice(let i), .wipe(let i, _), .eyes(let i, _), .ring(let i), .trace(let i),
+             .field(let i, _), .notice(let i), .ring(let i), .trace(let i),
              .swipe(let i, _), .gather(let i, _), .buy(let i), .keep(let i), .dust(let i, _):
             return i
         case .tap, .parked:
@@ -118,9 +114,9 @@ nonisolated public enum GestureEvent: Equatable, Sendable {
     case down
     /// pointerup or pointercancel before the gesture is done (ui.js hold `onUp`).
     case up
-    /// How far along, 0...1: held / ms for a hold, the share wiped, traced or gathered. Also put on the item's
+    /// How far along, 0...1: held / ms for a hold, the share traced or gathered, or of the dust fallen. Also put on the item's
     /// `progress`, unlogged, for the views and the snapshots.
     case progress(Double)
-    /// One part of the gesture chosen: the object lifted (take), the eye touched (eyes), by index.
+    /// One part of the gesture chosen: the object lifted (take), by index.
     case pick(Int)
 }

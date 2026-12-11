@@ -684,10 +684,11 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
         return Answer(status: 200, json: ["ok": .bool(true)], user: user)
     }
 
-    /// app.js EVENTS: the funnel events and the props each may carry.
+    /// app.js EVENTS: the funnel events and the props each may carry. app.js still lists wipe and eyes, which the
+    /// 51d7779 opening no longer sends; they are left out here.
     static let events: [String: [String]] = [
         "arrive": ["hour"], "breath": ["bucket"], "take": ["object", "switched"], "birth": [], "appear": [], "seal": [],
-        "wipe": [], "eyes": [], "home": ["dust", "lamp"], "dust": ["level"], "ask": [], "notnow": ["where"],
+        "home": ["dust", "lamp"], "dust": ["level"], "ask": [], "notnow": ["where"],
         "door": ["door", "hit"], "shadow": ["door", "shadow"], "tell": ["words"],
         "restate": ["source", "attempt"], "confirm": ["attempt", "edited"], "turn": [], "reading": ["source", "grade", "lot"],
         "clear": ["remedy"], "lamp": ["night"], "tend": ["night"], "vow": ["answer"], "crisis": ["where"],

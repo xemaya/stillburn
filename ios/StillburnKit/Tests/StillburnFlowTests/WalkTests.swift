@@ -191,12 +191,12 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
     [{"tap": {}}, {"choose": "love"}, {"choose": "#0"}, {"clicked": "Yes"}, {"hold": {}}, {"hold": [600, 800]},
      {"hold": {"presses": [900]}}, {"breath": {"ms": 4200}}, {"take": {"object": "lamp", "first": "key"}},
      {"dates": "1994-03-02"}, {"text": "a few words"}, {"text": null}, {"notice": {"ai": true, "health": false}},
-     {"wipe": {}}, {"eyes": {}}, {"ring": {"degPerMs": 0.8}}, {"ring": 0.5}, {"trace": {}}, {"swipe": {}},
+     {"ring": {"degPerMs": 0.8}}, {"ring": 0.5}, {"trace": {}}, {"swipe": {}},
      {"gather": {}}, {"keep": true}, {"keep": {}}, {"buy": "purchased"}, {"sheet": {"open": "keeping"}},
      {"sheet": "keeping"}, {"phase": "background"}, {"tick": "04:01"}, {"dust": {}}]
     """
     let answers = try JSONDecoder().decode([WalkAnswer].self, from: Data(json.utf8))
-    #expect(answers.count == 28)
+    #expect(answers.count == 26)
     #expect(answers[0] == .tap)
     #expect(answers[1] == .choose("love"))
     #expect(answers[4] == .hold(nil))
@@ -204,11 +204,11 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
     #expect(answers[6] == .hold([900]))
     #expect(answers[9] == .dates(try #require(DayKey("1994-03-02"))))
     #expect(answers[11] == .text(nil))
-    #expect(answers[16] == .ring(degPerMs: 0.5))
-    #expect(answers[21] == .keep(true))
-    #expect(answers[23] == .sheet(.keeping) && answers[24] == .sheet(.keeping))
+    #expect(answers[14] == .ring(degPerMs: 0.5))
+    #expect(answers[19] == .keep(true))
+    #expect(answers[21] == .sheet(.keeping) && answers[22] == .sheet(.keeping))
     #expect(answers.filter(\.isControl).map(\.kind) == ["sheet", "sheet", "phase", "tick"])
-    #expect(answers[27] == .dust)
+    #expect(answers[25] == .dust)
     let again = try JSONDecoder().decode([WalkAnswer].self, from: JSONEncoder().encode(answers))
     #expect(again == answers)
 }

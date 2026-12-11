@@ -334,8 +334,8 @@ final class CatalogBuilder {
                                               stamped: seal.has("stamped"))), key: false)
             if seal.has("stamped") { stage.set(it, .stamped) }
         case "div" where n.has("plate"):
-            let it = add(n, r, .plate(PlateSpec(guardian: .akasagarbha, eyes: [], haze: view.name.hasSuffix("plate-haze"))), key: false)
-            for f in [Flag.small, .closeup, .awake] where n.has(f.rawValue) { stage.set(it, f) }
+            let it = add(n, r, .plate(PlateSpec(guardian: .akasagarbha)), key: false)
+            for f in [Flag.small, .awake] where n.has(f.rawValue) { stage.set(it, f) }
         case "div" where n.has("ring-wrap"):
             // The mansions' names in index order; her star is `text.natal`, tonight's `text.tonight` (none before the turn).
             let names = n.all { $0.tag == "text" }

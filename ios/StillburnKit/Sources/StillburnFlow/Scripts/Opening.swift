@@ -1,5 +1,5 @@
 // opening.js (B): the door, the warm-up (the hour, the breath, the object) and inviting the guardian (the birth night,
-// the haze, the eyes, the name, the seal). docs/review-2026-12-08/09-the-opening.md
+// its light, the name, the seal). docs/review-2026-12-08/09-the-opening.md
 
 import Foundation
 import StillburnRules
@@ -187,7 +187,7 @@ extension Flow {
         let g = GUARDIANS[chart.guardian]
         // fx.js preloadLight: the light ships with the app (as at the birth night).
         let el = try await screen(.plate)
-        let plate = add(el.main, .plate(PlateSpec(guardian: chart.guardian, eyes: g.eyes, haze: false)))
+        let plate = add(el.main, .plate(PlateSpec(guardian: chart.guardian)))
 
         // It appears: its light seeps out of the card's own engraving (js/lights), and it is there.
         var line = say(el.slot, INVITE.waiting, style: .small)
