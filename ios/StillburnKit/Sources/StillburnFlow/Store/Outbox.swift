@@ -494,11 +494,15 @@ public final class Outbox {
 /// The API the scripts call (FlowHost wraps Services.api in it): every call goes through unchanged, and after any
 /// call that succeeds, the outbox is flushed in a tracked task when it holds records (5.4: "after any successful
 /// call"). Events are not counted: they never say whether they arrived. The outbox itself calls the plain API. A tend
-/// or close waits behind its lamp's queued records (merge review 10).
+/// or close waits behind its lamp's queued records (merge review 10), and under `.open` a read of /api/me waits behind
+/// the launch's session.
 public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public let inner: StillburnAPI
     let outbox: Outbox
     let spawn: (@escaping () async -> Void) -> Void
+    /// Under `.open`, FlowHost's wait for the launch's session (SessionBootstrap.ensure): until it has ended, however
+    /// it ended. Nil under `.invite`, where the launch sends nothing.
+    var session: (@MainActor () async throws -> Void)?
 
     public init(_ inner: StillburnAPI, outbox: Outbox, spawn: @escaping (@escaping () async -> Void) -> Void) {
         self.inner = inner
@@ -521,6 +525,7 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public func health() async throws -> HealthResponse { try await pass { try await inner.health() } }
     public func join(invite: String?) async throws -> SessionResponse { try await pass { try await inner.join(invite: invite) } }
     public func me() async throws -> MeResponse? {
+        try await behindTheSession()
         let m = try await inner.me()
         if m != nil { succeeded() }
         return m
@@ -549,6 +554,12 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
         guard outbox.holds(lamp: id) else { return }
         await outbox.flush(force: true, wait: true)
         guard !outbox.holds(lamp: id) else { throw APIFailure.offline(.notConnectedToInternet) }
+    }
+    /// native: no-invite. Under `.open` a script's read waits behind the launch's session (the merge of B, 2026-12-11):
+    /// the launch makes the account beside the boot, and a read sent before its join is answered finds none (401), so
+    /// the boot would ask for an invitation, which `.open` never does. Once the session has ended, reads go at once.
+    @MainActor private func behindTheSession() async throws {
+        try await session?()
     }
     /// A script's lightLamp goes behind the queued closes (409 lit, the review of 2026-12-10): the server takes no lamp
     /// while another burns, and a lamp she let go burns there until its close lands. The outbox sends them first; while
