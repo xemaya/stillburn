@@ -365,6 +365,35 @@ func said(_ stage: Stage) -> [String] {
     await rig.end()
 }
 
+/// The review of 2026-12-10: the vow returned, the lamp archived, and its close lost with the app while in flight, so
+/// nothing waits in the outbox. On the return /api/me still shows the lamp lit at its seventh night: it is not adopted
+/// back, and its close is sent again behind /api/me. The next return finds nothing to do.
+@Test func aLampLetGoWhoseCloseWasLostIsNotAdoptedAndItsCloseIsSentAgain() async throws {
+    let rig = Rig(server: FakeServerConfig(ai: false, seed: "seventh"))
+    await rig.launch()
+    let lit = try #require(try await rig.server.me()?.litLamp)
+    #expect(lit.night == 7)
+    let past = [PastLamp(day: lit.sealedDay, outcome: .returned)]
+    rig.phone.set { $0.lamp = nil; $0.past = past }
+    func away() async {
+        rig.host.scene(.inactive)
+        rig.host.scene(.background)
+        rig.host.scene(.active)
+        await rig.settle()
+    }
+    var mark = rig.log.entries.count
+    await away()
+    #expect(rig.requests(since: mark) == ["GET /api/me", "POST /api/lamp/close"])
+    #expect(rig.server.status(ofLamp: lit.id) == .returned)
+    #expect(rig.phone.get().lamp == nil, "not adopted back")
+    #expect(rig.phone.get().past == past && rig.store.load().isEmpty)
+    mark = rig.log.entries.count
+    await away()
+    #expect(rig.requests(since: mark) == ["GET /api/me"])
+    #expect(rig.phone.get().lamp == nil && rig.phone.get().past == past)
+    await rig.end()
+}
+
 /// The return waits for a flush already running (the minute tick's), so /api/me is read after the outbox's turn
 /// (merge review 8), not beside it.
 @Test func theReturnWaitsForAFlushAlreadyRunning() async throws {

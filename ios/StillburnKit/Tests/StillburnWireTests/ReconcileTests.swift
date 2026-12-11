@@ -38,16 +38,24 @@ import StillburnWire
 }
 
 // Row 1 is a lamp the phone lost, not one it let go: the vow returned, the lamp archived, its close failed and waits in
-// the outbox. The lit lamp the server still shows is not adopted back (merge review 8).
+// the outbox. The lit lamp the server still shows is not adopted back (merge review 8), and its close is not queued
+// twice.
 @Test func aLampThePhoneLetGoWhileItsCloseWaitsIsNotAdopted() async throws {
-    let d = try await Desk(seed: "lit")
+    let d = try await Desk(seed: "seventh")
     let lit = try #require(try await me(d).litLamp)
     d.phone.set { $0.past = [PastLamp(day: lit.sealedDay, outcome: .returned)] }
     d.outbox.enqueue(.close(CloseRequest(id: lit.id, outcome: .returned, day: d.today), lamp: UUID(), at: d.clock.now()))
-    #expect(try await reconcile(d) == [.adopt(lit)])
+    #expect(try await reconcile(d) == [.closeAgain(lit, .returned, day: d.today)])
     #expect(d.phone.get().lamp == nil)
     #expect(d.phone.get().past == [PastLamp(day: lit.sealedDay, outcome: .returned)])
     #expect(d.kinds == [.close])
+
+    // The waiting close alone also keeps it from being adopted, with nothing in past.
+    let g = try await Desk(seed: "lit")
+    let waits = try #require(try await me(g).litLamp)
+    g.outbox.enqueue(.close(CloseRequest(id: waits.id, outcome: .returned, day: g.today), lamp: UUID(), at: g.clock.now()))
+    #expect(try await reconcile(g) == [.adopt(waits)])
+    #expect(g.phone.get().lamp == nil)
 
     // Also a close without a server id yet, when its lamp's queued lightLamp is the server's lit lamp (a lost 201).
     let e = try await Desk(seed: "lit")
@@ -60,11 +68,63 @@ import StillburnWire
     _ = try await reconcile(e)
     #expect(e.phone.get().lamp == nil)
 
-    // Another lamp's close does not keep this one from being adopted.
+    // Another lamp's close, or another lamp in past, does not keep this one from being adopted.
     let f = try await Desk(seed: "lit")
+    f.phone.set { $0.past = [PastLamp(day: f.today.plus(-30), outcome: .tied)] }
     f.outbox.enqueue(.close(CloseRequest(id: "another", outcome: .tied, day: f.today), lamp: UUID(), at: f.clock.now()))
     _ = try await reconcile(f)
     #expect(f.phone.get().lamp?.id == FakeServer.seedLampID)
+}
+
+// The review of 2026-12-10: the close of a lamp she returned (or let go after "Not yet") was lost with the app, killed
+// while the call was in flight, so nothing waits in the outbox. The server still shows the lamp lit at its seventh
+// night. The phone let it go: it is not adopted back (she would be asked "Has it given?" again, without her words), and
+// its close is sent again, as never tried.
+@Test(arguments: [PastOutcome.returned, .tied])
+func aLampThePhoneLetGoIsNotAdoptedBackAndItsLostCloseIsSentAgain(_ gone: PastOutcome) async throws {
+    let d = try await Desk(seed: "seventh")
+    let lit = try #require(try await me(d).litLamp)
+    let past = [PastLamp(day: d.today.plus(-30), outcome: .tied), PastLamp(day: lit.sealedDay, outcome: gone)]
+    d.phone.set { $0.past = past }
+    let outcome: CloseOutcome = gone == .returned ? .returned : .tied
+    #expect(try await reconcile(d) == [.closeAgain(lit, outcome, day: d.today)])
+    #expect(d.phone.get().lamp == nil, "not adopted back")
+    #expect(d.kinds == [.close])
+    #expect(d.outbox.hasDue, "never tried: the flush after the plan sends it")
+    #expect(await d.outbox.flush(force: true) == [.close: 1])
+    let server = try await me(d)
+    #expect(server.litLamp == nil && server.lamps.first?.status.rawValue == gone.rawValue)
+    // Nothing more to do: the next return finds nothing lit, and past lists the lamp once.
+    #expect(try await reconcile(d).isEmpty)
+    #expect(d.phone.get().past == past && d.outbox.isEmpty)
+}
+
+// A close the server would refuse is not queued at each return, only to be dropped (`notYet`, `input`); the lamp is
+// still not adopted back, and stays lit there until it lapses.
+@Test func aLampThePhoneLetGoIsLeftAloneWhenItsCloseWouldBeRefused() async throws {
+    // Below its seventh night on the server: her tends were refused past day 14 while the phone counted on (walk N13).
+    let d = try await Desk(seed: "lit")
+    let lit = try #require(try await me(d).litLamp)
+    d.phone.set { $0.past = [PastLamp(day: lit.sealedDay, outcome: .tied)] }
+    #expect(try await reconcile(d).isEmpty, "409 not yet")
+    #expect(d.phone.get().lamp == nil && d.outbox.isEmpty)
+
+    // The days after its last tend the server takes: from the next (returned) or the same (tied), to the thirtieth.
+    let e = try await Desk(seed: "seventh")
+    let seventh = try #require(try await me(e).litLamp)
+    let last = seventh.lastDay
+    func plan(_ gone: PastOutcome, on today: DayKey) async throws -> [ReconcileAction] {
+        e.phone.set { $0.past = [PastLamp(day: seventh.sealedDay, outcome: gone)] }
+        return Reconcile.plan(phone: e.phone.get(), me: try await me(e), today: today)
+    }
+    #expect(try await plan(.returned, on: last.plus(30)) == [.closeAgain(seventh, .returned, day: last.plus(30))])
+    #expect(try await plan(.returned, on: last.plus(31)).isEmpty, "400 input")
+    #expect(try await plan(.returned, on: last).isEmpty, "400 input: a vow is returned on a night after the seventh")
+    #expect(try await plan(.tied, on: last) == [.closeAgain(seventh, .tied, day: last)])
+    #expect(try await plan(.tied, on: last.plus(31)).isEmpty, "400 input")
+    // Archived as lapsed, or with an outcome this build does not know: nothing to send, and not adopted.
+    #expect(try await plan(.lapsed, on: e.today).isEmpty)
+    #expect(try await plan(.unknown, on: e.today).isEmpty)
 }
 
 // Row 2: the phone's lamp shows lapsed, tied or returned on the server.

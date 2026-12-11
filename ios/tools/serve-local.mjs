@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The real Stillburn server on 127.0.0.1, for the native app's live tests (ios/docs/rebuild/architecture.md 8.4).
 //
-//   node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--port 0] [--gift] [--log]
+//   node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--free-lamps 1] [--port 0]
+//                                  [--gift] [--log]
 //   node ios/tools/serve-local.mjs --wait <file>
 //
 // It imports the server's own modules and changes none: createApp, openStore, configFrom, createIap and createLlm
@@ -13,13 +14,19 @@
 // - one invitation with 10,000 seats;
 // - purchases checked against the stand-in App Store, for the test bundle id app.test.stillburn;
 // - --model fake: the stand-in model; --model off: no model, so the prewritten lines;
+// - --free-lamps <n>: what every account starts with, as a walk's `server.freeLamps` says (FakeServer counts it so).
+//   The default is the server's own FREE_LAMPS (1), and then the store is left as it is. Any other count is read
+//   through the store's wallet, its `free` and `balance` moved by the difference (never below 0): with 0, the first
+//   lamp is refused (402) until one is bought (F14). A refund still takes back what the store's own count calls unlit;
+//   no live walk refunds;
 // - --gift: the preview gift (PREVIEW_FREE_LAMPS);
 // - --log: the server's line for each request (errors are always shown).
 // A second port on 127.0.0.1 signs test transactions with the stand-in App Store:
 //   POST /mint {productId, appAccountToken, transactionId?, bend?} -> {signedTransaction, transactionId}
 // `bend` makes a transaction the server must refuse: bundle, environment, product, quantity, root (another stand-in
 // store's chain) or signature (its signature broken). Once both ports answer it writes the info file,
-// {base, invite, mint}: local values only, never committed, removed on exit.
+// {base, invite, mint, model, freeLamps}: where it is and what it serves, local values only, never committed, removed
+// on exit. test.sh --live runs one per server configuration the live walks ask for, each with its own info file.
 // --wait polls the info file and /api/health for at most 20 s, and exits 0 once the server answers.
 
 import http from 'node:http';
@@ -38,13 +45,13 @@ if (opts.wait) await wait(opts.wait);
 else await serve(opts);
 
 function parse(argv) {
-  const out = { model: 'fake', port: '0', gift: false, log: false };
+  const out = { model: 'fake', port: '0', freeLamps: null, gift: false, log: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--gift' || a === '--log') out[a.slice(2)] = true;
-    else if (['--repo', '--info', '--model', '--port', '--wait'].includes(a)) {
+    else if (['--repo', '--info', '--model', '--port', '--wait', '--free-lamps'].includes(a)) {
       if (argv[i + 1] === undefined) fail(`${a} needs a value`);
-      out[a.slice(2)] = argv[++i];
+      out[a === '--free-lamps' ? 'freeLamps' : a.slice(2)] = argv[++i];
     } else fail(`unknown argument ${a}`);
   }
   return out;
@@ -77,16 +84,17 @@ async function wait(file) {
 
 // ---------------------------------------------------------------- the server
 
-async function serve({ repo, info, model, port, gift, log: verbose }) {
+async function serve({ repo, info, model, port, freeLamps: free, gift, log: verbose }) {
   if (!info) fail('--info <file> is required');
   if (model !== 'fake' && model !== 'off') fail(`--model is fake or off, not ${model}`);
   if (!/^\d{1,5}$/.test(port)) fail(`--port is a number, not ${port}`);
+  if (free !== null && !/^\d{1,2}$/.test(free)) fail(`--free-lamps is a count of lamps, not ${free}`);
   // The server's day is the civil date in its own zone: UTC here, whatever this Mac's zone is.
   process.env.TZ = 'UTC';
   const root = resolve(repo || join(dirname(fileURLToPath(import.meta.url)), '..', '..'));
   const load = (path) => import(pathToFileURL(join(root, path)).href);
-  const [{ createApp, newInviteCode }, { openStore }, { configFrom }, { createIap }, { createLlm }, { testStore },
-    { fakeLlm }] = await Promise.all([
+  const [{ createApp, newInviteCode }, { openStore, FREE_LAMPS }, { configFrom }, { createIap }, { createLlm },
+    { testStore }, { fakeLlm }] = await Promise.all([
     load('server/src/app.js'), load('server/src/store.js'), load('server/src/config.js'), load('server/src/iap.js'),
     load('server/src/llm.js'), load('server/test/helpers/apple.js'), load('server/test/helpers/server.js'),
   ]);
@@ -94,6 +102,16 @@ async function serve({ repo, info, model, port, gift, log: verbose }) {
   rmSync(info, { force: true });
   const dir = mkdtempSync(join(tmpdir(), 'stillburn-live-'));
   const store = openStore(join(dir, 'live.db'));
+  const freeLamps = free === null ? FREE_LAMPS : Number(free);
+  if (freeLamps !== FREE_LAMPS) {
+    // What every account starts with, other than the server's own FREE_LAMPS: app.js reads the balance only through
+    // store.wallet, so the count is moved there.
+    const wallet = store.wallet;
+    store.wallet = (userId) => {
+      const w = wallet(userId);
+      return { ...w, free: freeLamps, balance: Math.max(0, w.balance - w.free + freeLamps) };
+    };
+  }
   const servers = [];
   let ended = false;
   const end = () => {
@@ -127,9 +145,11 @@ async function serve({ repo, info, model, port, gift, log: verbose }) {
   const base = await listen(app, cfg.port);
   const mintBase = await listen(mint, 0);
   const invite = store.createInvite({ code: newInviteCode(), label: 'live', maxUses: SEATS });
-  writeFileSync(`${info}.tmp`, `${JSON.stringify({ base, invite: invite.code, mint: `${mintBase}/mint` }, null, 2)}\n`);
+  const served = { base, invite: invite.code, mint: `${mintBase}/mint`, model, freeLamps };
+  writeFileSync(`${info}.tmp`, `${JSON.stringify(served, null, 2)}\n`);
   renameSync(`${info}.tmp`, info);
-  say(`up, model ${model}${gift ? ', gift on' : ''}; the info file has the addresses and the invitation`);
+  say(`up, model ${model}, ${freeLamps} free lamp${freeLamps === 1 ? '' : 's'}${gift ? ', gift on' : ''}; `
+    + 'the info file has the addresses and the invitation');
 }
 
 function listen(server, port) {

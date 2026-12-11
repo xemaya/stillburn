@@ -887,7 +887,9 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
     /// - "mansionNull": no chart on the server (walk R03);
     /// - "lit": its chart, and a lamp sealed yesterday, tended once (walk R01);
     /// - "lapsed", "tied", "returned": its chart, and that lamp closed so (walk R02); tied and returned after seven
-    ///   nights.
+    ///   nights;
+    /// - "seventh": its chart, and a lamp sealed eight days ago, tended seven nights (the last two days ago), still lit:
+    ///   a phone that let it go lost its close (ReconcileTests, HostTests).
     private func plant(_ seed: String) {
         let user = newUser()
         sessions[Self.seedToken] = user
@@ -915,6 +917,7 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
         case "lapsed": lamp(sealed: add(-20), nights: 2, status: "lapsed", closed: add(-2))
         case "tied": lamp(sealed: add(-8), nights: 7, status: "tied", closed: add(-2))
         case "returned": lamp(sealed: add(-9), nights: 7, status: "returned", closed: add(-1))
+        case "seventh": lamp(sealed: add(-8), nights: 7, status: "lit", closed: nil)
         default: break
         }
     }

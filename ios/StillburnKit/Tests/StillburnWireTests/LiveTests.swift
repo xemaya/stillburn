@@ -1,7 +1,8 @@
 // The real server through the real client (architecture.md 5.8; stream C's first gate). `ios/test.sh --live` starts
-// ios/tools/serve-local.mjs and runs `swift test --filter Live` with STILLBURN_LIVE naming its info file: one evening
-// from the session to the erased account, then every ConformanceCase. Without STILLBURN_LIVE the suite is skipped;
-// with it, a missing or non-loopback info file fails. Only 127.0.0.1 is ever called.
+// ios/tools/serve-local.mjs, one per server configuration the live walks ask for, and runs `swift test --filter Live`
+// with STILLBURN_LIVE naming the standard one's info file: one evening from the session to the erased account, every
+// ConformanceCase, and each server started answering as its info file says. Without STILLBURN_LIVE the suite is
+// skipped; with it, a missing or non-loopback info file fails. Only 127.0.0.1 is ever called.
 
 import Foundation
 import Testing
@@ -10,19 +11,38 @@ import StillburnRules
 import StillburnTestSupport
 import StillburnWire
 
-/// serve-local.mjs's info file: `{base, invite, mint}`.
+/// serve-local.mjs's info file: `{base, invite, mint, model, freeLamps}`.
 nonisolated struct LiveServer: Decodable {
     let base: URL
     let invite: String
     let mint: URL
+    /// What it serves: the model, "fake" or "off", and the lamps every account starts with (nil in an older file).
+    let model: String?
+    let freeLamps: Int?
 
     /// STILLBURN_LIVE is set: the live suite runs.
     static var asked: Bool { !(ProcessInfo.processInfo.environment["STILLBURN_LIVE"] ?? "").isEmpty }
 
     /// The server STILLBURN_LIVE names, if its info file reads and both addresses are on the loopback.
-    static var named: LiveServer? {
-        guard let path = ProcessInfo.processInfo.environment["STILLBURN_LIVE"],
-              let data = FileManager.default.contents(atPath: path),
+    static var named: LiveServer? { ProcessInfo.processInfo.environment["STILLBURN_LIVE"].flatMap(read) }
+
+    /// Every server test.sh started, by name: the lines of servers.txt beside STILLBURN_LIVE's info file (StillburnWalk
+    /// --live-servers writes it), each with its `<name>.json` there, nil where that does not read. Without servers.txt,
+    /// STILLBURN_LIVE's server alone.
+    static var started: [(name: String, server: LiveServer?)] {
+        guard let path = ProcessInfo.processInfo.environment["STILLBURN_LIVE"], !path.isEmpty else { return [] }
+        let file = URL(fileURLWithPath: path)
+        let folder = file.deletingLastPathComponent()
+        guard let list = try? String(contentsOf: folder.appendingPathComponent("servers.txt"), encoding: .utf8) else {
+            return [(file.deletingPathExtension().lastPathComponent, read(path))]
+        }
+        return list.split(separator: "\n").compactMap { $0.split(separator: " ").first.map(String.init) }
+            .map { ($0, read(folder.appendingPathComponent($0 + ".json").path)) }
+    }
+
+    /// The info file at `path`, if it reads and both addresses are on the loopback.
+    static func read(_ path: String) -> LiveServer? {
+        guard let data = FileManager.default.contents(atPath: path),
               let s = try? JSONDecoder().decode(LiveServer.self, from: data),
               s.base.host == "127.0.0.1", s.mint.host == "127.0.0.1" else { return nil }
         return s
@@ -37,8 +57,9 @@ final class LiveBackend: Backend {
     let log = RequestLog()
     let api: StillburnAPI
 
-    init() throws {
-        server = try #require(LiveServer.named, "STILLBURN_LIVE does not name serve-local.mjs's info file on 127.0.0.1")
+    /// On `given`, or else the server STILLBURN_LIVE names.
+    init(_ given: LiveServer? = nil) throws {
+        server = try #require(given ?? LiveServer.named, "STILLBURN_LIVE does not name serve-local.mjs's info file on 127.0.0.1")
         api = HTTPStillburnAPI(base: server.base, tokens: tokens, client: ClientInfo(build: "ios/live"), log: log)
     }
 
@@ -126,6 +147,34 @@ struct LiveTests {
         #expect(b.log.entries.last.map { "\($0.method) \($0.path) \($0.status)" } == "GET /api/me 401")
         #expect(!b.log.entries.contains { ($0.body ?? "").contains(token) }, "the token never reaches the request log")
         #expect(b.log.entries.allSatisfy { !$0.headerNames.contains("origin") && !$0.headerNames.contains("cookie") })
+    }
+
+    /// test.sh --live starts a serve-local for each server configuration the live walks ask for, and each says in its
+    /// info file what it serves. Each answers so: the stand-in model or none, and the lamps a new account starts with;
+    /// with none (F14's server), the first lamp is refused (402) until one is bought.
+    @Test func everyServerStartedAnswersAsItsInfoFileSays() async throws {
+        let started = LiveServer.started
+        #expect(!started.isEmpty)
+        for (name, server) in started {
+            let s = try #require(server, "\(name): its info file does not read, or is not on 127.0.0.1")
+            let model = try #require(s.model, "\(name): its info file does not say what it serves")
+            let free = try #require(s.freeLamps, "\(name): its info file does not say what it serves")
+            let b = try LiveBackend(s)
+            _ = try await b.api.join(invite: s.invite)
+            let me = try #require(try await b.api.me())
+            #expect(me.model == (model == "fake") && me.ai.on == me.model, "\(name): the model")
+            #expect(me.wallet.free == free && me.wallet.balance == free, "\(name): the lamps an account starts with")
+            try await b.api.setProfile(ProfileRequest(mansion: 11, guardian: .acala))
+            if free == 0 {
+                let refused = await failure { _ = try await b.api.lightLamp(b.lamp(b.today)) }
+                #expect(refused == .server(.needsLamp), "\(name): no lamp to light")
+                let bought = try await b.api.verifyPurchase(b.mint(.one, account: b.account()))
+                #expect(bought.added && bought.wallet.balance == 1, "\(name): one bought")
+            }
+            #expect(try await b.api.lightLamp(b.lamp(b.today)).night == 1, "\(name)")
+            #expect(try await b.api.me()?.wallet.balance == max(free, 1) - 1, "\(name): one lit")
+            try await b.api.deleteAccount()
+        }
     }
 
     @Test(arguments: ConformanceCase.allCases)

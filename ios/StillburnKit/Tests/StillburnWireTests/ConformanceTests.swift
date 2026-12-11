@@ -412,7 +412,7 @@ func conformanceOnFakeServer(_ c: ConformanceCase) async throws {
 }
 
 @Test func fakeServerSeedsPlantWhatTheRWalksNeed() async throws {
-    for seed in ["lit", "lapsed", "tied", "returned", "mansionNull"] {
+    for seed in ["lit", "lapsed", "tied", "returned", "mansionNull", "seventh"] {
         let clock = TestDayClock(day: "2026-12-10")
         let tokens = MemoryTokenStore()
         let server = FakeServer(FakeServerConfig(ai: false, seed: seed), day: clock, tokens: tokens, oracle: .standIn)
@@ -424,6 +424,11 @@ func conformanceOnFakeServer(_ c: ConformanceCase) async throws {
         }
         #expect(me.user.mansion == 0, "\(seed)")
         let lamp = try #require(me.lamps.first { $0.id == FakeServer.seedLampID }, "\(seed)")
+        if seed == "seventh" {
+            #expect(lamp.status == .lit && lamp.night == 7 && lamp.sealedDay == clock.today.plus(-8))
+            #expect(lamp.lastDay == clock.today.plus(-2) && me.litLamp == lamp)
+            continue
+        }
         #expect(lamp.status.rawValue == seed, "\(seed)")
         if seed == "lit" { #expect(lamp.sealedDay == clock.today.plus(-1) && lamp.night == 1) }
         if seed == "tied" || seed == "returned" { #expect(lamp.night == 7) }
