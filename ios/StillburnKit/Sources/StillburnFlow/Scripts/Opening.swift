@@ -112,6 +112,9 @@ extension Flow {
         let ms = JS.round(firstMs)
         let switched = first != object
 
+        // The web keeps `.lifted` on the object taken, and `.objects.taken` hides the rest: the frame after the take
+        // shows only that object.
+        grid.picked = keys.firstIndex(of: object)
         set(grid, .taken)
         try await vanish(keep, ms: 300)
         try await vanish(prompt.item, ms: 300)
