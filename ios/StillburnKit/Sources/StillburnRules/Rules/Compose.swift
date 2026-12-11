@@ -5,12 +5,13 @@
 
 import Foundation
 
-/// Moved from 3.11; `birth` never leaves the phone.
+/// Moved from 3.11; `birth` never leaves the phone. Nil when the chart came back from the account after the phone lost
+/// what it kept: the server knows her guardian and star, never the birth date (main.js boot).
 public struct Chart: Codable, Equatable, Sendable {
-    public var birth: DayKey
+    public var birth: DayKey?
     public var natal: Int
     public var guardian: GuardianKey
-    public init(birth: DayKey, natal: Int, guardian: GuardianKey) { self.birth = birth; self.natal = natal; self.guardian = guardian }
+    public init(birth: DayKey?, natal: Int, guardian: GuardianKey) { self.birth = birth; self.natal = natal; self.guardian = guardian }
 }
 
 public struct ReadingLot: Codable, Equatable, Sendable {

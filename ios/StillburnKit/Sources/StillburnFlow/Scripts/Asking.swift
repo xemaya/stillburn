@@ -26,18 +26,32 @@ extension Flow {
     // asking.js planFrom is the wire's: RestateResult decodes the plan through Plan's init, which keeps it as planFrom
     // does (the route known, the act only for `when`, the occasion's days 0...30), and nil where planFrom returns null.
 
-    // js: asking.js#doors 2c287550
-    /// The four doors. `note`, under them: no lamp left, so she knows before she tells anything (doc 07 §9.1).
-    public func doors(_ guess: Door, note: String? = nil) async throws -> Door {
+    // js: asking.js#notNow ede677f8
+    /// A quiet way back to the main screen, for every step before her words are given. Each step offers it as its
+    /// choice's last value, nil; on the telling screen it is the quiet button, which gives the field nothing.
+    func notNow(_ el: Screen) -> Item {
+        stage.add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: ASK.notNow, quiet: true)])), fades: true)
+    }
+
+    // js: asking.js#doors 74343f7e
+    /// The four doors, with what the asking is for above them. `note`, under them: no lamp left, so she knows before she
+    /// tells anything (doc 07 §9.1). Nil if she goes back to the main screen.
+    public func doors(_ guess: Door, note: String? = nil) async throws -> Door? {
         let el = try await screen()
         keepingEntry(el)
         let v = say(el.main, ASK.bring)
+        let what = stage.add(el.main, .note(ASK.what, plain: false), fades: true)
         let row = stage.add(el.main, .doors(DOORS.map { DoorButton(door: $0, label: DOOR_NAMES[$0], lit: $0 == guess) }), fades: true)
         let said = note.map { stage.add(el.main, .note($0, plain: true), fades: true) }
+        let away = notNow(el)
         try await v.done
-        set(row, .on)
-        set(said, .on)
-        let door = try await choose(DOORS.enumerated().map { (row.button($0.offset), $0.element) })
+        for x in [what, row, said, away] { set(x, .on) }
+        let options: [(ButtonRef, Door?)] = DOORS.enumerated().map { (row.button($0.offset), $0.element) } + [(away.button(0), nil)]
+        guard let door = try await choose(options) else {
+            event(.notnow(where: "door"))
+            return nil
+        }
+        try await vanish(away, what, ms: 300)
         // The pressed door's `open` class is `row.picked`, set by choose.
         set(row, .chosen)
         event(.door(door, hit: door == guess))
@@ -48,16 +62,25 @@ extension Flow {
         return door
     }
 
-    // js: asking.js#shadows ab1f3504
-    public func shadows(_ door: Door) async throws -> ShadowKey {
+    // js: asking.js#shadows 1044e4e0
+    /// The shadows on her door. Nil if she goes back to the main screen.
+    public func shadows(_ door: Door) async throws -> ShadowKey? {
         let el = try await screen(.top)
         add(el.main, .meta(DOOR_NAMES[door], red: false))
         let v = say(el.main, ASK.shadow, style: .small)
         let cards = SHADOWS[door]
         let list = stage.add(el.main, .cards(cards.map { Card(key: $0.key.rawValue, label: $0.label) }), fades: true)
+        let away = notNow(el)
         try await v.done
         set(list, .on)
-        let key = try await choose(cards.enumerated().map { (list.button($0.offset), $0.element.key) })
+        set(away, .on)
+        let options: [(ButtonRef, ShadowKey?)] = cards.enumerated().map { (list.button($0.offset), $0.element.key) }
+            + [(away.button(0), nil)]
+        guard let key = try await choose(options) else {
+            event(.notnow(where: "shadow"))
+            return nil
+        }
+        remove(away)
         // The pressed card's `on` class is `list.picked`, set by choose.
         set(list, .chosen)
         event(.shadow(door, key))
@@ -69,9 +92,10 @@ extension Flow {
         return key
     }
 
-    // js: asking.js#tell 13c44a40
-    /// Her words. With ai, they will go to the model once she gives them; without, they stay here.
-    public func tell(_ door: Door, _ shadow: ShadowKey, ai: Bool = false) async throws -> Told {
+    // js: asking.js#tell a40d58d8
+    /// Her words. With ai, they will go to the model once she gives them; without, they stay here. Nil if she goes back
+    /// to the main screen: the quiet button gives the field nothing (`.text(nil)`).
+    public func tell(_ door: Door, _ shadow: ShadowKey, ai: Bool = false) async throws -> Told? {
         let el = try await screen(.top)
         add(el.main, .anchor(Rules.shadowOf(door, shadow)?.label ?? ""))
         let v = say(el.main, ASK.tell, style: .small)
@@ -81,10 +105,17 @@ extension Flow {
         // That an AI reads it is a disclosure, so it is not faint.
         add(el.main, .note(ai ? ASK.tellNote : ASK.tellNoteLocal, plain: ai))
         add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: ASK.give, disabled: true)])))
+        let away = notNow(el)
+        set(away, .on)
         try await v.done
         let reply = try await ask(.field(item: ta.id, maxLength: 600))
-        guard case .text(let typed) = reply else { throw StageError.unexpected(reply) }
-        let text = JS.trim(typed ?? "")
+        guard case .text(let given) = reply else { throw StageError.unexpected(reply) }
+        guard let typed = given else {
+            event(.notnow(where: "tell"))
+            return nil
+        }
+        remove(away)
+        let text = JS.trim(typed)
         event(.tell(words: Self.words(text)))
         if Safety.flagsCrisis(text) { return .crisis(local: true) }
         if let no = Bounds.declineOf(text) { return .decline(no, local: true) }

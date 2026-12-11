@@ -282,10 +282,10 @@ import StillburnRules
         onProgress?(1)
     }
 
-    /// Bespoke prompts (3.9): breath, take, dates, field, notice, wipe, eyes, ring, trace, swipe, gather, buy, keep.
+    /// Bespoke prompts (3.9): breath, take, dates, field, notice, ring, trace, swipe, gather, buy, keep, dust.
     /// `onEvent` is the script's pointer listener, called with the gesture's events before the reply: the breath's
-    /// press (opening.js:89-97), each object lifted (opening.js:146-153), each eye touched (opening.js:272-281),
-    /// sendoff's grab and release, gather's presses.
+    /// press (opening.js:89-97), each object lifted (opening.js:146-153), sendoff's grab and release, gather's
+    /// presses, each tap on the dust.
     public func ask(_ a: Ask, onEvent: ((GestureEvent) -> Void)? = nil) async throws -> Reply {
         try await post(a, screen: a.item.flatMap { item($0)?.region.screen }, onEvent: onEvent)
     }
@@ -532,8 +532,6 @@ import StillburnRules
         case (.dates, .dates(let day)): return "dates " + day.description
         case (.field, .text(let s)): return s.map { "text \"" + $0 + "\"" } ?? "text null"
         case (.notice, .notice(let ai, let health)): return "notice ai=\(ai) health=\(health)"
-        case (.wipe, _): return "wipe"
-        case (.eyes(_, let count), _): return "eyes \(count)"
         case (.ring, .velocity(let v, _)): return "ring " + n(v)
         case (.trace, _): return "trace"
         case (.swipe, _): return "swipe"

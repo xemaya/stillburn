@@ -282,14 +282,6 @@ public enum INVITE {
     public static let watching = "It was me, watching."
     public static let seal = "Press here, and I'll stand at your door from tonight."
     public static let sealHint = "Press and hold"
-    /// Frozen (make-words FROZEN_WORDS): the haze, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it.
-    public static let wipe = "It has waited a long time."
-    /// Frozen (make-words FROZEN_WORDS): the haze, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it.
-    public static let wipeHint = "Wipe away the haze"
-    /// Frozen (make-words FROZEN_WORDS): the eyes, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it.
-    public static let eyes = "An image is only wood until its eyes are opened."
-    /// Frozen (make-words FROZEN_WORDS): the eyes, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it.
-    public static let eyesHint = "Touch its eyes"
 }
 
 public enum KEEPING {

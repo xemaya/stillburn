@@ -1,16 +1,17 @@
-// main.js (B): the first run, start to finish: the door, the warm-up, the guardian, the asking, the lot, the
-// reading, the clearing, the first lamp. Coming back on a later night tends the lamp. Not Main.swift: SwiftPM takes a
-// file named main.swift, in any letter case, as an executable's entry point.
+// main.js (B): the first run (the door, the warm-up, the birth night, the guardian appearing), then the main screen.
+// Everything after starts and ends at the main screen: tending the lamp, and, when no lamp is burning, the asking (door,
+// shadow, words, the plan, the lot, the reading, the clearing, a mark, a lamp). Not Main.swift: SwiftPM takes a file
+// named main.swift, in any letter case, as an executable's entry point.
 
 import Foundation
 import StillburnRules
 import StillburnWire
 
 extension Flow {
-    /// How one asking ends, for boot's loop: main.js askAndRead's `{}`, `{again: true}`, `{rested: true}` and
-    /// `{crisis: true, local}`.
+    /// How one asking ends, for boot's loop: main.js askAndRead's `{}` (back to the main screen), `{again: true}` (back
+    /// to the doors) and `{crisis: true, local}`.
     enum Asked: Equatable {
-        case done, again, rested
+        case done, again
         case crisis(local: Bool)
     }
 
@@ -22,19 +23,22 @@ extension Flow {
         return .again
     }
 
-    // js: main.js#askAndRead f9cf6277
+    // js: main.js#askAndRead 0f351f2b
+    /// Something on her mind, from the main screen when no lamp is burning. Every step before her words are given has a
+    /// way back to the main screen (`.done`); `.again`: turned away, back to the doors.
     func askAndRead(_ chart: Chart, _ warm: Warm?) async throws -> Asked {
         let left = await lampsLeft()
-        let door = try await doors(Rules.guessDoor(s.day.now(), in: s.day.zone),
-                                   note: (left?.balance ?? 1) < 1 ? PAYWALL.doors : nil)
-        let shadow = try await shadows(door)
+        guard let door = try await doors(Rules.guessDoor(s.day.now(), in: s.day.zone),
+                                         note: (left?.balance ?? 1) < 1 ? PAYWALL.doors : nil) else { return .done }
+        guard let shadow = try await shadows(door) else { return .done }
         // The first time her words would go to the model, she is told where they go, and asked (doc 04 §6).
         let ai = try await beforeTelling()
         let text: String
         switch try await tell(door, shadow, ai: ai) {
-        case .text(let t): text = t
-        case .crisis(let local): return .crisis(local: local)
-        case .decline(let kind, let local): return try await turnAway(kind, local: local)
+        case nil: return .done
+        case .text(let t)?: text = t
+        case .crisis(let local)?: return .crisis(local: local)
+        case .decline(let kind, let local)?: return try await turnAway(kind, local: local)
         }
         let line: String
         var plan: Plan
@@ -45,8 +49,8 @@ extension Flow {
         case .decline(let kind, let local): return try await turnAway(kind, local: local)
         }
         // A new matter needs a lamp of its own. The first is free; past it, the next is offered here, once she has been
-        // heard and before the lot (doc 07 §9.1). Set down for now, she rests.
-        guard try await lampFor() else { return .rested }
+        // heard and before the lot (doc 07 §9.1). Set down for now, back to the main screen.
+        guard try await lampFor() else { return .done }
         let sealed = Civil.night(of: s.day.now(), in: s.day.zone)
         try await planAhead(plan: plan, guardian: chart.guardian, sealed: sealed)
         // Between: their star, if she knows their birthday. If not, the lot speaks alone.
@@ -67,9 +71,9 @@ extension Flow {
         if let mark { try await giveMark(mark, lampLit: reading.remedy == .lamp) }
         var lit = reading
         lit.mark = mark.map { ReadingMark(label: $0.label, day: $0.day) }
-        // native: paywall-402. A lamp the server would not light, set down at the next lamp, rests her as lampFor's
-        // does: the sanctuary, then the doors (C10).
-        guard try await firstLamp(reading: lit, warm: warm) else { return .rested }
+        // native: paywall-402. A lamp the server would not light, set down at the next lamp, goes back to the main
+        // screen as lampFor's set-down does; so does a lamp lit and kept.
+        try await firstLamp(reading: lit, warm: warm)
         return .done
     }
 
@@ -90,7 +94,7 @@ extension Flow {
         return try await readMe()
     }
 
-    // js: main.js#boot 2b88b3c5
+    // js: main.js#boot 9344ad94
     // native: err-retry
     /// The only entry point and the only resume (design-script 3.8). Anything it throws but a cancel ends on the error
     /// screen, as main.js's `boot().catch(...)`.
@@ -108,9 +112,9 @@ extension Flow {
     func run() async throws {
         if flags.reset { s.phone.clear() }
         stage.fx.post(.dust(true))
-        // native: disclosure. A launch that opens on a burning lamp is nightly's to raise it (a later night's first
-        // screen); any other launch raises it on its first screen.
-        if s.phone.get().lamp == nil { disclose() }
+        // native: disclosure. Every launch raises it on its first screen: the arrival, the guardian appearing again, or
+        // the main screen.
+        disclose()
 
         // No account (the server's 401), and the door asks for the code.
         if try await accountOrNone() == nil {
@@ -119,14 +123,20 @@ extension Flow {
         }
         // native: reconcile
         if let me { reconcile(me) }
+        // main.js's ?away pretends she was last here days ago, to see the dust: the app has no address bar, and a walk
+        // sets `seen` on its phone instead.
+
+        // A phone can lose what it keeps (the web's page storage, which iOS clears after a week unused; the app's file,
+        // with a reinstall, while its session stays in the Keychain). The server remembers her guardian and star, never
+        // the birth date, so she meets her guardian again instead of starting over. ?reset starts over on purpose:
+        // remembered until the new run has its own guardian, so a launch halfway does not bring the old one back.
+        if flags.reset { s.phone.set { $0.fresh = true } }
+        let kept = s.phone.get()
+        if kept.fresh != true, kept.chart == nil, let guardian = me?.user.guardian, let natal = me?.user.mansion {
+            s.phone.set { $0.chart = Chart(birth: nil, natal: natal, guardian: guardian); $0.invited = true }
+        }
 
         let saved = s.phone.get()
-        // A lamp still burning is tended. Once it closes (returned or tied), she can bring something else.
-        if let lamp = saved.lamp { try await nightly(lamp) }
-        // native: disclosure. A lamp that closed at launch (tied the night before, or closed by reconcile) is let go
-        // with no screen of nightly's, so the doors are this night's first screen (C09).
-        if stage.disclosureAt == nil { disclose() }
-
         var warm = saved.warm
         let chart: Chart
         if let c = saved.chart {
@@ -140,30 +150,46 @@ extension Flow {
             warm = w
             try await warmClose()
             chart = try await birth()
-            s.phone.set { $0.chart = chart }
-            profile(chart)
+            s.phone.set {
+                $0.chart = chart
+                $0.fresh = nil
+            }
         }
-        // Left halfway through inviting the guardian? Then it is invited again, from the haze.
+        // Left halfway through inviting the guardian? Then it appears again.
         if saved.invited != true {
             try await inviteGuardian(chart, warm)
-            s.phone.set { $0.invited = true }
+            profile(chart)
+            // The first meeting leaves no dust: she has been here today.
+            let today = Civil.night(of: s.day.now(), in: s.day.zone)
+            s.phone.set {
+                $0.invited = true
+                $0.seen = today
+                $0.dust = 0
+            }
         }
 
+        // From here on, everything starts and ends at the main screen.
         while true {
-            switch try await askAndRead(chart, warm) {
-            case .again:
-                continue
-            case .rested:
-                // Interim (C, catch-up): the sanctuary is gone (lamp.js 51d7779), so a set-down goes back to the main
-                // screen. B's port of the main.js loop replaces this.
-                _ = try await home()
-                continue
-            case .done:
-                return
-            case .crisis(let local):
-                // Counted once: here if this phone caught it, on the server if the server or the model did.
-                if local { event(.crisis(where: "phone")) }
-                try await crisis()
+            var pick = try await home()
+            // After the vow is returned she may bring something else at once.
+            if pick == .tend, let lamp = s.phone.get().lamp, try await nightly(lamp) == .bring { pick = .ask }
+            guard pick == .ask else { continue }
+            event(.ask)
+            // The web's fetches answer in the order they were made: the event's goes out before the doors read her
+            // lamps, as its background task gets the turn the asking's first request would otherwise take.
+            await Task.yield()
+            asking: while true {
+                switch try await askAndRead(chart, warm) {
+                case .again:
+                    continue asking
+                case .done:
+                    break
+                case .crisis(let local):
+                    // Counted once: here if this phone caught it, on the server if the server or the model did.
+                    if local { event(.crisis(where: "phone")) }
+                    try await crisis()
+                }
+                break asking
             }
         }
     }

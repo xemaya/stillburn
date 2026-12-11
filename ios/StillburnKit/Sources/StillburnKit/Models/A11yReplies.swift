@@ -22,7 +22,7 @@ nonisolated public enum A11yReplies {
         case .tap: return .tap
         case .hold(_, let ms, _): return .held([ms])
         case .breath: return .breath(ms: breathMs)
-        case .wipe, .eyes, .trace, .swipe, .gather, .dust: return .done
+        case .trace, .swipe, .gather, .dust: return .done
         case .ring: return .velocity(degPerMs: stillRing, releaseDeg: releaseDeg)
         case .choose, .clicked, .take, .dates, .field, .notice, .buy, .keep, .parked: return nil
         }
@@ -41,8 +41,6 @@ nonisolated public enum A11yReplies {
             default: return "Press and hold"                        // INVITE.sealHint
             }
         case .breath: return "Press and hold the light"             // opening.js:76
-        case .wipe: return "Wipe away the haze"                     // INVITE.wipeHint
-        case .eyes: return "Touch its eyes"                         // INVITE.eyesHint
         case .ring: return "Swipe the ring"                         // TURN.hint
         case .trace: return "Trace the light, top to bottom"        // MARK.hint
         case .swipe: return "Swipe it up and away"                  // REMEDIES.sendoff.hint
@@ -60,9 +58,6 @@ nonisolated public enum A11yReplies {
             if state == .held { return "The light" }                // the breath's orb, once pressed
             return "The lamp"                                       // lamp.js:20, clearing.js:103
         case .seal: return "Seal"                                   // glyphs.js:25
-        case .plate:
-            if case .eyes? = ask { return "Eye" }                   // opening.js:269
-            return "Haze"                                           // opening.js:241
         case .knot: return "The knot"                               // clearing.js:87
         case .lights: return "Call it back"                         // clearing.js:158
         case .mark: return "The mark"                               // MARK.aria

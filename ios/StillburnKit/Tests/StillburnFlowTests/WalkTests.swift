@@ -13,8 +13,8 @@ import StillburnTestSupport
 /// The walks the scripts run as their goldens say, every launch, front and back: KillTests works through these.
 nonisolated let runnableWalks: Set<String> = Set(
     ["F01", "F02", "F03", "F04", "F04b", "F05", "F06", "F07", "F07b", "F08", "F09", "F13a", "F13b", "F14", "F14b", "F15",
-     "F16", "F20", "F24", "F24b", "F24c", "F24d", "F25", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10", "N12",
-     "N13", "N15", "N16"]
+     "F16", "F20", "F24", "F24b", "F24c", "F24d", "F25", "F26", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10",
+     "N12", "N13", "N15", "N16"]
         + "abcdefghijklmnop".map { "F01\($0)" } + "abcdef".map { "F17\($0)" })
 
 /// A walk that runs to its end but writes its golden only through the last line ending in `through`: why the rest
@@ -134,7 +134,8 @@ func aWalkMatchesItsGoldenUpToItsGap(_ id: String) async throws {
     #expect(stopped.filter { $0 == "store clear" }.count == 2)
     #expect(lines.filter { $0 == "event birth" }.count == 1)
     #expect(result.stagedStrings.contains("Stillburn is for adults.") && result.stagedStrings.contains("Nothing you entered was kept."))
-    #expect(result.stagedStrings.contains("Bring me what weighs on you."))
+    // The third night her guardian is invited, and the main screen opens with her way in.
+    #expect(result.stagedStrings.contains(HOME.ask))
     #expect(!result.stagedStrings.contains { $0.isEmpty })
     #expect(result.phone.chart?.birth == DayKey(y: 2008, m: 2, d: 29) && result.phone.invited == true)
 }
@@ -190,12 +191,12 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
     [{"tap": {}}, {"choose": "love"}, {"choose": "#0"}, {"clicked": "Yes"}, {"hold": {}}, {"hold": [600, 800]},
      {"hold": {"presses": [900]}}, {"breath": {"ms": 4200}}, {"take": {"object": "lamp", "first": "key"}},
      {"dates": "1994-03-02"}, {"text": "a few words"}, {"text": null}, {"notice": {"ai": true, "health": false}},
-     {"wipe": {}}, {"eyes": {}}, {"ring": {"degPerMs": 0.8}}, {"ring": 0.5}, {"trace": {}}, {"swipe": {}},
+     {"ring": {"degPerMs": 0.8}}, {"ring": 0.5}, {"trace": {}}, {"swipe": {}},
      {"gather": {}}, {"keep": true}, {"keep": {}}, {"buy": "purchased"}, {"sheet": {"open": "keeping"}},
      {"sheet": "keeping"}, {"phase": "background"}, {"tick": "04:01"}, {"dust": {}}]
     """
     let answers = try JSONDecoder().decode([WalkAnswer].self, from: Data(json.utf8))
-    #expect(answers.count == 28)
+    #expect(answers.count == 26)
     #expect(answers[0] == .tap)
     #expect(answers[1] == .choose("love"))
     #expect(answers[4] == .hold(nil))
@@ -203,11 +204,11 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
     #expect(answers[6] == .hold([900]))
     #expect(answers[9] == .dates(try #require(DayKey("1994-03-02"))))
     #expect(answers[11] == .text(nil))
-    #expect(answers[16] == .ring(degPerMs: 0.5))
-    #expect(answers[21] == .keep(true))
-    #expect(answers[23] == .sheet(.keeping) && answers[24] == .sheet(.keeping))
+    #expect(answers[14] == .ring(degPerMs: 0.5))
+    #expect(answers[19] == .keep(true))
+    #expect(answers[21] == .sheet(.keeping) && answers[22] == .sheet(.keeping))
     #expect(answers.filter(\.isControl).map(\.kind) == ["sheet", "sheet", "phase", "tick"])
-    #expect(answers[27] == .dust)
+    #expect(answers[25] == .dust)
     let again = try JSONDecoder().decode([WalkAnswer].self, from: JSONEncoder().encode(answers))
     #expect(again == answers)
 }
@@ -350,9 +351,10 @@ final class OneBuy: Purchases {
     #expect(result.outcome == .failed("expected choose, prompt was tap"))
 
     var web = try Walk.load("F02")
-    web.launches[0].answers[11] = .choose("garden")
+    // The doors (answer 10, after the main screen's way in): four doors, then Not tonight, whose value is nil.
+    web.launches[0].answers[10] = .choose("garden")
     result = await WalkWorld.runner(for: web).run()
-    #expect(result.outcome == .failed("choose garden: offered work, love, family, myself"))
+    #expect(result.outcome == .failed("choose garden: offered work, love, family, myself, nil"))
 
     walk = try firstLaunch("F16")
     walk.launches[0].answers.removeLast()
@@ -368,8 +370,9 @@ final class OneBuy: Purchases {
 @Test func choosingByIndexIsTheSame() async throws {
     let named = try Walk.load("F02")
     var byIndex = named
+    // The doors and the shadows: love, then one who left, each the second offered.
+    byIndex.launches[0].answers[10] = .choose("#1")
     byIndex.launches[0].answers[11] = .choose("#1")
-    byIndex.launches[0].answers[12] = .choose("#1")
     let one = await WalkWorld.runner(for: named).run().transcript.render()
     let two = await WalkWorld.runner(for: byIndex).run().transcript.render()
     #expect(one == two)

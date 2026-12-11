@@ -249,14 +249,7 @@ const COPY_FUNCTIONS = [];
  * until the reader is re-ported: [value, what it was and who reads it]. They are not static words (the fixtures know
  * copy.js as it is). An entry copy.js has again fails the run; an entry nothing reads any more is noted (drop it then).
  */
-const FROZEN_WORDS = {
-  INVITE: {
-    wipe: ['It has waited a long time.', 'the haze, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
-    wipeHint: ['Wipe away the haze', 'the haze, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
-    eyes: ['An image is only wood until its eyes are opened.', 'the eyes, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
-    eyesHint: ['Touch its eyes', 'the eyes, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
-  },
-};
+const FROZEN_WORDS = {};
 
 /** The shipping Swift of the kit (Sources, not the generated files), comments left out, to say who still reads a frozen
  *  entry. */

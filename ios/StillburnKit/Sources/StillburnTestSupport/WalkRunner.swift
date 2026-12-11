@@ -176,6 +176,10 @@ public final class WalkRunner {
                     if a.at != nil && at == nil { return .failed("advance at \(a.at ?? ""): not HH:mm") }
                     day.advance(days: a.days, at: at)
                 }
+                if l.cleared == true {
+                    phone.inner.clear()
+                    host.services.outbox.clear()
+                }
                 answers = l.answers
                 await host.restart()
             }

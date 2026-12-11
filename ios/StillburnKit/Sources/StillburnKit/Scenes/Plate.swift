@@ -45,7 +45,7 @@ struct PlateView: View {
 enum PlateLook {
     static func spec(_ item: Item) -> PlateSpec {
         if case .plate(let p) = item.content { return p }
-        return PlateSpec(guardian: .amitabha, eyes: [], haze: false)
+        return PlateSpec(guardian: .amitabha)
     }
 
     /// The plate's size; `small` shrinks it over 1.2 s (`ease`).
