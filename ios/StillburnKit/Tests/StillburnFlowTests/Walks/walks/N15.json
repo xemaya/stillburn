@@ -1,0 +1,136 @@
+{
+  "id": "N15",
+  "about": "Sealed on 6 February 2027, the lunar new year, where Node's and Apple's calendars disagree: the lot is Apple's (the lunar shim), then night 2.",
+  "start": "2027-02-06T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": true,
+    "model": "fake",
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true,
+    "provider": "Example Model Co"
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 4200
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "notice": {
+            "ai": true,
+            "health": true
+          }
+        },
+        {
+          "text": "SENTINEL-TOLD the matter in her words"
+        },
+        {
+          "choose": "#0"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "ring": 1.2
+        },
+        {
+          "tap": {}
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "swipe": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    },
+    {
+      "advance": {
+        "days": 1,
+        "at": "21:45"
+      },
+      "answers": [
+        {
+          "choose": "better"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": null
+        },
+        {
+          "hold": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD",
+    "gift": "SENTINEL-GIFT",
+    "theirBirth": "1990-07-04"
+  }
+}
