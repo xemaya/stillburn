@@ -1,16 +1,173 @@
-// main.js (B). Not Main.swift: SwiftPM takes a file named main.swift, in any letter case, as an executable's entry
-// point. S0 placeholder: until B ports main.js boot (design-script 3.8), boot runs the prototype's two screens,
-// doors then shadows, and parks.
+// main.js (B): the first run, start to finish: the door, the warm-up, the guardian, the asking, the lot, the
+// reading, the clearing, the first lamp. Coming back on a later night tends the lamp. Not Main.swift: SwiftPM takes a
+// file named main.swift, in any letter case, as an executable's entry point.
 
 import Foundation
 import StillburnRules
+import StillburnWire
 
 extension Flow {
-    /// main.js boot: the only entry point and the only resume (design-script 3.8).
-    /// S0 placeholder: the guess is fixed to `work` until A's Rules.guessDoor and B's port of boot land.
+    /// How one asking ends, for boot's loop: main.js askAndRead's `{}`, `{again: true}`, `{rested: true}` and
+    /// `{crisis: true, local}`.
+    enum Asked: Equatable {
+        case done, again, rested
+        case crisis(local: Bool)
+    }
+
+    // js: main.js#turnAway e02fb49d
+    /// Turned away (doc 12 §10): say so, and go back to the doors. Where it was noticed is all that is kept.
+    func turnAway(_ kind: DeclineKind, local: Bool) async throws -> Asked {
+        if local { event(.decline(where: "phone")) }
+        try await declined(kind)
+        return .again
+    }
+
+    // js: main.js#askAndRead f9cf6277
+    func askAndRead(_ chart: Chart, _ warm: Warm?) async throws -> Asked {
+        let left = await lampsLeft()
+        let door = try await doors(Rules.guessDoor(s.day.now(), in: s.day.zone),
+                                   note: (left?.balance ?? 1) < 1 ? PAYWALL.doors : nil)
+        let shadow = try await shadows(door)
+        // The first time her words would go to the model, she is told where they go, and asked (doc 04 §6).
+        let ai = try await beforeTelling()
+        let text: String
+        switch try await tell(door, shadow, ai: ai) {
+        case .text(let t): text = t
+        case .crisis(let local): return .crisis(local: local)
+        case .decline(let kind, let local): return try await turnAway(kind, local: local)
+        }
+        let line: String
+        var plan: Plan
+        let matter: String?
+        switch try await confirm(door: door, shadow: shadow, text: text, guardian: chart.guardian, ai: ai) {
+        case .matter(let l, let p, let m): (line, plan, matter) = (l, p, m)
+        case .crisis(let local): return .crisis(local: local)
+        case .decline(let kind, let local): return try await turnAway(kind, local: local)
+        }
+        // A new matter needs a lamp of its own. The first is free; past it, the next is offered here, once she has been
+        // heard and before the lot (doc 07 §9.1). Set down for now, she rests.
+        guard try await lampFor() else { return .rested }
+        let sealed = Civil.night(of: s.day.now(), in: s.day.zone)
+        try await planAhead(plan: plan, guardian: chart.guardian, sealed: sealed)
+        // Between: their star, if she knows their birthday. If not, the lot speaks alone.
+        let between = plan.route == .between ? try await theirStar(chart.natal) : nil
+        if plan.route == .between && between == nil {
+            plan = Plan(route: .knot, act: plan.act, occasion: plan.occasion, occasionInDays: plan.occasionInDays)
+        }
+        let reading: StoredReading
+        switch try await turnAndRead(chart: chart, warm: warm, door: door, shadow: shadow, text: text, line: line, plan: plan,
+                                     between: between, matter: matter, sealed: sealed, ai: ai) {
+        case .reading(let r): reading = r
+        case .crisis: return .crisis(local: false)
+        case .decline(let kind): return try await turnAway(kind, local: false)
+        }
+        try await clearing(reading.remedy, line: line, guardian: chart.guardian)
+        // A mark for the day she walks in, or the night the stars chose: given with the lamp.
+        let mark = Compose.markOf(plan: plan, reading: reading.composed, chart: chart, sealed: sealed)
+        if let mark { try await giveMark(mark, lampLit: reading.remedy == .lamp) }
+        var lit = reading
+        lit.mark = mark.map { ReadingMark(label: $0.label, day: $0.day) }
+        try await firstLamp(reading: lit, warm: warm)
+        return .done
+    }
+
+    // js: main.js#boot 2b88b3c5
+    // native: err-retry
+    /// The only entry point and the only resume (design-script 3.8). Anything it throws but a cancel ends on the error
+    /// screen, as main.js's `boot().catch(...)`.
     public func boot() async throws {
-        let door = try await doors(.work)
-        _ = try await shadows(door)
-        try await park()
+        do {
+            try await run()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try await wentQuiet()
+        }
+    }
+
+    /// main.js boot's body.
+    func run() async throws {
+        if flags.reset { s.phone.clear() }
+        stage.fx.post(.dust(true))
+        // native: disclosure. A launch that opens on a burning lamp is nightly's to raise it (a later night's first
+        // screen); any other launch raises it on its first screen.
+        if s.phone.get().lamp == nil { disclose() }
+
+        // `api.me().catch(() => null)`: no account, or no server, and the door asks for the code.
+        if (try? await readMe()) == nil {
+            try await gate(flags.invite)
+            try await readMe()
+        }
+        // native: reconcile
+        if let me { reconcile(me) }
+
+        let saved = s.phone.get()
+        // A lamp still burning is tended. Once it closes (returned or tied), she can bring something else.
+        if let lamp = saved.lamp { try await nightly(lamp) }
+
+        var warm = saved.warm
+        let chart: Chart
+        if let c = saved.chart {
+            chart = c
+        } else {
+            try await arrival()
+            let b = try await breath()
+            let t = try await take()
+            let w = Warm(bucket: b.bucket, ms: b.ms, object: t.object, first: t.first, switched: t.switched)
+            s.phone.set { $0.warm = w }
+            warm = w
+            try await warmClose()
+            chart = try await birth()
+            s.phone.set { $0.chart = chart }
+            profile(chart)
+        }
+        // Left halfway through inviting the guardian? Then it is invited again, from the haze.
+        if saved.invited != true {
+            try await inviteGuardian(chart, warm)
+            s.phone.set { $0.invited = true }
+        }
+
+        while true {
+            switch try await askAndRead(chart, warm) {
+            case .again:
+                continue
+            case .rested:
+                try await sanctuary()
+                continue
+            case .done:
+                return
+            case .crisis(let local):
+                // Counted once: here if this phone caught it, on the server if the server or the model did.
+                if local { event(.crisis(where: "phone")) }
+                try await crisis()
+            }
+        }
+    }
+
+    // native: outbox
+    /// `api.profile(...).catch(() => {})`: her star and guardian, never her birth date. Sent in the background; a
+    /// failure is queued and sent again (C's Outbox).
+    func profile(_ chart: Chart) {
+        let r = ProfileRequest(mansion: chart.natal, guardian: chart.guardian)
+        let api = s.api, outbox = s.outbox, day = s.day
+        background("profile") {
+            do {
+                try await api.setProfile(r)
+            } catch {
+                outbox.enqueue(.profile(r, at: day.now()))
+            }
+        }
+    }
+
+    // native: reconcile
+    /// The phone made to agree with the account at launch (contract A.3, C's Reconcile): a lamp closed on the server is
+    /// closed here, one lit there and missing here is adopted, one lit here without an id is registered, and the chart
+    /// is sent again if the server has none. FlowHost does the same each time the app comes back.
+    func reconcile(_ me: MeResponse) {
+        let plan = Reconcile.plan(phone: s.phone.get(), me: me, today: Civil.night(of: s.day.now(), in: s.day.zone))
+        guard !plan.isEmpty else { return }
+        let outbox = s.outbox
+        Reconcile.apply(plan, phone: s.phone, outbox: outbox, day: s.day)
+        background("outbox") { await outbox.flush(force: true) }
     }
 }
