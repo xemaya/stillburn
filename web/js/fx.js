@@ -1,6 +1,12 @@
-// Light, haze, embers, the knot, the ring of 27. Canvas and SVG only; no libraries.
+// Light, flowers, embers, the knot, the ring of 27. Canvas and SVG only; no libraries.
 
 import { MANSIONS } from './rules.js';
+import { LIGHTS, META } from './lights/index.js';
+import { loadPlateLight, placePlate } from './lights/seep.js';
+import { APPEAR_MS, paintAppear } from './lights/paint.js';
+
+/** Start reading a guardian's card for its light early, so it is there when the guardian appears. */
+export const preloadLight = (guardian) => loadPlateLight(LIGHTS[guardian] ? guardian : 'vairocana');
 
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +78,11 @@ function run() {
     const { ctx } = fx;
     ctx.clearRect(0, 0, fx.w, fx.h);
     ctx.globalCompositeOperation = 'lighter';
-    fx.parts = fx.parts.filter((p) => p.step(dt, ctx));
+    // One broken effect must not stop the others, or the screen waiting on it.
+    fx.parts = fx.parts.filter((p) => {
+      try { return p.step(dt, ctx); } catch (e) { console.error(e); p.fail?.(); return false; }
+    });
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     if (fx.parts.length) requestAnimationFrame(frame);
     else { fx.running = false; ctx.clearRect(0, 0, fx.w, fx.h); }
@@ -243,91 +253,220 @@ export function scattered(center, n = 70) {
   return { pull: (on) => { pulling = on; if (on) run(); }, done, homeCount: () => home, total: n };
 }
 
-// ---------------------------------------------------------------- haze over the plate
+// ---------------------------------------------------------------- light from between the brows
 
-/** Haze to wipe away. Resolves when about `need` of it is gone. */
-export function haze(canvas, need = 0.55) {
-  const { ctx, w, h } = fit(canvas);
-  ctx.fillStyle = 'rgba(205, 207, 205, 0.93)';
-  ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 140; i++) {
-    const x = Math.random() * w;
-    const y = Math.random() * h;
-    const r = 10 + Math.random() * 60;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const light = Math.random() < 0.5;
-    g.addColorStop(0, light ? 'rgba(240,240,236,0.35)' : 'rgba(150,154,156,0.28)');
-    g.addColorStop(1, 'rgba(200,200,200,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const probe = document.createElement('canvas');
-  probe.width = 24;
-  probe.height = 32;
-  const pctx = probe.getContext('2d', { willReadFrequently: true });
-  const cleared = () => {
-    pctx.clearRect(0, 0, 24, 32);
-    pctx.drawImage(canvas, 0, 0, 24, 32);
-    const d = pctx.getImageData(0, 0, 24, 32).data;
-    let clear = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] < 90) clear++;
-    return clear / (24 * 32);
-  };
-
+/**
+ * A guardian appearing: a point of light opens between the brows (the sutras' white hair, whose
+ * light reaches every world), then the light goes out in that guardian's own way (js/lights/).
+ * `origin` is the brow on screen, `rect` the card. Resolves when the light has settled.
+ */
+export function appearLight(guardian, origin, rect) {
+  ensureFx();
+  const key = LIGHTS[guardian] ? guardian : 'vairocana';
+  const reach = Math.hypot(fx.w, fx.h);
+  const meta = META[key];
+  const ms = meta.ms || APPEAR_MS;
+  // The clock starts at once; the light joins when the card's engraving has been read (it was
+  // preloaded at the birth night, so normally at once too).
+  let draw = () => {};
+  loadPlateLight(key).then((plate) => {
+    if (!plate) return;
+    draw = reduceMotion ? stillLight(plate, rect)
+      : LIGHTS[key]({ o: origin, rect, reach, w: fx.w, h: fx.h, dpr: DPR, plate });
+  }).catch(() => {});
   return new Promise((resolve) => {
-    let last = null;
-    let moves = 0;
-    const brush = Math.max(26, w * 0.1);
-    const erase = (x, y) => {
-      ctx.globalCompositeOperation = 'destination-out';
-      const g = ctx.createRadialGradient(x, y, 0, x, y, brush);
-      g.addColorStop(0, 'rgba(0,0,0,0.95)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, brush, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    };
-    const pos = (e) => {
-      const r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
-    };
-    const move = (e) => {
-      if (!last) return;
-      const p = pos(e);
-      const dist = Math.hypot(p.x - last.x, p.y - last.y);
-      const n = Math.max(1, Math.ceil(dist / (brush * 0.35)));
-      for (let i = 1; i <= n; i++) erase(lerp(last.x, p.x, i / n), lerp(last.y, p.y, i / n));
-      last = p;
-      if (++moves % 6 === 0 && cleared() >= need) finish();
-    };
-    const down = (e) => {
-      e.preventDefault();
-      canvas.setPointerCapture?.(e.pointerId);
-      last = pos(e);
-      erase(last.x, last.y);
-    };
-    const up = () => {
-      last = null;
-      if (cleared() >= need) finish();
-    };
-    let finished = false;
-    function finish() {
-      if (finished) return;
-      finished = true;
-      canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
-      canvas.style.opacity = '0';
-      setTimeout(resolve, 900);
-    }
-    canvas.addEventListener('pointerdown', down);
-    canvas.addEventListener('pointermove', move);
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
+    const t0 = performance.now();
+    fx.parts.push({
+      life: 0,
+      fail: resolve,
+      step(dt, ctx) {
+        // By the clock, not by frames: a slow phone drops frames, not seconds.
+        this.life = performance.now() - t0;
+        const t = Math.min(1, this.life / ms);
+        try {
+          paintAppear(ctx, draw, origin, t, this.life, { point: meta.point });
+        } catch (e) {
+          // A broken light leaves the point of light and the clock: the guardian still appears.
+          console.error(e);
+          draw = () => {};
+        }
+        if (t >= 1) { resolve(); return false; }
+        return true;
+      },
+    });
+    run();
   });
+}
+
+/** With reduced motion the engraving's light is simply there, and fades: no reveal, no movement. */
+function stillLight(plate, rect) {
+  const p = placePlate(plate, rect);
+  return (ctx, t, fade) => {
+    ctx.globalAlpha = 0.3 * fade * Math.min(1, t / 0.25);
+    ctx.drawImage(plate.lines, p.x, p.y, p.w, p.h);
+    ctx.drawImage(plate.far, p.x, p.y, p.w, p.h);
+  };
+}
+
+const WARM = '255,244,222';
+
+/** A short sheen of light across the card, for when the dust is gone. */
+export function sheen(rect, { ms = 1500, art = null } = {}) {
+  ensureFx();
+  // With the card's art, the sheen runs along its engraving only (the card has no ground to light).
+  let lines = null;
+  if (art?.complete && art.naturalWidth) {
+    lines = document.createElement('canvas');
+    lines.width = Math.max(1, Math.round(rect.width * DPR));
+    lines.height = Math.max(1, Math.round(rect.height * DPR));
+  }
+  fx.parts.push({
+    life: 0,
+    step(dt, ctx) {
+      this.life += dt;
+      const t = this.life / ms;
+      if (t >= 1) return false;
+      const x = rect.left - rect.width * 0.4 + rect.width * 1.8 * easeInOut(t);
+      const g = ctx.createLinearGradient(x - 60, 0, x + 60, 0);
+      g.addColorStop(0, `rgba(${WARM},0)`);
+      g.addColorStop(0.5, `rgba(${WARM},${0.22 * Math.sin(Math.PI * t)})`);
+      g.addColorStop(1, `rgba(${WARM},0)`);
+      const l = lines?.getContext('2d');
+      if (l) {
+        const s = lines.width / rect.width;
+        l.setTransform(1, 0, 0, 1, 0, 0);
+        l.globalCompositeOperation = 'source-over';
+        l.clearRect(0, 0, lines.width, lines.height);
+        l.drawImage(art, 0, 0, lines.width, lines.height);
+        l.globalCompositeOperation = 'source-in';
+        l.setTransform(s, 0, 0, s, -rect.left * s, -rect.top * s);
+        l.fillStyle = g;
+        l.fillRect(x - 60, rect.top, 120, rect.height);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(lines, rect.left, rect.top, rect.width, rect.height);
+        ctx.drawImage(lines, rect.left, rect.top, rect.width, rect.height);
+        return true;
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.left, rect.top, rect.width, rect.height);
+      ctx.clip();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 60, rect.top, 120, rect.height);
+      ctx.restore();
+      return true;
+    },
+  });
+  run();
+}
+
+// ---------------------------------------------------------------- flowers from the sky
+
+const PETAL = ['255,246,236', '252,228,226', '246,233,200', '255,250,244'];
+
+/**
+ * Flowers falling from the sky, as in the sutras when a teaching is given. They do not stay on the
+ * guardian: those that drift over the card are turned aside and slide off (the Vimalakirti sutra:
+ * the flowers do not cling to one who is free of clinging). `avoid` is the card element, or a list
+ * of elements; its words can be added once they are on screen with the returned `avoid(el)`.
+ */
+export function flowers({ n = 54, avoid = null, ms = 9000 } = {}) {
+  ensureFx();
+  if (reduceMotion) n = Math.round(n / 3);
+  const avoiding = [].concat(avoid || []);
+  let boxes = [];
+  let boxAt = -1;
+  // A card is its box; words are only as wide as their text, so the flowers part around the lines, not the screen.
+  // A line is short and wide, too thin to slide off while crossing it, so the flowers start turning aside above it.
+  const extent = (el) => {
+    if (el.querySelector('img')) return { r: el.getBoundingClientRect(), lead: 0 };
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    return { r, lead: Math.min(140, r.width * 0.5) };
+  };
+  // What to turn aside from: what was given, or whichever card is on screen now.
+  const near = (now) => {
+    if (now - boxAt > 200) {
+      let els = avoiding.filter((el) => el.isConnected);
+      if (!els.length) els = [document.querySelector('.home-card, .plate')].filter(Boolean);
+      boxes = els.map(extent).filter((b) => b.r.width && b.r.height);
+      boxAt = now;
+    }
+    return boxes;
+  };
+  const mine = [];
+  for (let i = 0; i < n; i++) {
+    const p = {
+      petal: true, dying: 0,
+      x: Math.random() * fx.w, y: -12 - Math.random() * 60, delay: Math.random() * ms * 0.3,
+      vy: 0.045 + Math.random() * 0.035, sway: Math.random() * 6.28, sw: 0.6 + Math.random() * 0.9,
+      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.004, size: 2.6 + Math.random() * 3,
+      c: PETAL[i % PETAL.length], a: 0.5 + Math.random() * 0.4, push: 0, off: 0, words: false, below: 0, life: 0,
+      step(dt, ctx) {
+        this.life += dt;
+        if (this.dying) {
+          this.dying -= dt;
+          if (this.dying <= 0 || this.life < this.delay) return false;
+        }
+        if (this.life < this.delay) return true;
+        this.sway += dt * 0.0015 * this.sw;
+        let over = false;
+        let turning = false;
+        for (const { r, lead } of near(performance.now())) {
+          if (this.x > r.left - 6 && this.x < r.right + 6 && this.y > r.top - 10 - lead && this.y < r.bottom) {
+            turning = true;
+            over = this.y > r.top - 10;
+            if (lead > 0) { this.words = true; this.below = r.bottom; }
+            const side = this.x < r.left + r.width / 2 ? -1 : 1;
+            this.push += side * dt * 0.00012;
+            break;
+          }
+        }
+        if (!turning && this.words && this.y > this.below) {
+          // Past the words they drift back to where they were falling, like water closing behind a stone: no wake.
+          this.push = 0;
+          const back = this.off * Math.min(1, dt * 0.0016);
+          this.x -= back;
+          this.off -= back;
+          if (Math.abs(this.off) < 1) { this.words = false; this.off = 0; }
+        } else this.push *= turning ? 1 : 0.992;
+        this.off += this.push * dt;
+        this.x += (Math.sin(this.sway) * 0.028 + this.push) * dt;
+        this.y += this.vy * dt;
+        this.rot += this.vr * dt;
+        if (this.y > fx.h + 16 || this.x < -30 || this.x > fx.w + 30) return false;
+        const s = this.size;
+        const fade = this.dying ? Math.max(0, this.dying / 700) : 1;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rot);
+        ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.sin(this.rot * 1.7)));
+        ctx.globalAlpha = this.a * (over ? 0.5 : 1) * fade;
+        ctx.fillStyle = `rgb(${this.c})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.quadraticCurveTo(s * 0.95, 0, 0, s);
+        ctx.quadraticCurveTo(-s * 0.95, 0, 0, -s);
+        ctx.fill();
+        ctx.restore();
+        return true;
+      },
+    };
+    mine.push(p);
+    fx.parts.push(p);
+  }
+  run();
+  return {
+    stop: () => mine.forEach((p) => { if (!p.dying) p.dying = 700; }),
+    avoid: (el) => { avoiding.push(el); boxAt = -1; },
+  };
+}
+
+/** Flowers belong to the screen they fell on: when the screen changes, the rest fade. */
+export function settleFlowers() {
+  for (const p of fx.parts) if (p.petal && !p.dying) p.dying = 700;
 }
 
 // ---------------------------------------------------------------- the knot

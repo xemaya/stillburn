@@ -39,7 +39,11 @@ export const MATTER_LIMITS = { restate: 3, reading: 1 };
 
 // Funnel events and the props each may carry. Values are short enumerations or numbers, never her words.
 const EVENTS = {
-  arrive: ['hour'], breath: ['bucket'], take: ['object', 'switched'], birth: [], wipe: [], eyes: [], seal: [],
+  arrive: ['hour'], breath: ['bucket'], take: ['object', 'switched'], birth: [], appear: [], seal: [],
+  // The app still wipes the haze and opens the eyes until it has the appearing light; the web no longer does.
+  wipe: [], eyes: [],
+  // The main screen: the dust found there, whether a lamp is lit, the way in to the asking, and the ways back out.
+  home: ['dust', 'lamp'], dust: ['level'], ask: [], notnow: ['where'],
   door: ['door', 'hit'], shadow: ['door', 'shadow'], tell: ['words'], restate: ['source', 'attempt'],
   confirm: ['attempt', 'edited'], turn: [], reading: ['source', 'grade', 'lot'], clear: ['remedy'],
   lamp: ['night'], tend: ['night'], vow: ['answer'], crisis: ['where'],

@@ -1,11 +1,13 @@
 # 网页原型："第一次"（2026-12-08）
 
-用网页把"第一次"做出来先试：暖场 → 请护法 → 问 → 拨天 → 断 → 化 → 第一盏灯，以及之后六晚的续灯和还愿。12-09 照 12 加了守护尊的规划、算最近、算人、画符、每晚的来往和还愿。顺带补上服务端：登录、鉴权，模型只从服务器走。12-09 晚又补了上架前要的四件事：AI 同意页、18 岁门槛、删账号、内购账本和第二盏灯，见 §9；12-10 让给过的符能在灯下再打开（§9.5）。
+用网页把"第一次"做出来先试：暖场 → 请护法 → 主屏，第一次到主屏就结束。之后每次打开都回到主屏；没有灯点着、心里有事时，从主屏进"问 → 规划 → 拨天 → 断 → 化 → 画符 → 点灯"这条可选的路，灯之后六晚和还愿都从主屏进。一次只点一盏灯。12-09 照 12 加了守护尊的规划、算最近、算人、画符、每晚的来往和还愿。顺带补上服务端：登录、鉴权，模型只从服务器走。12-09 晚又补了上架前要的四件事：AI 同意页、18 岁门槛、删账号、内购账本和第二盏灯，见 §9；12-10 让给过的符能在主屏上再打开（§9.5）。
+
+2026-12-09 另一条线上改过：第一次拆成两段（到主屏为止，问是可选的）；守护尊现身改成光从卡面刻线里渗出来，做法见 [appearing-light-sop.md](../design/appearing-light-sop.md)；取物那一屏的四样东西换成了图。2026-12-11 两条线合到一起，灯的规则以这一条为准（一次一盏、漏几晚灯也等着），主屏接上了 Privacy & help 和再看符。
 
 代码：
 - `web/`：页面。纯 ES module，没有构建步骤。
 - `server/`：Node 22，没有第三方依赖，SQLite 存数据。怎么跑、有哪些设置，见 [server/README.md](../../server/README.md)。
-- 守护尊的像和字体，直接读 iOS 包里的 Resources，不另存一份。
+- 字体直接读 iOS 包里的 Resources。守护尊的像另存了一份透明底的 `web/img/plates/*.png`（用 `web/lab/plate-alpha.py` 从 iOS 的原图抠掉黑底）；现身光读的是 iOS 原图的刻线。
 - iOS 代码没动。
 
 ## 1. 怎么打开
@@ -14,9 +16,9 @@
 - 命令行：`cd server && npm start`，打开它打印出来的邀请链接。
 - 在手机上试：`HOST=0.0.0.0 npm start`，手机和 Mac 连同一个 Wi-Fi，打开打印出来的局域网链接。
 - 再发邀请：`npm run invite -- --uses 30 --label tiktok-1`，label 用来区分渠道。
-- 地址后面加 `?reset`，清掉这个浏览器里存的一切，从头再走；加 `?fast`，动画加速，按住变成点一下，给自己过流程用。
+- 地址后面加 `?reset`，清掉这个浏览器里存的一切，从头再走；加 `?fast`，动画加速，按住变成点一下，给自己过流程用；加 `?away=9`，假装她九天没来，看主屏上的灰。
 
-## 2. 走一遍（约 3 分钟）
+## 2. 走一遍（第一次约 2 分钟）
 
 | 段 | 屏 | 她做什么 | 代码 |
 | :--- | :--- | :--- | :--- |
@@ -25,8 +27,9 @@
 | | 看气 | 按住一团光，吸满一口气再松开 | `breath` |
 | | 取物 | 从四样线描里取一样，可以换 | `take` |
 | 请护法 | 报生辰 | 拨月、日、年（年份只到 18 年前），日期化成光，升到守护尊要现身的地方 | `birth` |
-| | 拂尘、点睛、现名、第一句话、按印 | 擦掉雾；画面推近到脸上，点两只眼；按住印。中途离开，下次从拂尘重来 | `inviteGuardian` |
-| 问 | 门 | 四扇门里亮着一扇（守护尊的猜测），点一扇。没有灯了的时候，门下面多一句 "A new matter takes a new lamp." | `asking.js` `doors` |
+| | 现身、现名、第一句话、按印 | 什么都不用做：守护尊的光从卡面刻线里渗出来，约 7 秒；然后点一下；最后按住印。中途离开，下次从现身重来 | `inviteGuardian`，光在 `js/lights/` |
+| 主屏 | 守护尊的卡、今晚一句、灯 | 第一次到这里就结束。之后每次打开都从这里开始：离开几天，卡框上会积灰，点一下就落；有灯点着时显示灯，该续了就按 "Tend the lamp"，灯下还有给过的符（"Your mark for Friday"）；没有灯时才有 "I have something on my mind" | `home.js`、`lines.js`、`dust.js` |
+| 问（可选） | 门 | 从主屏点 "I have something on my mind" 进来。四扇门里亮着一扇（守护尊的猜测），点一扇；门上面一句说问完会怎样，没有灯了的时候门下面多一句 "A new matter takes a new lamp."。说出那件事之前的每一步都有 "Not tonight" 退回主屏 | `asking.js` `doors` |
 | | 影子 | 点一张影子牌，立刻回一句 | `shadows` |
 | | 同意页 | 只在模型开着、她还没答过这一版时出现：读一页，勾两个，点 "Agree"；或者点 "Keep my words here"，话不出手机 | `consent.js` `beforeTelling` |
 | | 说 | 打字，句首替她起好。同意了的话，框下面写着 "An AI model reads this, not a person." | `tell` |
@@ -36,12 +39,12 @@
 | 拨天 | 星环 | 先看她的本命宿："The night you were born, the sky stood at …"，环下写 Your star 和这颗星在西方星空里的位置。再拨一下，它停在今晚的宿上，六道光成签。环上只亮两个名字：她的本命宿和今晚的宿；两宿相邻时只留今晚的名字，她的星还是那个红点 | `reading.js` `turnAndRead` |
 | 断 | 签面和断语 | 往下读；要动手的事多一段 "The night to go"，算人的多一段 "Between your stars"；最后一个按钮就是破法 | `showReading` |
 | 化 | 六种之一 | 按住、推、碰。按到一半松手，提示会回来；烧和解的进度留着 | `clearing.js` |
-| 画符 | the mark | 有场合、或者星挑了动手那一晚时才有：手指从上往下描亮，可以存成图。灯还点着的时候，灯下有一行 "Your mark for Friday"，点开再看、再存 | `mark.js` `giveMark`、`showMark` |
-| 灯 | Night 1 of 7 | 无 | `lamp.js` `firstLamp` |
-| 之后每晚 | 第 2 到第 6 晚 | 一问三答 → 护语和今晚是哪类夜 → 答"更重"时再破一次小的 → 把一件事交给灯（只在手机上烧） → 按住灯续上 | `nightly` |
-| | 第七晚 | 续上之后答 "Has it given?"。"Not yet"：当晚系上，免费收尾，不卖东西 | `seventh` |
-| 还愿 | 第七晚之后的那一晚 | 按住灯最后一次，灯化金，她那件事进到灯里，守护尊的印盖上；然后是商店（App 里在这里买，网页只摆出两种灯包），或者回到入口 | `returnVow`、`shop`、`sanctuary` |
-| 随时 | Privacy & help | 门、休息中的灯、入口这几屏右上角的一行小字：存了什么、AI 开关、隐私页和条款、找人说话、Erase everything | `keeping.js` |
+| 画符 | the mark | 有场合、或者星挑了动手那一晚时才有：手指从上往下描亮，可以存成图。灯还点着的时候，主屏灯下有一行 "Your mark for Friday"，点开再看、再存 | `mark.js` `giveMark`、`showMark` |
+| 灯 | Night 1 of 7 | 无，然后回主屏 | `lamp.js` `firstLamp` |
+| 之后每晚 | 第 2 到第 6 晚 | 在主屏按 "Tend the lamp"：一问三答 → 护语和今晚是哪类夜 → 答"更重"时再破一次小的 → 把一件事交给灯（只在手机上烧） → 按住灯续上 → 回主屏。漏了几晚灯也等着她 | `nightly` |
+| | 第七晚 | 续上之后答 "Has it given?"。"Not yet"：当晚系上，免费收尾，不卖东西；第二天主屏上灯就没了 | `seventh` |
+| 还愿 | 第七晚之后的那一晚 | 按住灯最后一次，灯化金，她那件事进到灯里，守护尊的印盖上；然后是商店（App 里在这里买，网页只摆出两种灯包）："Bring something" 直接进问，"Not now" 回主屏 | `returnVow`、`shop` |
+| 随时 | Privacy & help | 主屏和门这两屏右上角的一行小字：存了什么、AI 开关、隐私页和条款、找人说话、Erase everything | `keeping.js` |
 
 说的话里如果碰到危机词，不管在哪一步，都转到求助页。
 
@@ -116,9 +119,11 @@
 
 ## 7. 要量的
 
-漏斗按人数算，`npm run report` 直接打印：
+漏斗按人数算，`npm run report` 直接打印三段（预览服务器的库在 `DB_PATH`，跑报告时要带上同一个）：
 
-join → arrive → breath → take → birth → wipe → eyes → seal → door → shadow → tell → restate → confirm → turn → reading → clear → lamp
+- 第一次，按进门的人算：join → arrive → breath → take → birth → appear → seal → home
+- 回来：在几个不同的日子打开过主屏（2、3、7、14 天），以及每天第一次到主屏时卡上有几级灰
+- 问，按点了 "I have something on my mind" 的人算：ask → door → shadow → tell → restate → confirm → turn → reading → clear → lamp，以及在哪一步点了 "Not tonight"
 
 然后是第二到第七晚，每晚有多少盏灯被续上。
 
@@ -177,7 +182,7 @@ join → arrive → breath → take → birth → wipe → eyes → seal → doo
 
 ### 9.5 符能再打开（12-10）
 
-- 以前符只在描的那一次看得见，之后只剩她存下的那张图。现在灯还点着的时候，休息的那一屏灯下多一行 "Your mark for Friday"（或者 "for the night you speak" 这类），点开就是那张描亮的符和它的日子，可以 "Keep the mark" 存图，或者 "Back to the lamp"（Esc 也行）回到灯前。
+- 以前符只在描的那一次看得见，之后只剩她存下的那张图。现在灯还点着的时候，主屏灯下多一行 "Your mark for Friday"（或者 "for the night you speak" 这类），点开就是那张描亮的符和它的日子，可以 "Keep the mark" 存图，或者 "Back to the lamp"（Esc 也行）回到主屏。
 - 不多存任何东西：符是用灯里本来就有的签、符的标签和日子，加上手机上的命盘重新画出来的。灯一收，这件事连同符一起从手机上删掉。
 - 记一个事件 `markAgain { saved }`，报表里能看到给了几张、存了几张、又打开过几次。
 
@@ -189,3 +194,11 @@ join → arrive → breath → take → birth → wipe → eyes → seal → doo
 4. Apple Root CA - G3 放在服务器哪里（`APPLE_ROOT_CA_PATH`）。导出和核对的命令在 server/README.md。
 5. 通知地址用哪个域名。
 6. 隐私页里"怎么认出一个账号"（C 留的占位 `[[How an account is identified]]`）：账号是匿名的，要不要在 "Privacy & help" 里给她看一个账号编号，方便她来信要数据。
+
+## 10. 走查记录
+
+**2026-12-09，手机尺寸（375×812），新人从头走到主屏。**
+- 走通了，没有报错。服务器记下了 arrive、breath、take、birth、appear、seal、home 七步。
+- 现身那一段，花瓣原来在光起来后约 2.7 秒就开始飘，正是光最亮的时候，还落在 "Someone has waited a long time for you." 那行字上。已改：光走完、守护尊现名时才开始下。之后花瓣又会飘过守护尊的名字和第一句话，也已改：花瓣在字上方就开始往两边分开，绕过字以后再回到原来那一列往下落，不在字下面留空当。测下来落在字上的花瓣从约 3% 降到 0。
+- 取物之后，选中的那样东西留在原来的格子里（右上），没有回到中间。
+- 第一屏开头先全黑两三秒，才出第一行字。
