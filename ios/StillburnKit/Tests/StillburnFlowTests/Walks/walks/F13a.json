@@ -1,6 +1,6 @@
 {
   "id": "F13a",
-  "about": "The reading late: the server answers after 17 s, so the phone gives its own reading, and the night goes on to the first lamp.",
+  "about": "The reading slow: the server answers after 17 s. The call goes out as the sky turns, so the answer lands before the wait after the turn runs out, and the model's reading is shown (source model), as in F02; the night goes on to the first lamp. The phone's own reading after a failure is F13b's.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [

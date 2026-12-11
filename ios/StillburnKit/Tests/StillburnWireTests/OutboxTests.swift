@@ -200,6 +200,26 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     #expect(try await api.tend(TendRequest(id: id, day: sealed.plus(4))) == .tended(night: 5, missed: false))
 }
 
+/// 409 lit (the review of 2026-12-10): the server takes no lamp while another burns, so a close of a lamp it holds goes
+/// before another lamp's lightLamp, queued before or after it, and while that close is left queued (here kept, a 503),
+/// the lightLamp waits behind it with its lamp's records. An id-less close waiting for its own lightLamp stays behind it.
+@Test func aCloseGoesBeforeAnotherLampsLightLampWhichWaitsBehindIt() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "close", status: 503)])
+    let old = UUID(), new = UUID(), other = UUID()
+    let now = d.clock.now()
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today), lamp: new, at: now), tried: false)
+    d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(1)), lamp: new, at: now), tried: false)
+    d.outbox.enqueue(.close(CloseRequest(id: "old", outcome: .tied, day: d.today), lamp: old, at: now), tried: false)
+    #expect(d.kinds == [.close, .lightLamp, .tend])
+    d.outbox.enqueue(.lightLamp(d.lampRequest(d.today, lot: 12), lamp: other, at: now), tried: false)
+    d.outbox.enqueue(.close(CloseRequest(id: "", outcome: .tied, day: d.today), lamp: other, at: now), tried: false)
+    #expect(d.kinds == [.close, .lightLamp, .tend, .lightLamp, .close], "the id-less close stays behind its lightLamp")
+    let before = d.log.entries.count
+    #expect(await d.outbox.flush(force: true) == [:])
+    #expect(d.calls(from: before) == ["POST /api/lamp/close 503"], "the lightLamps waited behind the close")
+    #expect(d.kinds == [.close, .lightLamp, .tend, .lightLamp, .close])
+}
+
 // MARK: - Backoff
 
 @Test func withinALaunchARecordIsTriedAtOnceThenAfter30sTwoMinutesTenMinutesThenOncePerLaunch() async throws {
@@ -313,12 +333,15 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     #expect(try await d.server.me()?.litLamp?.night == 2)
 }
 
-@Test func a409LitForAnotherLampIsKept() async throws {
+/// 409 lit for another lamp the phone never let go (deviation lamp-lit-elsewhere): no close of it can be sent, and the
+/// same lightLamp sent again would be refused again, so it is dropped ("lit"); the lamp stays on the phone without an
+/// id. A lamp she let go is closed first (LampLitTests).
+@Test func a409LitForAnotherLampIsDroppedWhenNoCloseCanLand() async throws {
     let d = try await Desk()
     _ = try await d.server.lightLamp(d.lampRequest(d.today, lot: 12))
     d.outbox.enqueue(.lightLamp(d.lampRequest(d.today, lot: 46), lamp: UUID(), at: d.clock.now()), tried: false)
-    #expect(await d.outbox.flush(force: true) == [:])
-    #expect(d.kinds == [.lightLamp])
+    #expect(await d.outbox.flush(force: true) == [.lightLamp: 1])
+    #expect(d.kinds.isEmpty && d.outbox.dropped.map(\.why) == ["lit"])
 }
 
 // MARK: - The flush after a successful call

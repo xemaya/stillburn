@@ -4,7 +4,9 @@
 // Rules: a lightLamp goes before that lamp's tends and close; a close goes behind the lamp's queued tends (the server
 // closes a lamp only after its seventh tend, 409 not yet before it) and replaces a queued close of the same lamp
 // (architecture 3.11, amended 2026-12-10). A lamp's records go in order: one left queued holds back the rest of its
-// lamp, so a tend never overtakes an earlier one (400 input) and a close never goes before its tends. A record is
+// lamp, so a tend never overtakes an earlier one (400 input) and a close never goes before its tends. A lightLamp goes
+// behind the queued closes of other lamps, since the server takes no lamp while another burns (409 lit); refused as
+// lit for a lamp whose close cannot land, it is dropped ("lit", the review of 2026-12-10). A record is
 // dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, or a 400 the server will always give), or
 // once it is 14 days old. Within a launch a record is tried at once, then after 30 s, 2 min and
 // 10 min; after that only once per launch. A flush that is forced (at launch, on .active, after any successful call)
@@ -176,8 +178,16 @@ public final class Outbox {
             records.append(r)
         case .close:
             // Behind the lamp's queued tends: none can be queued after it, so the end of the queue is behind them all.
+            // A lamp the server holds (no lightLamp of its own queued) is closed before another lamp's lightLamp queued
+            // after its records: the server takes no lamp while it burns (409 lit, the review of 2026-12-10).
             records.removeAll { $0.kind == .close && $0.lamp == r.lamp }
-            records.append(r)
+            let after = records.lastIndex { $0.lamp == r.lamp }.map { $0 + 1 } ?? 0
+            if !records.contains(where: { $0.kind == .lightLamp && $0.lamp == r.lamp }),
+               let i = records[after...].firstIndex(where: { $0.kind == .lightLamp }) {
+                records.insert(r, at: i)
+            } else {
+                records.append(r)
+            }
         }
         if wasTried {
             tried[key, default: 0] += 1
@@ -231,6 +241,26 @@ public final class Outbox {
         }
     }
 
+    /// A close waits in the queue: a lightLamp goes behind it (FlushingAPI, flush).
+    public var holdsClose: Bool { store.load().contains { $0.kind == .close } }
+
+    // native: lamp-lit-elsewhere
+    /// 409 lit for another lamp (the review of 2026-12-10). When the lamp burning there is one the phone let go (its
+    /// sealed day is in `past`) and its close can still land, queued already or taken by the server again today
+    /// (Reconcile.resendable), the close is queued as never tried and this is true: the lightLamp goes behind it. Else
+    /// false: retried, the lightLamp would be refused again, since the server measures the old lamp's idle days to the
+    /// new lamp's sealed day.
+    func closeFirst(_ lit: LampDTO) -> Bool {
+        if closes(lit) { return true }
+        let now = day.now()
+        let today = Civil.night(of: now, in: day.zone)
+        guard let gone = phone?.get().past?.last(where: { $0.day == lit.sealedDay }),
+              let outcome = Reconcile.resendable(lit, gone.outcome, today: today) else { return false }
+        // The phone kept no local id for a lamp it archived; the close carries the server's, as Reconcile's.
+        enqueue(.close(CloseRequest(id: lit.id, outcome: outcome, day: today), lamp: UUID(), at: now), tried: false)
+        return true
+    }
+
     /// Then once per launch.
     nonisolated public static let backoff: [TimeInterval] = [30, 120, 600]
     nonisolated public static let maxAge: TimeInterval = 14 * 86_400
@@ -268,15 +298,21 @@ public final class Outbox {
         store.save(records)
         /// Lamps with a record this pass left queued (not due, or kept): the rest of that lamp's records wait behind it.
         var waiting: Set<UUID> = []
+        /// A close this pass left queued: every lightLamp after it waits too, and its lamp's records with it, since the
+        /// server takes no lamp while the closing one burns (409 lit, the review of 2026-12-10).
+        var closeLeft = false
         var i = 0
         while i < records.count {
             let r = records[i]
-            if let lamp = r.lamp, waiting.contains(lamp) {
+            if let lamp = r.lamp, waiting.contains(lamp) || (r.kind == .lightLamp && closeLeft) {
+                waiting.insert(lamp)
+                if r.kind == .close { closeLeft = true }
                 i += 1
                 continue
             }
             guard due(r, now: now, force: force) else {
                 if let lamp = r.lamp { waiting.insert(lamp) }
+                if r.kind == .close { closeLeft = true }
                 i += 1
                 continue
             }
@@ -305,6 +341,7 @@ public final class Outbox {
                 if offline { noNetwork.insert(key) } else { noNetwork.remove(key) }
                 store.save(records)
                 if let lamp = r.lamp { waiting.insert(lamp) }
+                if r.kind == .close { closeLeft = true }
                 if stop { return settled }
                 i = at + 1
             }
@@ -361,12 +398,19 @@ public final class Outbox {
                     let lit = try await api.lightLamp(req.request)
                     registered(r.lamp, id: lit.id)
                 } catch APIFailure.server(.lit) {
-                    // Its 201 was lost and the lamp already burns on the server: adopt that one (contract A.3, R04).
-                    guard let me = try? await api.me(), let lamp = me.litLamp, lamp.sealedDay == req.sealedDay,
-                          lamp.door == req.door, lamp.shadow == req.shadow, lamp.lot == req.lot else {
+                    // Which lamp burns there is not known yet, or none burns any more: asked again later.
+                    guard let me = try? await api.me(), let lamp = me.litLamp else { return .keep(offline: false, stop: false) }
+                    if lamp.sealedDay == req.sealedDay, lamp.door == req.door, lamp.shadow == req.shadow, lamp.lot == req.lot {
+                        // Its 201 was lost and the lamp already burns on the server: adopt that one (contract A.3, R04).
+                        registered(r.lamp, id: lamp.id)
+                    } else if closeFirst(lamp) {
+                        // 409 lit (a): the lamp she let go is closed first; this one waits behind its close.
                         return .keep(offline: false, stop: false)
+                    } else {
+                        // (b) Deviation lamp-lit-elsewhere: this lamp stays on the phone without an id, as lamp.js keeps
+                        // it, and nothing more is sent for it.
+                        return .drop("lit")
                     }
-                    registered(r.lamp, id: lamp.id)
                 }
             case .tend:
                 guard var req = try? JSONDecoder().decode(TendBody.self, from: r.body) else { return .drop("unreadable") }
@@ -450,11 +494,15 @@ public final class Outbox {
 /// The API the scripts call (FlowHost wraps Services.api in it): every call goes through unchanged, and after any
 /// call that succeeds, the outbox is flushed in a tracked task when it holds records (5.4: "after any successful
 /// call"). Events are not counted: they never say whether they arrived. The outbox itself calls the plain API. A tend
-/// or close waits behind its lamp's queued records (merge review 10).
+/// or close waits behind its lamp's queued records (merge review 10), and under `.open` a read of /api/me waits behind
+/// the launch's session.
 public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public let inner: StillburnAPI
     let outbox: Outbox
     let spawn: (@escaping () async -> Void) -> Void
+    /// Under `.open`, FlowHost's wait for the launch's session (SessionBootstrap.ensure): until it has ended, however
+    /// it ended. Nil under `.invite`, where the launch sends nothing.
+    var session: (@MainActor () async throws -> Void)?
 
     public init(_ inner: StillburnAPI, outbox: Outbox, spawn: @escaping (@escaping () async -> Void) -> Void) {
         self.inner = inner
@@ -477,6 +525,7 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public func health() async throws -> HealthResponse { try await pass { try await inner.health() } }
     public func join(invite: String?) async throws -> SessionResponse { try await pass { try await inner.join(invite: invite) } }
     public func me() async throws -> MeResponse? {
+        try await behindTheSession()
         let m = try await inner.me()
         if m != nil { succeeded() }
         return m
@@ -485,7 +534,10 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public func setProfile(_ r: ProfileRequest) async throws { try await pass { try await inner.setProfile(r) } }
     public func restate(_ r: RestateRequest) async throws -> RestateResult { try await pass { try await inner.restate(r) } }
     public func reading(_ r: ReadingRequest) async throws -> ReadingResult { try await pass { try await inner.reading(r) } }
-    public func lightLamp(_ r: LampRequest) async throws -> LampLitResponse { try await pass { try await inner.lightLamp(r) } }
+    public func lightLamp(_ r: LampRequest) async throws -> LampLitResponse {
+        try await behindTheCloses()
+        return try await pass { try await inner.lightLamp(r) }
+    }
     public func tend(_ r: TendRequest) async throws -> TendResult {
         try await behindItsLamp(r.id)
         return try await pass { try await inner.tend(r) }
@@ -502,6 +554,20 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
         guard outbox.holds(lamp: id) else { return }
         await outbox.flush(force: true, wait: true)
         guard !outbox.holds(lamp: id) else { throw APIFailure.offline(.notConnectedToInternet) }
+    }
+    /// native: no-invite. Under `.open` a script's read waits behind the launch's session (the merge of B, 2026-12-11):
+    /// the launch makes the account beside the boot, and a read sent before its join is answered finds none (401), so
+    /// the boot would ask for an invitation, which `.open` never does. Once the session has ended, reads go at once.
+    @MainActor private func behindTheSession() async throws {
+        try await session?()
+    }
+    /// A script's lightLamp goes behind the queued closes (409 lit, the review of 2026-12-10): the server takes no lamp
+    /// while another burns, and a lamp she let go burns there until its close lands. The outbox sends them first; while
+    /// one is still queued, this call fails as offline, and the script queues it behind them.
+    @MainActor private func behindTheCloses() async throws {
+        guard outbox.holdsClose else { return }
+        await outbox.flush(force: true, wait: true)
+        guard !outbox.holdsClose else { throw APIFailure.offline(.notConnectedToInternet) }
     }
     public func verifyPurchase(_ signedTransaction: String) async throws -> VerifyResponse {
         try await pass { try await inner.verifyPurchase(signedTransaction) }

@@ -74,7 +74,9 @@ extension Flow {
         // Her answer to the notice, and the way to change it.
         add(sheet.main, .heading(KEEPING.aiMeta))
         var stop: Item?
-        if !(me?.ai.on ?? false) {
+        // native: notice-version. A notice on the server other than the one in the app counts as the model off: the
+        // notice is not shown, so no answer can be given under a text she never saw (the review of 2026-12-10).
+        if !(me?.ai.on ?? false) || me?.ai.version != AI_NOTICE.version {
             add(sheet.main, .para(KEEPING.aiNone))
         } else if aiAllowed {
             add(sheet.main, .para(KEEPING.aiOn(me?.ai.provider ?? KEEPING.unset)))
@@ -99,7 +101,7 @@ extension Flow {
         // `disabled` is not in a signature, and Stage.update writes only a changed one), and the view is drawn again
         // with her new answer.
         update(stop, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.stop, quiet: true, disabled: true, left: true)])))
-        _ = try await answerNotice(version: me?.ai.version ?? AI_NOTICE.version, yes: false)
+        _ = try await answerNotice(version: AI_NOTICE.version, yes: false)
         return .main
     }
 
@@ -127,9 +129,9 @@ extension Flow {
         if s.phone.get().lamp != nil { add(sheet.main, .para(KEEPING.forgetLamp)) }
         if let w = account?.wallet, w.bought - w.refunded > 0, w.balance > 0 { add(sheet.main, .para(KEEPING.forgetBought)) }
         add(sheet.main, .para(KEEPING.forgetUndo))
-        let status = add(sheet.main, .status(""))
         let no = button(sheet, KEEPING.forgetNo)
         let yes = button(sheet, KEEPING.forgetYes, quiet: true, danger: true)
+        let status = add(sheet.main, .status(""))
 
         while true {
             guard try await choose([(no.button(0), KeepingStep.no), (yes.button(0), .yes)]) == .yes else { return .main }

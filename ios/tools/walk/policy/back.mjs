@@ -274,9 +274,15 @@ export function control(a, p, c) {
     // walk.mjs answers a parked prompt with nothing: this one waits for the sheet.
     p.kind = 'parked';
   }
-  c.clock.setTimeout(() => {
+  c.clock.setTimeout(async () => {
     target.click();
-    const sheet = newestSheet(shim);
+    // keeping.js draws its sheet at once; mark.js showMark draws its own after `await document.fonts.load(...)`, a few
+    // microtasks on, and the clock moves only once they are done.
+    let sheet = newestSheet(shim);
+    for (let turn = 0; !sheet && turn < 20; turn++) {
+      await Promise.resolve();
+      sheet = newestSheet(shim);
+    }
     if (!sheet) return c.fail(`sheet ${open}: no sheet opened`);
     const remove = sheet.remove.bind(sheet);
     sheet.remove = () => {

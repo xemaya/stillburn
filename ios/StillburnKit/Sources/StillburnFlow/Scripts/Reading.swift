@@ -93,14 +93,14 @@ extension Flow {
         update(ring, to: .ring(RingSpec(natal: chart.natal, tonight: sk.tonight, labels: MANSIONS)))
         // Her star's name and tonight's would run together side by side; tonight's keeps the place. The web quiets the
         // ring's own text (`text.natal`), inside the item: no line.
-        if [1, 26].contains((sk.tonight - chart.natal + 27) % 27) { quietly(ring, .quiet) }
+        if [1, 26].contains((sk.tonight - chart.natal + 27) % 27) { stage.set(ring, .quiet, logged: false) }
         stage.fx.post(.flare(item: ring.id, use: .star, star: sk.tonight))
         try await vanish(v.item, ms: 400)
         let tonight = say(el.slot, TURN.tonight(sk.tonight) + " " + TURN.forYou(sk.kind), style: .small, stagger: 1300)
         try await tonight.done
 
         // The lot forms in the middle of the sky, bottom line first (`r.center.append(hex)`, a line `on` every 420 ms).
-        let lot = part(el.main, .hexagram(HexagramSpec(lines: sk.lot.lines, moving: sk.lot.moving, large: true)))
+        let lot = stage.addPart(el.main, .hexagram(HexagramSpec(lines: sk.lot.lines, moving: sk.lot.moving, large: true)))
         var at = stage.clock.now
         lot?.revealAt = sk.lot.lines.map { _ in
             at += 420

@@ -40,9 +40,15 @@ extension Flow {
     /// to the next lamp and she set it down (deviation paywall-402), or when the lamp is gone from the phone by the time
     /// she rests: boot then rests her in the sanctuary, as after lampFor, and she can bring something else (C10).
     @discardableResult public func firstLamp(reading: StoredReading, warm: Warm?) async throws -> Bool {
-        let el = try await screen()
+        var el = try await screen()
         lampView(el, 1)
         guard try await light(reading) else { return false }
+        // native: paywall-402. The paywall after a 402 put up its own screen, and she bought the lamp: it is put back
+        // before its words, as nightly puts its room back after clearing again (the review of 2026-12-10).
+        if el.leftAt != nil {
+            el = try await screen()
+            lampView(el, 1)
+        }
         // The lamp she took in the warm-up foretold this one: said of her first lamp only.
         let first = (s.phone.get().past ?? []).isEmpty
         event(.lamp)
@@ -54,12 +60,15 @@ extension Flow {
         try await resting(lamp)
     }
 
-    // native: pending-lamp, outbox, paywall-402
+    // native: pending-lamp, outbox, paywall-402, lamp-lit-elsewhere
     /// The web's `api.lamp(...)` then `local.set({ lamp })`. Natively the lamp is kept first, with no server id
     /// (`local` names it for the outbox), and the id is filled in from the answer, so a kill between the two loses
     /// nothing. Offline or failing: kept on the phone, and the outbox asks again. 409 lit: the server's own lit lamp,
-    /// when it is this one (its 201 was lost). 402: the next lamp is offered (B's paywall); false when she sets it down,
-    /// and the lamp is not kept.
+    /// when it is this one (its 201 was lost); a lamp she let go whose close can still land is closed first, and this
+    /// one asked for once more, behind its close (the review of 2026-12-10); any other lamp burning there: this one is
+    /// kept on the phone without an id, as lamp.js keeps it, and nothing more is sent for it. 402: the lamp is not kept
+    /// while she is offered the next one (B's paywall); a lamp counted, the same lamp is kept again and asked for once
+    /// more; false when she sets it down.
     func light(_ reading: StoredReading) async throws -> Bool {
         let now = s.day.now()
         let lamp = StoredLamp(id: nil, night: 1, lastDay: reading.sealedDay, lastAt: Self.epochMS(now), vow: nil, reading: reading)
@@ -69,30 +78,51 @@ extension Flow {
                                   loosenNight: reading.loosen.night, matter: reading.matter)
         let api = s.api, phone = s.phone, outbox = s.outbox
         for attempt in 0..<2 {
+            if attempt == 1 { s.phone.set { $0.lamp = lamp } }
             let answer: Result<String?, APIFailure> = try await commit("lightLamp") {
-                do {
-                    let lit = try await api.lightLamp(request)
-                    phone.set { $0.lamp?.id = lit.id }
-                    return .success(lit.id)
-                } catch APIFailure.server(.needsLamp) {
-                    return .failure(.server(.needsLamp))
-                } catch APIFailure.server(.lit) {
-                    // Q7 (a): adopt the server's lit lamp when it is this one.
-                    if let me = try? await api.me(), let theirs = me.litLamp, Reconcile.same(lamp, theirs) {
-                        phone.set { $0.lamp?.id = theirs.id }
-                        return .success(theirs.id)
+                var again = true
+                while true {
+                    do {
+                        let lit = try await api.lightLamp(request)
+                        phone.set { $0.lamp?.id = lit.id }
+                        return .success(lit.id)
+                    } catch APIFailure.server(.needsLamp) {
+                        return .failure(.server(.needsLamp))
+                    } catch APIFailure.server(.lit) {
+                        guard let me = try? await api.me() else {
+                            // Which lamp burns there is not known: the outbox asks again, and sees then.
+                            outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: now))
+                            return .success(nil)
+                        }
+                        // Q7 (a): adopt the server's lit lamp when it is this one.
+                        if let theirs = me.litLamp, Reconcile.same(lamp, theirs) {
+                            phone.set { $0.lamp?.id = theirs.id }
+                            return .success(theirs.id)
+                        }
+                        // 409 lit (a): the lamp she let go is closed first (queued, and sent ahead of this one by
+                        // FlushingAPI), and this lamp asked for once more. None burns there any more: asked again too.
+                        if again, me.litLamp.map({ outbox.closeFirst($0) }) ?? true {
+                            again = false
+                            continue
+                        }
+                        // (b): kept on the phone without an id; nothing more is sent for it.
+                        return .success(nil)
+                    } catch {
+                        outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: now))
+                        return .success(nil)
                     }
-                    return .success(nil)
-                } catch {
-                    outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: now))
-                    return .success(nil)
                 }
             }
             guard case .failure = answer else { return true }
-            // 402: the ledger is the server's. Offer the next lamp once; a lamp counted, ask again.
-            guard attempt == 0, try await lampFor() else { break }
+            // 402: the ledger is the server's. The lamp is not kept while she decides, nor anything queued for it: a
+            // kill on the paywall, or a trip to the App Store and back (Reconcile registers a lamp it finds there),
+            // would light a lamp nobody paid for (the review of 2026-12-10). The next lamp is offered once, by the
+            // paywall itself: the 402 says the server was asked and her balance is below one (lampFor would let a
+            // first lamp through as free when /api/me fails). A lamp counted, ask again.
+            s.outbox.drop(lamp: lamp.local)
+            s.phone.set { $0.lamp = nil }
+            guard attempt == 0, try await paywall() else { break }
         }
-        s.phone.set { $0.lamp = nil }
         return false
     }
 
@@ -223,7 +253,12 @@ extension Flow {
         event(.vow(yes: gave))
         var kept = lamp
         kept.vow = gave ? "yes" : "no"
-        s.phone.set { [kept] in $0.lamp = kept }
+        // The web keeps `{...lamp, vow}`: here only what that changes, the vow, on this lamp only, so an id the outbox
+        // filled in since the night read the lamp stays (the review of 2026-12-10).
+        s.phone.set { [kept] st in
+            guard st.lamp?.local == kept.local else { return }
+            st.lamp?.vow = kept.vow
+        }
         if !gave { closeLamp(kept, .tied, today) }
         try await speak(room, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo)
         try await tap(room.el.main, text: INLINE.rest)
@@ -246,7 +281,7 @@ extension Flow {
         try await hold(view.hit, ms: 2400, hint: hl)
         hl.clear()
         // The orb turns gold under its flicker: inside the item, and the flicker still names it, so no line.
-        quietly(view.hit, .gold)
+        stage.set(view.hit, .gold, logged: false)
         set(view.nights, .gold)
         stage.fx.post(.flare(item: view.hit.id, use: .gold))
         try await stage.vanish(regionItems(room.slot), ms: 400)
@@ -269,7 +304,7 @@ extension Flow {
         let vs = SealSpec(bija: bija, small: true, vow: true)
         update(view.hit, to: .orb(.flicker, vowSeal: vs))
         update(view.hit, to: .orb(.gold, vowSeal: vs))
-        quietly(view.hit, .away)
+        stage.set(view.hit, .away, logged: false)
         try await wait(1100)
         // Stamped: the view's state, no line.
         update(view.hit, to: .orb(.gold, vowSeal: SealSpec(bija: bija, small: true, vow: true, stamped: true)))
@@ -329,19 +364,22 @@ extension Flow {
     }
 
     // native: outbox
-    /// The web's `if (lamp.id) api.close(...).catch(() => {})`, never awaited. A lamp without a server id yet, or a call
-    /// that fails, goes to the outbox, which sends it after the lamp's lightLamp.
+    /// The web's `if (lamp.id) api.close(...).catch(() => {})`, never awaited. Natively the close is written into the
+    /// outbox first, as never tried, and a forced flush sends it at once: killed while it is in flight, the app keeps it
+    /// there for the next launch's flush, so a lamp she let go is not adopted back with its close lost (the review of
+    /// 2026-12-10). The outbox drops it only on a definitive answer. A lamp without a server id yet: the close waits
+    /// there behind its lightLamp.
     func sendClose(_ lamp: StoredLamp, _ outcome: CloseOutcome, day: DayKey) {
-        let api = s.api, outbox = s.outbox, at = s.day.now()
-        guard let id = lamp.id else {
-            outbox.enqueue(.close(CloseRequest(id: "", outcome: outcome, day: day), lamp: lamp.local, at: at))
-            return
-        }
-        background("close") {
-            do { _ = try await api.close(CloseRequest(id: id, outcome: outcome, day: day)) } catch {
-                outbox.enqueue(.close(CloseRequest(id: id, outcome: outcome, day: day), lamp: lamp.local, at: at))
-            }
-        }
+        let outbox = s.outbox
+        let close = CloseRequest(id: serverID(of: lamp) ?? "", outcome: outcome, day: day)
+        outbox.enqueue(.close(close, lamp: lamp.local, at: s.day.now()), tried: false)
+        background("close") { await outbox.flush(force: true, wait: true) }
+    }
+
+    /// The lamp's server id now: the phone's while it holds this lamp, since the outbox or Reconcile may have filled it
+    /// in after the night read the lamp (the review of 2026-12-10), else the one it was read with.
+    func serverID(of lamp: StoredLamp) -> String? {
+        s.phone.get().lamp.flatMap { $0.local == lamp.local ? $0.id : nil } ?? lamp.id
     }
 
     // js: lamp.js#archive cfc54f4b
@@ -476,12 +514,16 @@ extension Flow {
     // native: outbox
     /// tend's server-then-phone step, shielded from a restart (Flow.commit): the server's count when it answers, else
     /// one more here, and the call waits in the outbox (a lamp without a server id waits for its lightLamp there).
+    /// The night read the lamp at launch; the outbox (a lightLamp answered) or Reconcile may have given it its server
+    /// id since. So the id is the phone's, and only the night, lastDay and lastAt are written, on this lamp only: the
+    /// id stays, and a lamp closed meanwhile does not come back (the review of 2026-12-10).
     func countNight(_ lamp: StoredLamp, _ today: DayKey, _ now: Date) async throws -> StoredLamp {
         let api = s.api, phone = s.phone, outbox = s.outbox
         let nowMS = Self.epochMS(now)
+        let local = lamp.local
         return try await commit("tend") {
             var night = lamp.night + 1
-            if let id = lamp.id {
+            if let id = phone.get().lamp.flatMap({ $0.local == local ? $0.id : nil }) ?? lamp.id {
                 do {
                     switch try await api.tend(TendRequest(id: id, day: today)) {
                     case .tended(let n, _), .already(let n): night = n
@@ -493,11 +535,16 @@ extension Flow {
             } else {
                 outbox.enqueue(.tend(TendRequest(id: "", day: today), lamp: lamp.local, at: now))
             }
-            var next = lamp
+            phone.set { st in
+                guard st.lamp?.local == local else { return }
+                st.lamp?.night = night
+                st.lamp?.lastDay = today
+                st.lamp?.lastAt = nowMS
+            }
+            var next = phone.get().lamp.flatMap { $0.local == local ? $0 : nil } ?? lamp
             next.night = night
             next.lastDay = today
             next.lastAt = nowMS
-            phone.set { [next] in $0.lamp = next }
             return next
         }
     }

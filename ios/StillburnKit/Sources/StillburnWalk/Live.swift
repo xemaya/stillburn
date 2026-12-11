@@ -259,10 +259,11 @@ struct LiveInfo: Decodable {
 }
 
 /// What a live transcript is compared on (5.8): the lines as they are, except the bodies of `api` lines whose answer
-/// the model writes (restate, reading), the invitation the live server made, and ids the server chose.
+/// the model writes (restate, reading), the invitation the live server made, ids the server chose, and the order of
+/// the answers to events sent at one moment.
 enum LiveTranscript {
     static func comparable(_ transcript: String, invite: String) -> String {
-        transcript.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+        let lines = transcript.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
             var s = String(line).replacingOccurrences(of: invite, with: "<invite>")
                 .replacingOccurrences(of: FakeServer.inviteCode, with: "<invite>")
             if s.contains("api POST /api/restate") || s.contains("api POST /api/reading") {
@@ -273,7 +274,32 @@ enum LiveTranscript {
             }
             return s.replacingOccurrences(of: #"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"#, with: "<id>",
                                           options: .regularExpression)
-        }.joined(separator: "\n")
+        }
+        return eventsInAnyOrder(lines).joined(separator: "\n")
+    }
+
+    /// Each run of adjacent `api POST /api/event` lines written at one time, sorted. Every event is sent in a task of
+    /// its own (Flow.event) and never says whether it arrived; two sent at one moment (F07's tell and crisis) are
+    /// answered by a real server in either order, where the oracle sends one request at a time and FakeServer answers
+    /// in the order asked. The time stands still while they are in flight, so their lines share it.
+    static func eventsInAnyOrder(_ lines: [String]) -> [String] {
+        var out: [String] = [], run: [String] = []
+        var at: Substring = ""
+        for line in lines {
+            let time = line.drop { $0 == " " }.prefix { $0 != " " }
+            let event = line.contains("  api POST /api/event ")
+            if !event || time != at {
+                out += run.sorted()
+                run = []
+            }
+            if event {
+                run.append(line)
+                at = time
+            } else {
+                out.append(line)
+            }
+        }
+        return out + run.sorted()
     }
 }
 

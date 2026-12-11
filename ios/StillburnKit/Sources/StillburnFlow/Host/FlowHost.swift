@@ -3,7 +3,8 @@
 // after Erase, the foreground flush, resend and reconcile) lives here, so walks test it.
 //
 // - start(): the purchases listener (once for the app's life), the launch's own work in a tracked task beside the boot
-//   (SessionBootstrap.ensure, the outbox flush, unfinished purchases), then Flow.boot().
+//   (SessionBootstrap.ensure, the outbox flush, unfinished purchases), then Flow.boot(). Under `.open` the session
+//   has a task of its own, and the boot's first read of /api/me waits for it.
 // - restart(): the web's location.replace / reload: cancel, await, stage.clear(), `relaunch`, new Flow, the launch's
 //   work, boot.
 // - scene(): the privacy cover and the live clock's pause; on the return to .active: the boot error screen retries
@@ -41,6 +42,9 @@ public final class FlowHost {
     /// The one Transaction.updates listener, the resend of unfinished purchases, and Services.verify (R5).
     public let purchases: PurchaseCoordinator
     public let bootstrap: SessionBootstrap
+    /// The launch's session under `.open`: SessionBootstrap.ensure, in a tracked task of its own beside the boot. A
+    /// script's read of /api/me waits until it has ended (FlushingAPI.session). Nil under `.invite`.
+    private var session: Spawned<MeResponse?>?
     /// The scene's phase, as last told.
     public private(set) var phase: LifecyclePhase = .active
 
@@ -76,7 +80,11 @@ public final class FlowHost {
         given.verify = { [coordinator] p in await coordinator.verify(p) }
         self.services = given
         var scripts = given
-        scripts.api = FlushingAPI(services.api, outbox: services.outbox, spawn: { [weak stage] body in _ = stage?.spawn { await body() } })
+        let flushing = FlushingAPI(services.api, outbox: services.outbox,
+                                   spawn: { [weak stage] body in _ = stage?.spawn { await body() } })
+        // native: no-invite. Under `.open` the launch makes the account, and a script's read waits for it.
+        if services.session == .open { flushing.session = { [box] in try await box.host?.sessionEnded() } }
+        scripts.api = flushing
         self.scripts = scripts
         bootstrap = SessionBootstrap(api: services.api, tokens: services.tokens, policy: services.session)
         flow = Flow(stage: stage, services: scripts, flags: flags)
@@ -226,12 +234,25 @@ public final class FlowHost {
         seenDisclosure = nil
         disclosedAt = nil
         let bootstrap = self.bootstrap, outbox = services.outbox, coordinator = purchases, invite = flags.invite
-        let flow = self.flow
+        let flow = self.flow, stage = self.stage
+        // native: no-invite. Under `.open` the session gets a task of its own, which the boot's first read waits for
+        // (FlushingAPI.session): sent before the join is answered, that read would find no account, and the boot would
+        // ask for an invitation. Under `.invite` nothing is sent, and the boot's read and gate decide (the web's order).
+        let session = services.session == .open ? stage.spawn { try await bootstrap.ensure(invite: invite) } : nil
+        self.session = session
         _ = stage.spawn {
-            if let me = try? await bootstrap.ensure(invite: invite), flow.me == nil { flow.me = me }
+            if let session, case .success(let me?)? = try? await stage.ended(session), flow.me == nil { flow.me = me }
             await outbox.flush(force: true)
             await coordinator.resendUnfinished()
         }
+    }
+
+    /// What a script's read waits for under `.open` (FlushingAPI.session): the launch's session, until it has ended,
+    /// however it ended. Then the stored token is the account's, or the read finds none and the boot's gate decides.
+    /// At once once it has ended. Cancelling the waiting task throws.
+    fileprivate func sessionEnded() async throws {
+        guard let session, session.result == nil else { return }
+        _ = try await stage.ended(session)
     }
 
     /// resume-active: flush, resend, read /api/me and reconcile, in that order (0.4 Background). A flush already
@@ -286,4 +307,12 @@ public final class FlowHost {
 /// Lets the purchases coordinator, made before the host, reach it once it exists.
 private final class HostBox {
     weak var host: FlowHost?
+}
+
+extension Stage {
+    /// A tracked task's result, waited for parked on the stage (counted as blocked, so walk time moves); cancelling the
+    /// waiting task throws.
+    fileprivate func ended<T: Sendable>(_ s: Spawned<T>) async throws -> Result<T, Error> {
+        try await park { (w: Waiter<Result<T, Error>>) in s.whenDone { w.settle(.success($0)) } }
+    }
 }

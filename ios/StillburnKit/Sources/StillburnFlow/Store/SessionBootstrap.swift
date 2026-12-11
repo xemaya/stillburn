@@ -19,7 +19,8 @@ public final class SessionBootstrap {
     /// `.invite`: nothing is sent; returns nil, and boot's own /api/me and the gate decide (the web's order, so a
     /// walk's requests are the web's). `.open`: with no stored token, or a stored one /api/me no longer knows, the
     /// account is created (POST /api/session without an invitation) and /api/me read again. Throws when offline; the
-    /// app tries again later (5.2).
+    /// app tries again later (5.2). FlowHost runs it at launch in a task of its own, which the boot's first read waits
+    /// for (FlushingAPI.session).
     public func ensure(invite: String?) async throws -> MeResponse? {
         guard policy == .open else { return nil }
         if tokens.load() != nil, let me = try await api.me() { return me }
