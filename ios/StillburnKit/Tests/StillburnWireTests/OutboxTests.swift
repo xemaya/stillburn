@@ -360,6 +360,16 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     let tokens = FileTokenStore(directory: dir)
     let log = RequestLog()
     let server = FakeServer(FakeServerConfig(ai: false), day: clock, tokens: tokens, log: log, oracle: .standIn)
+    // Two builds once failed to read phone.json: both files were moved aside, and they hold her birth date (review 7).
+    let unreadable = Data(#"{"v":1,"chart":{"birth":"1994-03-02"},"lamp":"not a lamp"}"#.utf8)
+    for _ in 0..<2 {
+        try unreadable.write(to: dir.appendingPathComponent("phone.json"))
+        #expect(FilePhoneStore(directory: dir).get() == PhoneState())
+    }
+    let aside = ["phone.unreadable.json", "phone.unreadable.2.json"]
+    #expect(aside.allSatisfy { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path) })
+    // Nothing else in the folder is the phone's to erase.
+    try Data("{}".utf8).write(to: dir.appendingPathComponent("phone.unreadable.notes.json"))
     let phone = FilePhoneStore(directory: dir)
     let outbox = Outbox(store: FileOutboxStore(directory: dir), api: server, day: clock)
     outbox.attach(phone: phone)
@@ -378,9 +388,10 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     outbox.clear()
     tokens.clear()
 
-    for name in ["phone.json", "outbox.json", "session"] {
+    for name in ["phone.json", "outbox.json", "session"] + aside {
         #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path), "\(name)")
     }
+    #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("phone.unreadable.notes.json").path))
     let before = log.entries.count
     _ = try await server.join(invite: FakeServer.inviteCode)
     let second = try #require(server.currentAccount)
