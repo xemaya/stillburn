@@ -1,9 +1,12 @@
 // Calls that must reach the server in the end: profile, lightLamp, tend, close (C; architecture.md 3.11, 5.4).
 // A script that fails one of these enqueues it; the outbox sends it again until the server answers for good.
 //
-// Rules: a lightLamp goes before that lamp's tends and close, which wait for it; a close drops the lamp's queued
-// tends; a record is dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, or a 400 the server
-// will always give), or once it is 14 days old. Within a launch a record is tried at once, then after 30 s, 2 min and
+// Rules: a lightLamp goes before that lamp's tends and close; a close goes behind the lamp's queued tends (the server
+// closes a lamp only after its seventh tend, 409 not yet before it) and replaces a queued close of the same lamp
+// (architecture 3.11, amended 2026-12-10). A lamp's records go in order: one left queued holds back the rest of its
+// lamp, so a tend never overtakes an earlier one (400 input) and a close never goes before its tends. A record is
+// dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, or a 400 the server will always give), or
+// once it is 14 days old. Within a launch a record is tried at once, then after 30 s, 2 min and
 // 10 min; after that only once per launch. A flush that is forced (at launch, on .active, after any successful call)
 // also sends a record whose last try found no network, whatever its backoff. The outbox flushes at launch, on
 // .active, after any successful call (FlushingAPI), and on the app's minute tick when a record is due.
@@ -141,7 +144,8 @@ public final class Outbox {
             guard !records.contains(where: { $0.kind == .close && $0.lamp == r.lamp }) else { return }
             records.append(r)
         case .close:
-            records.removeAll { ($0.kind == .tend || $0.kind == .close) && $0.lamp == r.lamp }
+            // Behind the lamp's queued tends: none can be queued after it, so the end of the queue is behind them all.
+            records.removeAll { $0.kind == .close && $0.lamp == r.lamp }
             records.append(r)
         }
         if wasTried {
@@ -192,17 +196,17 @@ public final class Outbox {
         for r in records where now.timeIntervalSince(r.firstTried) > Self.maxAge { dropped.append((r.kind, "old")) }
         records.removeAll { now.timeIntervalSince($0.firstTried) > Self.maxAge }
         store.save(records)
-        /// Lamps whose lightLamp is still queued after this pass reached it: their tends and close wait.
+        /// Lamps with a record this pass left queued (not due, or kept): the rest of that lamp's records wait behind it.
         var waiting: Set<UUID> = []
         var i = 0
         while i < records.count {
             let r = records[i]
-            if r.kind != .lightLamp, r.kind != .profile, let lamp = r.lamp, waiting.contains(lamp) {
+            if let lamp = r.lamp, waiting.contains(lamp) {
                 i += 1
                 continue
             }
             guard due(r, now: now, force: force) else {
-                if r.kind == .lightLamp, let lamp = r.lamp { waiting.insert(lamp) }
+                if let lamp = r.lamp { waiting.insert(lamp) }
                 i += 1
                 continue
             }
@@ -230,7 +234,7 @@ public final class Outbox {
                 records[at] = kept
                 if offline { noNetwork.insert(key) } else { noNetwork.remove(key) }
                 store.save(records)
-                if r.kind == .lightLamp, let lamp = r.lamp { waiting.insert(lamp) }
+                if let lamp = r.lamp { waiting.insert(lamp) }
                 if stop { return settled }
                 i = at + 1
             }

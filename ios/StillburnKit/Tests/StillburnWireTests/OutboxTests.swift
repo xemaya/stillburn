@@ -56,7 +56,7 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
 
 // MARK: - Ordering
 
-@Test func aLightLampGoesBeforeItsLampsTendsAndACloseDropsThem() async throws {
+@Test func aLightLampGoesBeforeItsLampsTendsAndACloseBehindThem() async throws {
     let d = try await Desk()
     let a = UUID(), b = UUID()
     let now = d.clock.now()
@@ -72,12 +72,69 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     d.outbox.enqueue(.tend(TendRequest(id: "b1", day: d.today), lamp: b, at: now))
     d.outbox.enqueue(.profile(ProfileRequest(mansion: 4, guardian: .acala), at: now))
     #expect(d.kinds == [.lightLamp, .tend, .tend, .tend, .profile])
-    // A close drops the lamp's tends, and nothing of that lamp is queued after it but its lightLamp.
+    // A close goes behind the lamp's tends (merge review 6), a newer close of the lamp replaces it, and nothing of
+    // that lamp is queued after it but its lightLamp.
     d.outbox.enqueue(.close(CloseRequest(id: "", outcome: .tied, day: d.today.plus(6)), lamp: a, at: now))
-    #expect(d.kinds == [.lightLamp, .tend, .profile, .close])
+    #expect(d.kinds == [.lightLamp, .tend, .tend, .tend, .profile, .close])
+    d.outbox.enqueue(.close(CloseRequest(id: "", outcome: .returned, day: d.today.plus(7)), lamp: a, at: now))
+    #expect(d.kinds == [.lightLamp, .tend, .tend, .tend, .profile, .close])
+    #expect(d.outbox.records.last?.body == WireCodec.encode(CloseRequest(id: "", outcome: .returned, day: d.today.plus(7))))
     d.outbox.enqueue(.tend(TendRequest(id: "", day: d.today.plus(7)), lamp: a, at: now))
-    #expect(d.kinds == [.lightLamp, .tend, .profile, .close])
-    #expect(d.outbox.records[1].lamp == b)
+    #expect(d.kinds == [.lightLamp, .tend, .tend, .tend, .profile, .close])
+    #expect(d.outbox.records.map(\.lamp) == [a, a, a, b, nil, a])
+}
+
+/// Merge review 6: night 7 with no network. Its tend fails, then the seventh answer's close ("Not yet", tied); both
+/// wait in the outbox. The close goes behind the tend, as the server closes a lamp only after its seventh tend, so
+/// when the network returns both land.
+@Test func aQueuedCloseLandsBehindItsLampsQueuedTend() async throws {
+    let d = try await Desk()
+    let id = try await d.server.lightLamp(d.lampRequest(d.today)).id
+    for n in 1...5 { _ = try await d.server.tend(TendRequest(id: id, day: d.today.plus(n))) }
+    #expect(try await d.server.me()?.litLamp?.night == 6)
+    let local = UUID(), seventh = d.today.plus(6)
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: seventh), lamp: local, at: d.clock.now()))
+    d.outbox.enqueue(.close(CloseRequest(id: id, outcome: .tied, day: seventh), lamp: local, at: d.clock.now()))
+    #expect(d.kinds == [.tend, .close])
+    let before = d.log.entries.count
+    #expect(await d.outbox.flush(force: true) == [.tend: 1, .close: 1])
+    #expect(d.calls(from: before) == ["POST /api/lamp/tend 200", "POST /api/lamp/close 200"])
+    #expect(d.server.status(ofLamp: id) == .tied)
+    #expect(d.outbox.isEmpty)
+    #expect(d.outbox.dropped.isEmpty)
+}
+
+/// While the lamp's tend is kept (a 503), its close is not sent: sent now it would get 409 not yet and be dropped.
+@Test func aCloseWaitsWhileItsLampsTendIsKept() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "tend", status: 503)])
+    let id = try await d.server.lightLamp(d.lampRequest(d.today)).id
+    let local = UUID()
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: d.today.plus(1)), lamp: local, at: d.clock.now()))
+    d.outbox.enqueue(.close(CloseRequest(id: id, outcome: .tied, day: d.today.plus(1)), lamp: local, at: d.clock.now()))
+    let before = d.log.entries.count
+    #expect(await d.outbox.flush(force: true) == [:])
+    #expect(d.calls(from: before) == ["POST /api/lamp/tend 503"], "the close waited")
+    #expect(d.kinds == [.tend, .close])
+    #expect(d.outbox.dropped.isEmpty)
+}
+
+/// A lamp's tends go in order: while the first is kept, the next waits, since the server refuses a tend dated before
+/// the last tended day (400 input), and the night tended offline would be lost (merge review 10).
+@Test func aTendWaitsWhileAnEarlierTendOfItsLampIsKept() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "tend", status: 503)])
+    let id = try await d.server.lightLamp(d.lampRequest(d.today)).id
+    let local = UUID()
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: d.today.plus(1)), lamp: local, at: d.clock.now()))
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: d.today.plus(2)), lamp: local, at: d.clock.now()))
+    let before = d.log.entries.count
+    #expect(await d.outbox.flush(force: true) == [:])
+    #expect(d.calls(from: before) == ["POST /api/lamp/tend 503"])
+    // The script's try and this flush's were its first two: the next is two minutes on.
+    d.clock.advance(120)
+    #expect(await d.outbox.flush() == [.tend: 2])
+    #expect(d.calls(from: before) == ["POST /api/lamp/tend 503", "POST /api/lamp/tend 200", "POST /api/lamp/tend 200"])
+    #expect(try await d.server.me()?.litLamp?.night == 3)
+    #expect(d.outbox.dropped.isEmpty)
 }
 
 @Test func aFlushSendsInOrderAndTheLampsIdReachesItsTends() async throws {
