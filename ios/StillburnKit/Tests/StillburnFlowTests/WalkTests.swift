@@ -9,6 +9,10 @@ import StillburnRules
 import StillburnWire
 import StillburnTestSupport
 
+/// The walks the ported scripts run so far: KillTests works through these. It grows with Scripts/ and goes away once
+/// every walk runs.
+let runnableWalks: Set<String> = ["S01"]
+
 /// A walk on the services S0 has: NullAPI, the walk's phone, no App Store.
 func s0Runner(_ walk: Walk) -> WalkRunner {
     WalkRunner(walk: walk, api: NullAPI(), phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),

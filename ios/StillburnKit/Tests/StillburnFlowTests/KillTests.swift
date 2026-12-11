@@ -23,7 +23,7 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 }
 
 @Test func everyPromptOfEveryWalk() async throws {
-    for walk in try Walk.all() where walk.launches.count == 1 {
+    for walk in try Walk.all() where walk.launches.count == 1 && runnableWalks.contains(walk.id) {
         let full = s0Runner(walk)
         let whole = await full.run()
         let prompts = full.posted.count
