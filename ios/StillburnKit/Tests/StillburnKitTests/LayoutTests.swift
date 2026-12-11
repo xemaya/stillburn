@@ -606,4 +606,51 @@ private final class LayoutStage {
         #expect(ScreenView.tapPrompt(stage, sheet: false) == nil)
         #expect(task.result != nil)
     }
+
+    @Test func theMenuIsOnEveryScreenAfterTheFirstRunAndNothingLiesOverASheet() async {
+        // Item 6 (E12): no entry before the first lamp; none where the web draws its own corner word; otherwise on the
+        // top screen, with its fade. Item 11: the entry and the no-person line both go under a sheet.
+        var phone = PhoneState()
+        #expect(!ChromeMenu.ranOnce(phone))
+        phone.past = [PastLamp(day: DayKey(y: 2026, m: 12, d: 1)!, outcome: .returned)]
+        #expect(ChromeMenu.ranOnce(phone))
+        #expect(ChromeMenu.word == KEEPING.entry)
+
+        let d = LayoutStage()
+        let stage = d.stage
+        var resting: Screen?
+        await d.run {
+            let s = try await stage.screen(.centred)
+            stage.add(Region(screen: s.id, slot: .corner), .corner(KEEPING.entry))
+            resting = s
+        }
+        guard let resting else { Issue.record("no resting screen"); return }
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: resting.enteredAt + Tempo.screen) == 0)
+        var telling: Screen?
+        await d.run {
+            let s = try await stage.screen(.top)
+            stage.add(s.main, .anchor("Losing the thread"))
+            telling = s
+            try await stage.wait(Tempo.screen)
+        }
+        guard let telling else { Issue.record("no telling screen"); return }
+        let settled = telling.enteredAt + Tempo.screen
+        #expect(ChromeMenu.opacity(stage, ranOnce: false, t: settled) == 0)
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: telling.enteredAt) == 0)
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: settled) == 1)
+
+        stage.raiseDisclosure()
+        guard let raised = stage.disclosureAt else { Issue.record("no line"); return }
+        await d.run { try await stage.wait(Tempo.fadeOn) }
+        let up = raised + Tempo.fadeOn
+        #expect(Disclosure.shown(stage, t: up) && Disclosure.opacity(stage, t: up) == 1)
+        _ = stage.openSheet(.keeping)
+        guard let sheet = stage.sheet else { Issue.record("no sheet"); return }
+        let rising = sheet.screen.enteredAt + Tempo.sheet / 2
+        let line = Disclosure.opacity(stage, t: rising), entry = ChromeMenu.opacity(stage, ranOnce: true, t: rising)
+        #expect(line > 0 && line < 1 && entry > 0 && entry < 1)
+        let open = sheet.screen.enteredAt + Tempo.sheet
+        #expect(!Disclosure.shown(stage, t: open) && Disclosure.opacity(stage, t: open) == 0)
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: open) == 0)
+    }
 }
