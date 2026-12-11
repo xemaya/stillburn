@@ -1,7 +1,7 @@
 // Pure parts of reading.js, asking.js and mark.js (A; architecture.md 3.3; fixture: readings.json).
 // The reading's value types live here (critic R3), with the JS key names, so Compose can build them and the phone
-// file can store them. A field is optional exactly where the web writes null. S0 stub: the types with public
-// memberwise inits, and Compose's declarations.
+// file can store them. A field is optional exactly where the web writes null. Each Compose function carries its js
+// marker; proved by readings.json, marks.json and StillburnParity.
 
 import Foundation
 
@@ -139,11 +139,107 @@ public struct MarkGlyph: Codable, Equatable, Sendable {
 }
 
 public enum Compose {
-    public static func reading(_ i: ComposeInput) -> ComposedReading { fatalError("stream A") }
-    public static func actNight(natal: Int, sealed: DayKey, act: Act, loosen: Loosen) -> ReadingWhen { fatalError("stream A") }
-    /// asking.js: nil for a plain knot.
-    public static func markFor(plan: Plan, sealed: DayKey) -> String? { fatalError("stream A") }
-    public static func markOf(plan: Plan?, reading: ComposedReading, chart: Chart, sealed: DayKey) -> MarkGlyph? { fatalError("stream A") }
-    /// Nil when any part is missing.
-    public static func markOfLamp(mark: ReadingMark?, lot: ReadingLot?, chart: Chart?) -> MarkGlyph? { fatalError("stream A") }
+    // js: reading.js#compose 5cd09ef2
+    /// The reading, from the skeleton, the server's slots (or the phone's own) and her chart. A slot the server left
+    /// empty falls back to the rules: the block to the skeleton's, the focus and the model's line to nothing.
+    public static func reading(_ i: ComposeInput) -> ComposedReading {
+        let sk = i.sk, r = i.r, chart = i.chart, sealed = i.sealed
+        let block = r.block ?? sk.block
+        let words = LOTS[sk.lot.number]
+        let g = GUARDIANS[chart.guardian]
+        let lot = ReadingLot(number: sk.lot.number, upper: sk.lot.upper, lower: sk.lot.lower, moving: sk.lot.moving, lines: sk.lot.lines,
+                             grade: sk.lot.grade, name: words[0], poem: [words[1], words[2]], gradeName: GRADES[sk.lot.grade],
+                             clause: GRADE_CLAUSES[sk.lot.grade])
+        let focus = r.focus.flatMap { $0.isEmpty ? nil : $0 }
+        let when = i.plan.flatMap { p in p.route == .when ? p.act.map { actNight(natal: chart.natal, sealed: sealed, act: $0, loosen: sk.loosen) } : nil }
+        let between = i.between.map { b -> ReadingBetween in
+            let c = Rules.currentOf(b)
+            return ReadingBetween(x: b.x, y: b.y, meta: BETWEEN.meta, lines: [BETWEEN.falls(b), "\(BETWEEN.current[c]) \(BETWEEN.stand[c])"])
+        }
+        return ComposedReading(
+            sealedDay: sealed,
+            dateLabel: "\(INLINE.monthsShort[sealed.m - 1]) \(sealed.d)",
+            line: i.line,
+            lot: lot,
+            block: block,
+            blockName: BLOCK_NAMES[block] + (focus.map { " " + $0 } ?? ""),
+            verdict: [BLOCK_LINES[block], WHY_NOW[sk.kind], r.line ?? ""].filter { !$0.isEmpty },
+            special: sk.special.flatMap { $0 == .still ? nil : SPECIAL[$0] },
+            still: sk.still,
+            loosen: sk.loosen,
+            loosenText: loosenLine(sk.loosen),
+            when: when,
+            between: between,
+            remedy: r.remedy,
+            foretold: r.foretold ? i.object.map(READING.foretold) : nil,
+            guardianLine: replaceFirst(g.stand, "{block}", with: BLOCK_NAMES[block]),
+            bija: g.bija,
+            byChart: READING.byChart(chart.natal, sk.tonight, sk.kind),
+            door: sk.door,
+            shadow: sk.shadow,
+            source: r.source)
+    }
+
+    // js: reading.js#actNight d83ce2b4
+    /// The night the stars choose for her act and what it is, or NIGHTS.none when no night of the seven is for it.
+    public static func actNight(natal: Int, sealed: DayKey, act: Act, loosen: Loosen) -> ReadingWhen {
+        guard let pick = Rules.whenToAct(natal: natal, sealed: sealed, act: act) else {
+            return ReadingWhen(act: act, night: nil, day: nil, kind: nil, meta: NIGHTS.meta(act), lines: [NIGHTS.none])
+        }
+        let gives = pick.night == loosen.night
+        let why = [NIGHTS.why(pick), NIGHTS.keepOff(pick.keepOff)].filter { !$0.isEmpty }.joined(separator: " ")
+        return ReadingWhen(act: act, night: pick.night, day: pick.date, kind: pick.kind, meta: NIGHTS.meta(act),
+                           lines: [NIGHTS.on(act, pick, gives), why])
+    }
+
+    // js: asking.js#markFor f6eb3953
+    /// The mark's label: for the day she walks in, or for the night the stars chose for her act; nil for a plain knot.
+    public static func markFor(plan: Plan, sealed: DayKey) -> String? {
+        if plan.occasion {
+            switch plan.occasionInDays {
+            case 0?: return INLINE.forToday
+            case 1?: return INLINE.forTomorrow
+            case let d? where d >= 2 && d <= 6: return INLINE.forDay(INLINE.weekdays[Rules.weekdayOf(Rules.addDays(sealed, d))])
+            default: return INLINE.forTheDayYouWalkIn
+            }
+        }
+        if plan.route == .when, let act = plan.act { return INLINE.forTheNightYou(ACT_VERBS[act]) }
+        return nil
+    }
+
+    // js: mark.js#stampOf 628a8e65
+    /// "Friday · Dec 11" under the mark, or its label when it has no date.
+    static func stampOf(_ date: DayKey?, _ label: String) -> String {
+        guard let d = date else { return label }
+        return "\(INLINE.weekdays[Rules.weekdayOf(d)]) \u{B7} \(INLINE.monthsShort[d.m - 1]) \(d.d)"
+    }
+
+    // js: mark.js#markOf e652592f
+    /// The mark for this matter, if it has one: dated by the occasion, or by the night the stars chose for her act.
+    /// An occasion with no day, on a when route, takes the act's night, as the web does.
+    public static func markOf(plan: Plan?, reading: ComposedReading, chart: Chart, sealed: DayKey) -> MarkGlyph? {
+        guard let plan, let label = markFor(plan: plan, sealed: sealed) else { return nil }
+        var date: DayKey?
+        if plan.occasion, let d = plan.occasionInDays { date = Rules.addDays(sealed, d) }
+        else if plan.route == .when, let day = reading.when?.day { date = day }
+        return MarkGlyph(bija: GUARDIANS[chart.guardian].bija, lines: reading.lot.lines, moving: reading.lot.moving, natal: chart.natal,
+                         label: label, day: date, stamp: stampOf(date, label))
+    }
+
+    // js: mark.js#markOfLamp e737e1e1
+    /// The mark of the lamp she keeps, made again from what the lamp kept (its lot, the mark's label and day) and her
+    /// chart. Nil when the lamp was given no mark (or an empty label), or the lot or the chart is missing.
+    public static func markOfLamp(mark: ReadingMark?, lot: ReadingLot?, chart: Chart?) -> MarkGlyph? {
+        guard let m = mark, !m.label.isEmpty, let lot, let chart else { return nil }
+        return MarkGlyph(bija: GUARDIANS[chart.guardian].bija, lines: lot.lines, moving: lot.moving, natal: chart.natal, label: m.label,
+                         day: m.day, stamp: stampOf(m.day, m.label))
+    }
+
+    /// String.prototype.replace with a string pattern: the first place only, unit for unit. (The replacements here hold
+    /// no '$', so JS reads them as they are.)
+    static func replaceFirst(_ s: String, _ needle: String, with r: String) -> String {
+        let h = Array(s.utf8), n = Array(needle.utf8)
+        guard let i = Safety.find(h, n, from: 0) else { return s }
+        return String(decoding: h[..<i] + Array(r.utf8) + h[(i + n.count)...], as: UTF8.self)
+    }
 }
