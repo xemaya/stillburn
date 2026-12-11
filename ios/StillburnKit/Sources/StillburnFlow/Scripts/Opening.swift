@@ -18,7 +18,8 @@ extension Flow {
         let v = say(el.main, GATE.line)
         let input = add(el.main, .field(FieldSpec(label: GATE.placeholder, placeholder: GATE.placeholder, maxLength: 12,
                                                   multiline: false, initial: code ?? "", kind: .code)))
-        let msg = add(el.main, .note(" ", plain: false))
+        // The web's blank note is one no-break space.
+        let msg = add(el.main, .note("\u{00A0}", plain: false))
         add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: GATE.enter)])))
         try await v.done
         while true {
