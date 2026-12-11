@@ -39,7 +39,7 @@
    "font": "400 16px/normal Inter",
    "ls": "normal",
    "color": "rgb(234, 230, 221)",
-   "opacity": "0.952966"
+   "opacity": "0.95297"
   },
   {
    "el": "div.hint.on",
@@ -51,7 +51,7 @@
    "font": "400 10px/normal \"JetBrains Mono\"",
    "ls": "2.4px",
    "color": "rgba(234, 230, 221, 0.4)",
-   "opacity": "0.99564"
+   "opacity": "0.995642"
   }
  ]
 }

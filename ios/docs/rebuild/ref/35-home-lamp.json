@@ -1,0 +1,129 @@
+{
+ "view": "home-lamp",
+ "W": 402,
+ "H": 874,
+ "T": 62,
+ "B": 34,
+ "out": [
+  {
+   "el": "button.corner",
+   "text": "Privacy & help",
+   "x": 259.6,
+   "y": 68,
+   "w": 134.4,
+   "h": 44,
+   "font": "400 9.5px/normal \"JetBrains Mono\"",
+   "ls": "1.9px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.meta",
+   "text": "Thursday · December 10",
+   "x": 106.3,
+   "y": 89.8,
+   "w": 189.4,
+   "h": 17.8,
+   "font": "400 10.5px/17.85px \"JetBrains Mono\"",
+   "ls": "2.31px",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.plate.home-card",
+   "text": "",
+   "x": 28.1,
+   "y": 119.6,
+   "w": 345.7,
+   "h": 463,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.card-name",
+   "text": "The Sky Vault",
+   "x": 146.1,
+   "y": 596.6,
+   "w": 109.8,
+   "h": 23,
+   "font": "400 19px/normal Cormorant",
+   "ls": "0.38px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.home-words",
+   "text": "Every plan you could make fits in one corner of ",
+   "x": 39,
+   "y": 631.6,
+   "w": 324,
+   "h": 76.8,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "p.voice.small.line",
+   "text": "Every plan you could make fits in one corner of ",
+   "x": 39,
+   "y": 631.6,
+   "w": 324,
+   "h": 54.3,
+   "font": "italic 400 20.904px/27.1752px Cormorant",
+   "ls": "0.10452px",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.note.fade.on",
+   "text": "I'm here every night. Come when you like.",
+   "x": 77.2,
+   "y": 696,
+   "w": 247.7,
+   "h": 18.8,
+   "font": "400 12.5px/18.75px Inter",
+   "ls": "normal",
+   "color": "rgba(234, 230, 221, 0.4)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.lamp-row",
+   "text": "Night 1 of 7Lit until tomorrow night",
+   "x": 100.6,
+   "y": 720.4,
+   "w": 200.9,
+   "h": 51.8,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "div.orb.flicker",
+   "text": "",
+   "x": 115.4,
+   "y": 737.2,
+   "w": 18.3,
+   "h": 18.3,
+   "font": "400 16px/normal Inter",
+   "ls": "normal",
+   "color": "rgb(234, 230, 221)",
+   "opacity": "1"
+  },
+  {
+   "el": "button.btn.quiet.mark-again",
+   "text": "Your mark for Friday",
+   "x": 79.1,
+   "y": 784.3,
+   "w": 243.8,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
+  }
+ ]
+}

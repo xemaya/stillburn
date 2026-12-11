@@ -64,6 +64,18 @@
    "ls": "2.53px",
    "color": "rgb(234, 230, 221)",
    "opacity": "0.22"
+  },
+  {
+   "el": "button.btn.quiet.fade.on",
+   "text": "Not tonight",
+   "x": 120,
+   "y": 558.4,
+   "w": 162,
+   "h": 48,
+   "font": "500 11.5px/normal Inter",
+   "ls": "2.53px",
+   "color": "rgba(234, 230, 221, 0.66)",
+   "opacity": "1"
   }
  ]
 }
