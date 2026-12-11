@@ -1,0 +1,50 @@
+{
+  "id": "F15",
+  "about": "The gate under the invite policy. The code she came with can't be checked (offline), so the door asks for it. Her first try meets a busy door (429), her second a wrong code, her third is the code: she is in, and the night begins.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "faults": [
+    {
+      "call": "session",
+      "offline": true
+    },
+    {
+      "call": "session",
+      "status": 429,
+      "error": "busy"
+    }
+  ],
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "text": "NOT-A-CODE"
+        },
+        {
+          "text": "NOT-A-CODE"
+        },
+        {
+          "text": "<invite>"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:5"
+    }
+  ]
+}

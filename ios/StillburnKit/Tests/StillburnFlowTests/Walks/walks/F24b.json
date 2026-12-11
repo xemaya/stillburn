@@ -1,0 +1,55 @@
+{
+  "id": "F24b",
+  "about": "The error screen restarts (err-retry). As F24, the account can't be read after the invitation, and the error screen shows. A tap restarts: the account still can't be read, and the error screen shows again. She leaves the app and comes back (background, then active): it restarts, the account is read, and the night begins.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "faults": [
+    {
+      "call": "me",
+      "status": 401,
+      "error": "auth"
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    }
+  ],
+  "oracle": "ios",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "phase": "background"
+        },
+        {
+          "phase": "active"
+        }
+      ],
+      "until": "prompt:3"
+    }
+  ]
+}

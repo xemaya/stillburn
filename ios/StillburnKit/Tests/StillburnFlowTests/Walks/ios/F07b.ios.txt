@@ -1,0 +1,48 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  api POST /api/session {"invite":"WALK-GATE"} -> 201
+      0  api GET /api/me -> 200
+      0  api GET /api/me -> 200
+      0  screen centred
+      0  + button.corner "Privacy & help"
+      0  + p.voice "Bring me what weighs on you."
+      0  + div.doors [Work* Love Family Myself]
+      0  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
+    860  on #3
+   2060  choose -> Work
+   2060  chosen #3
+   2060  event door door=work hit=true
+   2060  vanish #2 400
+   2460  + p.voice.small "I thought so."
+   4780  screen top
+   4780  + div.meta "Work"
+   4780  + p.voice.small "There's a shadow on it. Which one?"
+   4780  + div.cards [One above you | One beside you | The one within | No one. The season]
+   6640  on #3
+   7840  choose -> The one within
+   7840  chosen #3
+   7840  event shadow door=work shadow=within
+   7840  vanish #2 400
+   8240  + p.voice "You have stood at the fork too long."
+   9100  hint "Tap to go on" @10700
+  11600  tap
+  11600  remove #5
+  12160  screen top
+  12160  + div.anchor "The one within"
+  12160  + p.voice.small "Tell me. However it comes out."
+  12160  + textarea.tell max=600
+  12160  + div.note "No names needed. It stays on this phone."
+  12160  + button.btn "Give it to me"
+  15520  text "SENTINEL-TOLD I keep thinking about suicide"
+  15520  event tell words=6
+  15520  event crisis where=phone
+  16080  screen top.help
+  16080  + div.help.helpbox other [Call or text 988 | Text HOME to 741741 | Find a line where you are] emergency=911
+  16080  + button.btn.quiet "I'm safe. Take me back."
+  17280  clicked I'm safe. Take me back.
+  17280  api GET /api/me -> 200
+  17840  screen centred
+  17840  + button.corner "Privacy & help"
+  17840  + p.voice "Bring me what weighs on you."
+  17840  + div.doors [Work* Love Family Myself]
+  18700  on #3

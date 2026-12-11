@@ -1,0 +1,68 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  api POST /api/session {"invite":"WALK-GATE"} -> 201
+      0  api GET /api/me -> 200
+      0  api GET /api/me -> 200
+      0  screen centred
+      0  + button.corner "Privacy & help"
+      0  + p.voice "Bring me what weighs on you."
+      0  + div.doors [Work* Love Family Myself]
+      0  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
+    860  on #3
+   2060  choose -> Love
+   2060  chosen #3
+   2060  event door door=love hit=false
+   2060  vanish #2 400
+   2060  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
+   2460  + p.voice.small "Not that one, then. That one can wait. This one first."
+   6780  screen top
+   6780  + div.meta "Love"
+   6780  + p.voice.small "There's a shadow on it. Which one?"
+   6780  + div.cards [One who won't choose | One who left | One between you | The one within]
+   8640  on #3
+   9840  choose -> One who left
+   9840  chosen #3
+   9840  event shadow door=love shadow=left
+   9840  vanish #2 400
+   9840  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"left"}} -> 200
+  10240  + p.voice "Someone gone, and a door still open."
+  11100  hint "Tap to go on" @12700
+  13600  tap
+  13600  remove #5
+  14160  screen top
+  14160  + div.anchor "One who left"
+  14160  + p.voice.small "Tell me. However it comes out."
+  14160  + textarea.tell max=600
+  14160  + div.note "No names needed. It stays on this phone."
+  14160  + button.btn "Give it to me"
+  17520  text "SENTINEL-TOLD the matter in her words"
+  17520  event tell words=6
+  17520  api POST /api/event {"name":"tell","props":{"words":6}} -> 200
+  18080  screen centred
+  18080  + div.meta "Listening"
+  18080  + div.orb.idle
+  19880  event restate attempt=1 source=local
+  19880  api POST /api/event {"name":"restate","props":{"attempt":1,"source":"local"}} -> 200
+  20440  screen top
+  20440  + div.meta "Is this the matter?"
+  20440  + p.matter "There's a silence where an answer should be, and you keep calling into it."
+  20440  + div.row [This is it | Not quite]
+  21300  on #3
+  22500  choose -> This is it
+  22500  event confirm attempt=1 edited=false
+  22500  api POST /api/event {"name":"confirm","props":{"attempt":1,"edited":false}} -> 200
+  23060  screen centred
+  23060  + div.meta "The matter"
+  23060  + p.matter "There's a silence where an answer should be, and you keep calling into it."
+  23060  + div.seal.small "ह्रीः"
+  23960  stamped #3
+  23960  fx flare #3 stampMatter
+  23960  + p.voice.small "Then this is the matter."
+  25520  api GET /api/me -> 200
+  26080  screen centred
+  26080  + div.meta "Here's what we'll do"
+  26080  + div.plan []
+  26080  update #2 div.plan [We'll cast your lot. It names what holds you.]
+  27640  update #2 div.plan [We'll cast your lot. It names what holds you. | Then you'll break its hold, and I'll keep the lamp.]
+  29200  event plan act=none occasion=false route=knot
+  29200  hint "Tap to go on" @29800
