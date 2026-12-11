@@ -464,7 +464,12 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     sc.stage.update(seal, to: .seal(SealSpec(bija: bija, held: true, stamped: true)))
     sc.stage.fx.post(.flare(item: paper.id, use: .stampSeal))
     #expect(SealLook.stamp(of: seal, stage: sc.stage) == SealLook.Stamp(at: 1900 + 480, land: 1900 + 480))
-    sc.at(1900 + 480 + 300)
+    // 1.2 s after the stamp the paper dims to .35 over 1 s (a style: no line, no wait), and the act is over. The seal
+    // keeps its own opacity: it is drawn by the flights layer, not inside the paper.
+    sc.at(1900 + 480 + 1200)
+    sc.stage.style(paper, .fadeTo(0.35), ms: 1000)
+    sc.at(1900 + 480 + 1200 + 1000)
+    #expect(abs(MotionLook.opacity(paper, t: sc.clock.now) - 0.35) < 1e-9)
     frames.append(try sc.frame("seal-100"))
     expectProgress(frames, "seal")
     // Landed: on the paper's centre, at .8 of its size.
