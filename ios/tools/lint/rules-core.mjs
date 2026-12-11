@@ -91,7 +91,7 @@ const IMPORTS = new Set([
   'os', 'OSLog', 'SwiftUI', 'UIKit', 'AppKit', 'Combine', 'StoreKit', 'CryptoKit', 'Security', 'DeviceCheck',
   'CoreGraphics', 'CoreText', 'CoreImage', 'ImageIO', 'QuartzCore', 'UniformTypeIdentifiers', 'LinkPresentation',
   'Photos', 'CoreHaptics', 'AudioToolbox', 'Accelerate', 'simd', 'Metal', 'MetalKit', 'GameplayKit', 'Vision',
-  'JavaScriptCore', 'Testing', 'PackageDescription',
+  'JavaScriptCore', 'AVFoundation', 'Testing', 'PackageDescription',
   'StillburnRules', 'StillburnWire', 'StillburnFlow', 'StillburnKit', 'StillburnTestSupport',
 ]);
 
