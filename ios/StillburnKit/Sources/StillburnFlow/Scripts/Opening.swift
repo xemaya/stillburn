@@ -179,52 +179,39 @@ extension Flow {
 
     // MARK: Inviting the guardian
 
-    // js: opening.js#inviteGuardian 515ef992
-    /// The haze wiped from its plate, its eyes opened, its name, its first words (who was watching, what it saw in her
-    /// breath, what it is), and its seal.
+    // js: opening.js#inviteGuardian ab2b3f0b
+    /// Its card comes up out of its own light, then its name, its first words (who was watching, what it saw in her
+    /// breath, what it is), and its seal. The card is added with no flag (the web's `div.plate.unseen`); `.appearing`
+    /// 900 ms into the light and `.awake` once it is done are what the views show it by.
     public func inviteGuardian(_ chart: Chart, _ warm: Warm?) async throws {
         let g = GUARDIANS[chart.guardian]
+        // fx.js preloadLight: the light ships with the app (as at the birth night).
         let el = try await screen(.plate)
-        let plate = add(el.main, .plate(PlateSpec(guardian: chart.guardian, eyes: g.eyes, haze: true)))
+        let plate = add(el.main, .plate(PlateSpec(guardian: chart.guardian, eyes: g.eyes, haze: false)))
 
-        // Wipe away the haze.
-        var line = say(el.slot, INVITE.wipe, style: .small)
+        // It appears: its light seeps out of the card's own engraving (js/lights), and it is there.
+        var line = say(el.slot, INVITE.waiting, style: .small)
         try await line.done
-        let wipeHint = hint(el.main, INVITE.wipeHint, delay: 1600)
-        _ = try await ask(.wipe(plate: plate.id, need: 0.55))
-        remove(wipeHint)
-        update(plate, to: .plate(PlateSpec(guardian: chart.guardian, eyes: g.eyes, haze: false)))
-        event(.wipe)
-
-        // Open its eyes. First move in on the face, so the eyes are big enough to touch on a phone.
-        try await vanish(line.item, ms: 400)
-        set(plate, .closeup)
-        let t0 = stage.clock.now
-        line = say(el.slot, INVITE.eyes, style: .small)
-        try await line.done
-        try await wait(max(0, t0 + 1500 - stage.clock.now))
-        let eyeHint = hint(el.main, INVITE.eyesHint, delay: 1400)
-        // Where each eye sits once the image is scaled 2.8 times about the face, in the plate's unit square.
-        let face = Point2(x: (g.eyes[0].x + g.eyes[1].x) / 2, y: (g.eyes[0].y + g.eyes[1].y) / 2)
-        let zoom = 2.8
-        let spots = g.eyes.map { e in Point2(x: (face.x + (e.x - face.x) * zoom) / 100, y: (face.y + (e.y - face.y) * zoom) / 100) }
-        var opened = Set<Int>()
-        _ = try await ask(.eyes(plate: plate.id, count: spots.count)) { [weak self] e in
-            guard case .pick(let i) = e, let self, spots.indices.contains(i), !opened.contains(i) else { return }
-            opened.insert(i)
-            self.stage.fx.post(.flare(item: plate.id, use: .eye, at: spots[i]))
-        }
-        remove(eyeHint)
-        event(.eyes)
-        try await wait(600)
+        try await wait(700)
+        event(.appear)
+        let lit = stage.clock.now
+        stage.fx.post(.appear(item: plate.id, guardian: chart.guardian))
+        try await wait(900)
+        set(plate, .appearing)
+        // The light resolves by its own clock, in real time, never cut short by the pace; the web's 9 s race is only a
+        // backstop, which no light reaches.
+        let light = stage.clock.pace.stage(raw: min(FXRequest.appearMs(chart.guardian), 9000))
+        try await wait(max(0, lit + light - stage.clock.now))
         set(plate, .awake)
-        try await wait(2000)
-        unset(plate, .closeup)
-        try await wait(1500)
+        // Flowers fall once it is there: nothing from outside competes with its own light while it comes.
+        stage.fx.post(.flowers(avoid: [plate.id], count: 54))
+        try await wait(600)
 
         // Its name, then its first words: who was watching, what it saw, what it is.
         try await vanish(line.item, ms: 400)
         let name = stage.add(el.slot, .guardianName(name: g.name, deva: g.deva), fades: true)
+        // The flowers part around its name and words too, so nothing falls on what is being read.
+        stage.fx.post(.flowersAvoid(item: name.id))
         try await wait(60)
         set(name, .on)
         try await wait(1800)
@@ -232,10 +219,12 @@ extension Flow {
         try await wait(900)
         let saw = (BREATH.entries.first { $0.key == warm?.bucket } ?? BREATH.entries[1]).callback
         let words = say(el.main, INVITE.watching + " " + saw + " " + g.own, style: .small, stagger: 1500)
+        stage.fx.post(.flowersAvoid(item: words.item.id))
         try await words.done
         try await tap(el.main)
 
-        // The seal.
+        // The seal. The flowers were for its appearing; they settle now.
+        stage.fx.post(.flowersStop)
         try await vanish(plate, words.item, name, ms: 600)
         line = say(el.main, INVITE.seal, style: .small)
         let seal = add(el.main, .seal(SealSpec(bija: g.bija)))
