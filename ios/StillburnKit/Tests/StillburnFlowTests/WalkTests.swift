@@ -1,6 +1,6 @@
-// Walks against their goldens (architecture.md 5.5). S0: S01, the prototype's doors then shadows ported from
-// asking.js, on NullAPI, in render and structure modes; the walk file model and the dwell rules. B runs every walk
-// here on TapeAPI with the invariants and StringChecks; C adds FakeServer for the ios walks.
+// Walks against their goldens (architecture.md 5.5): every walk the ported scripts run, in its WalkWorld (a web walk
+// on its tape, an ios walk on FakeServer), in render and structure modes; the walk file model and the dwell rules.
+// The runner's own rules are tried on F16 (ios: it parks inside the front scripts) and F02 (web, on its tape).
 
 import Foundation
 import Testing
@@ -9,14 +9,22 @@ import StillburnRules
 import StillburnWire
 import StillburnTestSupport
 
-/// The walks the ported scripts run so far: KillTests works through these. It grows with Scripts/ and goes away once
-/// every walk runs.
-let runnableWalks: Set<String> = ["S01"]
+/// The walks the ported scripts run as their goldens say, every launch: KillTests works through these. It grows with
+/// Scripts/ and goes away once every walk runs.
+let runnableWalks: Set<String> = ["F16"]
 
-/// A walk on the services S0 has: NullAPI, the walk's phone, no App Store.
-func s0Runner(_ walk: Walk) -> WalkRunner {
-    WalkRunner(walk: walk, api: NullAPI(), phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-               purchases: NoPurchases(), tokens: MemoryTokenStore())
+/// The walk with its first launch only.
+func firstLaunch(_ id: String) throws -> Walk {
+    var walk = try Walk.load(id)
+    walk.launches = [walk.launches[0]]
+    return walk
+}
+
+/// F16's first launch as its golden writes it: up to and including the park.
+func firstLaunchGolden(_ id: String) throws -> String {
+    let lines = try Walk.load(id).golden().split(separator: "\n", omittingEmptySubsequences: false)
+    let park = try #require(lines.firstIndex { $0.hasSuffix("  park") })
+    return lines[...park].joined(separator: "\n") + "\n"
 }
 
 /// The first lines where two transcripts part, as a short diff, for failure messages (5.5: the first 20 lines).
@@ -32,59 +40,59 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
     return out
 }
 
-@Test func s01MatchesItsGolden() async throws {
-    let walk = try Walk.load("S01")
-    #expect(walk.oracle == "ios")
-    let result = await s0Runner(walk).run()
-    #expect(result.outcome == .parked)
+@Test(arguments: runnableWalks.sorted())
+func aWalkMatchesItsGolden(_ id: String) async throws {
+    let walk = try Walk.load(id)
+    let result = await WalkWorld.runner(for: walk).run()
     let golden = try walk.golden()
     let mine = result.transcript.render()
     #expect(mine == golden, "\(firstDifference(golden, mine))")
     #expect(result.transcript.structure() == Transcript.masked(golden))
-    #expect(result.phone == walk.initialPhone)
-    #expect(result.requests.isEmpty)
 }
 
-@Test func s01IsTheSameEveryRun() async throws {
-    let walk = try Walk.load("S01")
-    let one = await s0Runner(walk).run().transcript.render()
-    let two = await s0Runner(walk).run().transcript.render()
+@Test func aWalkIsTheSameEveryRun() async throws {
+    let walk = try Walk.load("F16")
+    let one = await WalkWorld.runner(for: walk).run().transcript.render()
+    let two = await WalkWorld.runner(for: walk).run().transcript.render()
     #expect(one == two)
 }
 
-@Test func s01StagesTheWordsItShows() async throws {
-    let walk = try Walk.load("S01")
-    let result = await s0Runner(walk).run()
+/// F02 runs the front scripts as its golden says, up to the reading: until C's back scripts land here, the reading's
+/// stand-in parks (Scripts/BackStubs.swift). Goes once F02 is a runnable walk.
+@Test func f02RunsTheFrontAsItsGoldenSays() async throws {
+    let walk = try Walk.load("F02")
+    let result = await WalkWorld.runner(for: walk).run()
+    var mine = result.transcript.render().split(separator: "\n").map(String.init)
+    #expect(mine.last?.hasSuffix("  park") == true)
+    mine.removeLast()
+    let golden = try walk.golden().split(separator: "\n").map(String.init)
+    #expect(Array(golden.prefix(mine.count)) == mine, "\(firstDifference(golden.joined(separator: "\n"), mine.joined(separator: "\n")))")
+    // Through the plan, the last screen before the sky turns.
+    #expect(mine.last?.trimmingCharacters(in: .whitespaces) == "109136  remove #3")
+}
+
+/// A minor is stopped before anything about the birth leaves the phone, and nothing is kept (age-day).
+@Test func aMinorIsStoppedAndNothingIsKept() async throws {
+    let walk = try Walk.load("F16")
+    let result = await WalkWorld.runner(for: walk).run()
+    let lines = shape(result.transcript.render().split(separator: "\n"))
+    let parks = lines.indices.filter { lines[$0] == "park" }
+    #expect(parks.count == 2)
+    guard let second = parks.last else { return }
+    let stopped = lines[..<second]
+    #expect(!stopped.contains("event birth"))
+    #expect(!stopped.contains { $0.hasPrefix("api POST /api/profile") || $0.hasPrefix("store chart") })
+    #expect(stopped.filter { $0 == "store clear" }.count == 2)
+    #expect(lines.filter { $0 == "event birth" }.count == 1)
+    #expect(result.stagedStrings.contains("Stillburn is for adults.") && result.stagedStrings.contains("Nothing you entered was kept."))
     #expect(result.stagedStrings.contains("Bring me what weighs on you."))
-    #expect(result.stagedStrings.contains("Someone gone, and a door still open."))
     #expect(!result.stagedStrings.contains { $0.isEmpty })
-    #expect(result.staged.count == 9)
-}
-
-@Test func s01SendsItsEvents() async throws {
-    let walk = try Walk.load("S01")
-    let api = NullAPI()
-    let runner = WalkRunner(walk: walk, api: api, phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-                            purchases: NoPurchases(), tokens: MemoryTokenStore())
-    _ = await runner.run()
-    #expect(api.events == [.door(.love, hit: false), .shadow(.love, .left)])
-}
-
-@Test func s01LogsRequestsWhenGivenALog() async throws {
-    let walk = try Walk.load("S01")
-    let log = RequestLog()
-    let api = NullAPI(log: log)
-    let runner = WalkRunner(walk: walk, api: api, phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-                            purchases: NoPurchases(), tokens: MemoryTokenStore(), requestLog: log)
-    let result = await runner.run()
-    #expect(result.requests.map(\.path) == ["/api/event", "/api/event"])
-    let lines = result.transcript.render().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-    #expect(lines.contains("2060  api POST /api/event {\"name\":\"door\",\"props\":{\"door\":\"love\",\"hit\":false}} -> 204"))
+    #expect(result.phone.chart?.birth == DayKey(y: 2008, m: 2, d: 29) && result.phone.invited == true)
 }
 
 @Test func everyWalkFileReads() throws {
     let walks = try Walk.all()
-    #expect(walks.map(\.id).contains("S01"))
+    #expect(walks.map(\.id).contains("F16"))
     for w in walks {
         _ = try w.timeZone
         _ = try w.startDate
@@ -141,29 +149,29 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
 
 /// The prompt under the sheet is answered after the menu's own run has ended, its dwell counted from then (S0 review B1).
 @Test func aSheetStepWaitsForTheSheetToClose() async throws {
-    var walk = try Walk.load("S01")
+    var walk = try Walk.load("F02")
     // keeping.js's main view is one choose (C-21): Close is its "close" value.
     walk.launches[0].answers.insert(contentsOf: [.sheet(.keeping), .choose("close")], at: 0)
-    let runner = s0Runner(walk)
-    let result = await runner.run()
-    #expect(result.outcome == .parked)
+    let runner = WalkWorld.runner(for: walk)
+    let result = await runner.run(toPrompt: 3)
+    #expect(result.outcome == .finished)
     let lines = shape(result.transcript.render().split(separator: "\n"))
     let open = try #require(lines.firstIndex(of: "sheet open keeping"))
     let close = try #require(lines.firstIndex(of: "sheet close"))
-    let love = try #require(lines.firstIndex(of: "choose -> Love"))
-    #expect(open < close && close < love)
+    let tap = try #require(lines.firstIndex(of: "tap"))
+    #expect(open < close && close < tap)
     #expect(lines[open..<close].contains("choose -> Close"))
-    #expect(runner.posted.map(\.ask.kind) == ["choose", "choose", "choose", "tap", "parked"])
+    #expect(runner.posted.map(\.ask.kind) == ["tap", "choose", "breath"])
 }
 
 /// A restart asked for by the flow is the start of a new boot, not the end of the launch (S0 review B2).
 @Test func aRestartIsNotTheEndOfALaunch() async throws {
-    var walk = try Walk.load("S01")
+    var walk = try firstLaunch("F16")
     walk.launches[0].answers += walk.launches[0].answers
-    let runner = s0Runner(walk)
+    let runner = WalkWorld.runner(for: walk)
     let host = runner.host
     _ = host.stage.spawn {
-        try await host.stage.wait(14_000)
+        try await host.stage.wait(50_000)
         host.flow.requestRestart()
     }
     let result = await runner.run()
@@ -176,11 +184,11 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
 /// lamp.js resting(): a park beside a button that stays live (the mark again) is at rest once no answer is left
 /// (S0 review B4).
 @Test func aParkBesideAStandingButtonIsAtRest() async throws {
-    let walk = try Walk.load("S01")
-    let runner = s0Runner(walk)
+    let walk = try firstLaunch("F16")
+    let runner = WalkWorld.runner(for: walk)
     let stage = runner.host.stage
     _ = stage.spawn {
-        try await stage.wait(14_000)
+        try await stage.wait(50_000)
         guard let s = stage.screens.last else { return }
         let again = stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "The mark", quiet: true, left: false)])))
         try await stage.clicked(again.button(0))
@@ -192,8 +200,8 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
 /// Snapshots are called with the prompt at rest (arm + 400; a park: posted + 400) and just before each answer, and
 /// change nothing in the run (S0 review D3, E2).
 @Test func snapshotsAreCalledAtRestAndBeforeEachAnswer() async throws {
-    let walk = try Walk.load("S01")
-    let runner = s0Runner(walk)
+    let walk = try firstLaunch("F16")
+    let runner = WalkWorld.runner(for: walk)
     var seen: [String] = []
     var parkedAt: StageMS?
     runner.checkpoint = { p, _, moment in
@@ -202,24 +210,27 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
     }
     let result = await runner.run()
     #expect(result.outcome == .parked)
-    #expect(seen == ["choose settled", "choose answering", "choose settled", "choose answering", "tap settled", "tap answering",
-                     "parked settled"])
-    #expect(parkedAt == 14_000)
-    #expect(result.transcript.render() == (try walk.golden()))
+    let kinds = ["tap", "breath", "tap", "take", "tap", "tap", "dates"]
+    #expect(seen == kinds.flatMap { ["\($0) settled", "\($0) answering"] } + ["parked settled"])
+    #expect(parkedAt == 45_280)
+    #expect(result.transcript.render() == (try firstLaunchGolden("F16")))
 }
 
 /// A purchase the paywall cannot make headless: the runner asks the purchases service, as the live view does, and
 /// replies with its answer (S0 review C2).
 @Test func aBuyGoesThroughThePurchases() async throws {
-    var walk = try Walk.load("S01")
+    var walk = try firstLaunch("F16")
     walk.launches[0].answers.append(.buy(.init(product: .three, outcome: .purchased)))
     let purchases = OneBuy()
-    let runner = WalkRunner(walk: walk, api: NullAPI(), phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-                            purchases: purchases, tokens: MemoryTokenStore())
+    let tokens = MemoryTokenStore()
+    let runner = WalkRunner(walk: walk,
+                            makeAPI: { day, clock in WalkWorld.api(for: walk, day: day, clock: clock, tokens: tokens, log: nil) },
+                            phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(), purchases: purchases,
+                            tokens: tokens, invite: WalkWorld.invite(for: walk))
     let stage = runner.host.stage
     var reply: Reply?
     _ = stage.spawn {
-        try await stage.wait(14_000)
+        try await stage.wait(50_000)
         guard let s = stage.screens.last else { return }
         let packs = stage.add(s.main, .packs([]))
         reply = try await stage.ask(.buy(packs: packs.id))
@@ -252,44 +263,46 @@ final class OneBuy: Purchases {
 }
 
 @Test func aWalkSaysWhatWentWrong() async throws {
-    var walk = try Walk.load("S01")
-    walk.launches[0].answers[0] = .tap
-    var result = await s0Runner(walk).run()
-    #expect(result.outcome == .failed("expected tap, prompt was choose"))
+    var walk = try firstLaunch("F16")
+    walk.launches[0].answers[0] = .choose("love")
+    var result = await WalkWorld.runner(for: walk).run()
+    #expect(result.outcome == .failed("expected choose, prompt was tap"))
 
-    walk = try Walk.load("S01")
-    walk.launches[0].answers[0] = .choose("garden")
-    result = await s0Runner(walk).run()
+    var web = try Walk.load("F02")
+    web.launches[0].answers[11] = .choose("garden")
+    result = await WalkWorld.runner(for: web).run()
     #expect(result.outcome == .failed("choose garden: offered work, love, family, myself"))
 
-    walk = try Walk.load("S01")
+    walk = try firstLaunch("F16")
     walk.launches[0].answers.removeLast()
-    result = await s0Runner(walk).run()
-    #expect(result.outcome == .stuck("quiet; open prompts: tap; no answers left"))
+    result = await WalkWorld.runner(for: walk).run()
+    #expect(result.outcome == .stuck("quiet; open prompts: dates; no answers left"))
 
-    walk = try Walk.load("S01")
+    walk = try firstLaunch("F16")
     walk.launches[0].until = "end"
-    result = await s0Runner(walk).run()
+    result = await WalkWorld.runner(for: walk).run()
     #expect(result.outcome == .failed("parked, the walk said until end"))
 }
 
 @Test func choosingByIndexIsTheSame() async throws {
-    var walk = try Walk.load("S01")
-    walk.launches[0].answers[0] = .choose("#1")
-    walk.launches[0].answers[1] = .choose("#1")
-    let result = await s0Runner(walk).run()
-    #expect(result.transcript.render() == (try walk.golden()))
+    let named = try Walk.load("F02")
+    var byIndex = named
+    byIndex.launches[0].answers[11] = .choose("#1")
+    byIndex.launches[0].answers[12] = .choose("#1")
+    let one = await WalkWorld.runner(for: named).run().transcript.render()
+    let two = await WalkWorld.runner(for: byIndex).run().transcript.render()
+    #expect(one == two)
 }
 
 @Test func runningToAPromptStopsThere() async throws {
-    let walk = try Walk.load("S01")
-    let runner = s0Runner(walk)
+    let walk = try Walk.load("F02")
+    let runner = WalkWorld.runner(for: walk)
     let result = await runner.run(toPrompt: 2)
     #expect(result.outcome == .finished)
-    #expect(runner.posted.map(\.ask.kind) == ["choose", "choose"])
+    #expect(runner.posted.map(\.ask.kind) == ["tap", "breath"])
     #expect(runner.host.stage.prompts.isEmpty)
     let lines = result.transcript.render().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-    #expect(lines.last == "8640  on #3")
+    #expect(lines.last == "9480  hint \"Press and hold the light\" @14480")
 }
 
 @Test func walkDayClockFollowsTheStage() throws {

@@ -1,8 +1,8 @@
-// Kill and resume (architecture.md 5.6, Swift only). S0: every prompt of every single-launch walk on NullAPI.
-// The run is killed at prompt k and relaunched on the same phone store, outbox store, clocks and day. S0's walks
-// write nothing to the phone, so the resume policy (design-script 3.8) starts again at the doors and the
-// relaunched run must follow the golden line for line. B and C add the phone-state resumes, the server and outbox
-// agreement, single charging and kept purchases.
+// Kill and resume (architecture.md 5.6, Swift only): every prompt of every single-launch runnable walk, in its
+// WalkWorld. The run is killed at prompt k and relaunched on the same phone store, outbox store, clocks and day.
+// S0's check, that the relaunch follows the golden line for line, holds only for a walk that writes nothing to the
+// phone; B replaces it with the resume table of design-script 3.8 (where the relaunch starts for the phone state the
+// kill left), the server and outbox agreement, single charging and kept purchases.
 
 import Foundation
 import Testing
@@ -24,7 +24,7 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 
 @Test func everyPromptOfEveryWalk() async throws {
     for walk in try Walk.all() where walk.launches.count == 1 && runnableWalks.contains(walk.id) {
-        let full = s0Runner(walk)
+        let full = WalkWorld.runner(for: walk)
         let whole = await full.run()
         let prompts = full.posted.count
         #expect(prompts > 0, "\(walk.id): no prompt")
@@ -32,7 +32,7 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
         #expect(shape(whole.transcript.render().split(separator: "\n")) == golden, "\(walk.id)")
 
         for k in 1...max(prompts, 1) {
-            let runner = s0Runner(walk)
+            let runner = WalkWorld.runner(for: walk)
             let killed = await runner.run(toPrompt: k)
             #expect(killed.outcome == .finished, "\(walk.id) k=\(k)")
             #expect(runner.posted.count == k, "\(walk.id) k=\(k)")
@@ -60,8 +60,8 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 }
 
 @Test func aKilledRunLeavesNoTimerBehind() async throws {
-    let walk = try Walk.load("S01")
-    let runner = s0Runner(walk)
+    let walk = try Walk.load("F02")
+    let runner = WalkWorld.runner(for: walk)
     _ = await runner.run(toPrompt: 1)
     // Only the cancelled answers' timers could be left; the kill cancels them, so nothing waits on time.
     #expect(runner.clock.pending == 0)
@@ -69,8 +69,8 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 }
 
 @Test func killingAParkedRunEndsThePark() async throws {
-    let walk = try Walk.load("S01")
-    let runner = s0Runner(walk)
+    let walk = try firstLaunch("F16")
+    let runner = WalkWorld.runner(for: walk)
     let result = await runner.run()
     #expect(result.outcome == .parked)
     #expect(runner.host.stage.prompts.isEmpty)
@@ -80,13 +80,13 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 
 /// A kill while the corner sheet is open ends the menu's run too: no prompt, task or menu is left (S0 review B3).
 @Test func aKillWithTheSheetOpenLeavesNothing() async throws {
-    var walk = try Walk.load("S01")
+    var walk = try Walk.load("F02")
     // keeping.js's main view is one choose (C-21): Close is its "close" value.
     walk.launches[0].answers.insert(contentsOf: [.sheet(.keeping), .choose("close")], at: 0)
-    let runner = s0Runner(walk)
+    let runner = WalkWorld.runner(for: walk)
     let killed = await runner.run(toPrompt: 2)
     #expect(killed.outcome == .finished)
-    #expect(runner.posted.map(\.ask.kind) == ["choose", "choose"])
+    #expect(runner.posted.map(\.ask.kind) == ["tap", "choose"])
     #expect(runner.host.stage.prompts.isEmpty)
     #expect(runner.host.main == nil && runner.host.menu == nil)
     #expect(runner.clock.ledger.live == 0 && runner.clock.ledger.blocked == 0)
