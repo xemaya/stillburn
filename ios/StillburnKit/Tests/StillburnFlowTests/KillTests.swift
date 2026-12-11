@@ -41,8 +41,9 @@ func resumeAnswer(for phone: PhoneState, prompts kinds: [String]) -> Int? {
     guard phone.chart != nil else { return 0 }
     // A chart, not yet invited: inviting the guardian, from the haze.
     guard phone.invited == true else { return kinds.firstIndex(of: "wipe") }
-    // Invited, no lamp: askAndRead, at the doors (the first prompt after the seal's hold).
-    return kinds.firstIndex(of: "hold").map { $0 + 1 }
+    // Invited, no lamp: askAndRead, at the doors (the first prompt after the seal's hold, or the first of all for a
+    // walk that starts from an invited phone).
+    return kinds.firstIndex(of: "hold").map { $0 + 1 } ?? 0
 }
 
 /// The walk's `until` for a launch that starts at answer `from` and skips `skipped` of the prompts after it: a prompt
@@ -62,8 +63,10 @@ func answeredOnce(_ kinds: [String], from: Int, killedAt k: Int) -> [Int] {
 @Test(arguments: killableWalks)
 func killedAtEveryPromptTheRelaunchResumes(_ id: String) async throws {
     let walk = try Walk.load(id)
-    // A walk of several launches (F16) is its own resume: its later launches are the relaunches.
-    guard walk.launches.count == 1 else { return }
+    // A walk of several launches (F16) is its own resume: its later launches are the relaunches. A walk with faults
+    // is not killed: each fault is used once by the server that outlives the kill, so a relaunch meets another server
+    // than the whole run did (F07b, F15, F24, F24b).
+    guard walk.launches.count == 1, (walk.faults ?? []).isEmpty else { return }
     let answers = walk.launches[0].answers
     let full = onFakeServer(walk)
     let whole = await full.run()

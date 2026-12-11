@@ -11,7 +11,7 @@ import StillburnTestSupport
 
 /// The walks the ported scripts run as their goldens say, every launch: KillTests works through these. It grows with
 /// Scripts/ and goes away once every walk runs.
-nonisolated let runnableWalks: Set<String> = Set(["F04b", "F07", "F09", "F14", "F16"] + "abcdefghijklmnop".map { "F01\($0)" })
+nonisolated let runnableWalks: Set<String> = Set(["F04b", "F07", "F07b", "F09", "F14", "F15", "F16", "F20", "F24", "F24b"] + "abcdefghijklmnop".map { "F01\($0)" })
 
 /// The walk with its first launch only.
 func firstLaunch(_ id: String) throws -> Walk {
