@@ -39,7 +39,7 @@ enum Desk {
             }
             i += 1
         }
-        if check { exit(Self.check() ? 0 : 1) }
+        if check { exit((walk.map(Self.check(walk:)) ?? Self.check()) ? 0 : 1) }
         DeskApp.main()
     }
 
@@ -94,6 +94,60 @@ enum Desk {
     final class Probe {
         var boxes: [Int: CGRect] = [:]
         func take(_ b: [Int: CGRect]) -> Bool { boxes = b; return true }
+    }
+
+    /// A walk replayed in its world (WalkWorld: a web walk on its tape, an ios walk on FakeServer with its invitation)
+    /// on its virtual clock, as the walks run: each prompt at rest, each answer and each named checkpoint drawn as it
+    /// happens. The replay window shows them one by one; `--walk <id> --check` counts them.
+    static func replay(_ walk: Walk) async -> (shots: [(caption: String, image: CGImage)], outcome: WalkOutcome) {
+        let runner = WalkWorld.runner(for: walk)
+        var shots: [(caption: String, image: CGImage)] = []
+        let m = size.metrics
+        runner.checkpoint = { prompt, stage, moment in
+            let t = runner.clock.now
+            let view = StageView(stage: stage)
+                .environment(\.stageTime, .fixed(t))
+                .environment(\.metrics, m)
+                .environment(\.renderMode, .snapshot)
+                .frame(width: m.width, height: m.height)
+            let r = ImageRenderer(content: view)
+            r.scale = 2
+            guard let img = r.cgImage else { return }
+            let what: String
+            switch moment {
+            case .settled: what = "\(prompt.ask)"
+            case .answering: what = "answering"
+            case .named(let n): what = n
+            }
+            shots.append(("t=\(Int(t)) \(what)", img))
+        }
+        let result = await runner.run()
+        return (shots, result.outcome)
+    }
+
+    /// Headless: the walk replays as the window would replay it, and says how many moments it drew and how it ended.
+    /// Passes when the replay comes to an end; whether the walk itself goes the whole way is the walk tests' to say.
+    static func check(walk id: String) -> Bool {
+        _ = Faces.register()
+        guard let walk = try? Walk.load(id) else {
+            FileHandle.standardError.write(Data("StillburnDesk: no walk \(id)\n".utf8))
+            return false
+        }
+        final class Ended { var shots = 0; var outcome: WalkOutcome? }
+        let ended = Ended()
+        Task {
+            let r = await replay(walk)
+            ended.shots = r.shots.count
+            ended.outcome = r.outcome
+        }
+        let deadline = Date().addingTimeInterval(120)
+        while ended.outcome == nil && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        guard let outcome = ended.outcome else {
+            FileHandle.standardError.write(Data("StillburnDesk: walk \(id) did not come to an end\n".utf8))
+            return false
+        }
+        FileHandle.standardError.write(Data("StillburnDesk: walk \(id): \(ended.shots) moment(s), \(outcome)\n".utf8))
+        return true
     }
 }
 
@@ -165,31 +219,9 @@ struct ReplayView: View {
             status = "no walk \(id)"
             return
         }
-        // The walk's own world (WalkWorld): F02 on its tape, an ios walk on FakeServer with its invitation.
-        let runner = WalkWorld.runner(for: walk)
-        var shots: [(String, CGImage)] = []
-        let m = Desk.size.metrics
-        runner.checkpoint = { prompt, stage, moment in
-            let t = runner.clock.now
-            let view = StageView(stage: stage)
-                .environment(\.stageTime, .fixed(t))
-                .environment(\.metrics, m)
-                .environment(\.renderMode, .snapshot)
-                .frame(width: m.width, height: m.height)
-            let r = ImageRenderer(content: view)
-            r.scale = 2
-            guard let img = r.cgImage else { return }
-            let what: String
-            switch moment {
-            case .settled: what = "\(prompt.ask)"
-            case .answering: what = "answering"
-            case .named(let n): what = n
-            }
-            shots.append(("t=\(Int(t)) \(what)", img))
-        }
-        let result = await runner.run()
-        frames = shots
-        status = "\(id): \(result.outcome)"
+        let r = await Desk.replay(walk)
+        frames = r.shots
+        status = "\(id): \(r.outcome)"
     }
 }
 #endif
