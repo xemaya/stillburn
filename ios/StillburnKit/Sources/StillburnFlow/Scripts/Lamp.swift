@@ -54,12 +54,14 @@ extension Flow {
         try await resting(lamp)
     }
 
-    // native: pending-lamp, outbox, paywall-402
+    // native: pending-lamp, outbox, paywall-402, lamp-lit-elsewhere
     /// The web's `api.lamp(...)` then `local.set({ lamp })`. Natively the lamp is kept first, with no server id
     /// (`local` names it for the outbox), and the id is filled in from the answer, so a kill between the two loses
     /// nothing. Offline or failing: kept on the phone, and the outbox asks again. 409 lit: the server's own lit lamp,
-    /// when it is this one (its 201 was lost). 402: the next lamp is offered (B's paywall); false when she sets it down,
-    /// and the lamp is not kept.
+    /// when it is this one (its 201 was lost); a lamp she let go whose close can still land is closed first, and this
+    /// one asked for once more, behind its close (the review of 2026-12-10); any other lamp burning there: this one is
+    /// kept on the phone without an id, as lamp.js keeps it, and nothing more is sent for it. 402: the next lamp is
+    /// offered (B's paywall); false when she sets it down, and the lamp is not kept.
     func light(_ reading: StoredReading) async throws -> Bool {
         let now = s.day.now()
         let lamp = StoredLamp(id: nil, night: 1, lastDay: reading.sealedDay, lastAt: Self.epochMS(now), vow: nil, reading: reading)
@@ -70,22 +72,37 @@ extension Flow {
         let api = s.api, phone = s.phone, outbox = s.outbox
         for attempt in 0..<2 {
             let answer: Result<String?, APIFailure> = try await commit("lightLamp") {
-                do {
-                    let lit = try await api.lightLamp(request)
-                    phone.set { $0.lamp?.id = lit.id }
-                    return .success(lit.id)
-                } catch APIFailure.server(.needsLamp) {
-                    return .failure(.server(.needsLamp))
-                } catch APIFailure.server(.lit) {
-                    // Q7 (a): adopt the server's lit lamp when it is this one.
-                    if let me = try? await api.me(), let theirs = me.litLamp, Reconcile.same(lamp, theirs) {
-                        phone.set { $0.lamp?.id = theirs.id }
-                        return .success(theirs.id)
+                var again = true
+                while true {
+                    do {
+                        let lit = try await api.lightLamp(request)
+                        phone.set { $0.lamp?.id = lit.id }
+                        return .success(lit.id)
+                    } catch APIFailure.server(.needsLamp) {
+                        return .failure(.server(.needsLamp))
+                    } catch APIFailure.server(.lit) {
+                        guard let me = try? await api.me() else {
+                            // Which lamp burns there is not known: the outbox asks again, and sees then.
+                            outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: now))
+                            return .success(nil)
+                        }
+                        // Q7 (a): adopt the server's lit lamp when it is this one.
+                        if let theirs = me.litLamp, Reconcile.same(lamp, theirs) {
+                            phone.set { $0.lamp?.id = theirs.id }
+                            return .success(theirs.id)
+                        }
+                        // 409 lit (a): the lamp she let go is closed first (queued, and sent ahead of this one by
+                        // FlushingAPI), and this lamp asked for once more. None burns there any more: asked again too.
+                        if again, me.litLamp.map({ outbox.closeFirst($0) }) ?? true {
+                            again = false
+                            continue
+                        }
+                        // (b): kept on the phone without an id; nothing more is sent for it.
+                        return .success(nil)
+                    } catch {
+                        outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: now))
+                        return .success(nil)
                     }
-                    return .success(nil)
-                } catch {
-                    outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: now))
-                    return .success(nil)
                 }
             }
             guard case .failure = answer else { return true }

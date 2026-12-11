@@ -92,6 +92,14 @@
       "walks": []
     },
     {
+      "id": "lamp-lit-elsewhere",
+      "what": "A lamp refused as lit (409) for another lamp: a lamp she let go whose close can still land is closed first, and the new lamp asked for again behind it. Otherwise the new lamp stays on the phone without an id: it is not on the server's ledger and the wallet isn't charged, the same as on the web.",
+      "why": "The native stops retrying, since a resend with the same sealed day can never succeed: the server measures the old lamp's idle days to the new lamp's sealed day.",
+      "where": "lamp, outbox (C)",
+      "transcript": false,
+      "walks": []
+    },
+    {
       "id": "reconcile",
       "what": "/api/me is reconciled at launch and on foreground (contract A.3).",
       "why": "Reinstall, lost answers.",
