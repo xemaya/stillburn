@@ -151,9 +151,15 @@ public final class FakePurchases: Purchases {
 
     public func unfinished() async -> [SignedPurchase] { open }
 
+    /// StoreKit hands every unfinished transaction to the Transaction.updates listener once at each launch; with this
+    /// on, each new `updates()` listener (one a launch) is handed them. Off by default: a walk's launch resend meets
+    /// them already (walk P04).
+    public var replaysUnfinished = false
+
     public func updates() -> AsyncStream<SignedPurchase> {
         let (stream, c) = AsyncStream<SignedPurchase>.makeStream()
         listeners.append(c)
+        if replaysUnfinished { for p in open { c.yield(p) } }
         return stream
     }
 

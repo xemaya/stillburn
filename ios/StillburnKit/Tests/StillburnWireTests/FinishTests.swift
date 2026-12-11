@@ -127,34 +127,50 @@ func eachFailureRowOfTheFinishTable(_ row: FinishRow) {
 }
 
 /// Merge review 11: the daily limit holds across cold launches. The refusal is kept beside outbox.json, and is
-/// forgotten once the transaction is finished.
+/// forgotten once the transaction is finished. Each launch also starts the updates listener, which StoreKit hands every
+/// unfinished transaction once; it keeps the same limit (the review of 2026-12-10).
 @Test func anotherAccountsPurchaseIsTriedAtMostDailyAcrossLaunches() async throws {
     let dir = scratchFolder()
     defer { try? FileManager.default.removeItem(at: dir) }
     let shop = try await Shop()
+    shop.store.replaysUnfinished = true
     let p = shop.store.make(.one, account: UUID().uuidString.lowercased())
     shop.store.leaveUnfinished(p)
     shop.coordinator.refusals = FileOutboxStore(directory: dir)
     await shop.coordinator.resendUnfinished()
     #expect(shop.verifies == 1)
     #expect(FileOutboxStore(directory: dir).loadRefusals() == [p.transactionID: shop.wallClock])
-    func launch() -> PurchaseCoordinator {
+    var heard = 0
+    var sends: [Task<Void, Never>] = []
+    // A cold launch, as FlowHost makes it: the listener first (start), then the launch's resend; it ends when every
+    // verify the listener started has its answer.
+    func launch() async {
         let c = PurchaseCoordinator(api: shop.server, purchases: shop.store, onWallet: { _ in })
         c.now = { shop.wallClock }
         c.refusals = FileOutboxStore(directory: dir)
-        return c
+        c.spawn = { body in
+            heard += 1
+            sends.append(Task { await body() })
+        }
+        c.start()
+        for _ in 0..<200 { await Task.yield() }
+        await c.resendUnfinished()
+        c.stop()
+        for t in sends { await t.value }
     }
     // iOS ended the app; it cold-launches an hour later, then again a day after the refusal.
     shop.wallClock = shop.wallClock.addingTimeInterval(3600)
-    await launch().resendUnfinished()
-    #expect(shop.verifies == 1, "not sent again at every cold launch")
+    await launch()
+    #expect(shop.verifies == 1, "not sent again at every cold launch, by the listener or the resend")
+    #expect(heard == 0)
     shop.wallClock = shop.wallClock.addingTimeInterval(23 * 3600)
-    await launch().resendUnfinished()
-    #expect(shop.verifies == 2)
+    await launch()
+    #expect(shop.verifies == 2, "the listener sends it; the resend then leaves it")
+    #expect(heard == 1)
     // Finished elsewhere (a refund): the next launch forgets the refusal.
     await shop.store.finish(p.transactionID)
-    await launch().resendUnfinished()
-    #expect(shop.verifies == 2)
+    await launch()
+    #expect(shop.verifies == 2 && heard == 1)
     #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("refused.json").path))
 }
 

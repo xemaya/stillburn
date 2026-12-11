@@ -73,12 +73,15 @@ public final class PurchaseCoordinator {
     }
 
     /// One Transaction.updates listener for the app's life (FlowHost owns it, R5). Calling it again does nothing.
+    /// StoreKit hands it every unfinished transaction once at each launch: one refused as another account's less than
+    /// a day ago is left to the daily resend, as resendUnfinished leaves it (the review of 2026-12-10).
     public func start() {
         guard listener == nil else { return }
         let stream = purchases.updates()
         listener = Task { [weak self] in
             for await p in stream {
                 guard let self else { return }
+                if self.refusedRecently(p.transactionID) { continue }
                 self.spawn { _ = await self.verify(p) }
             }
         }
@@ -101,9 +104,16 @@ public final class PurchaseCoordinator {
             refusals?.saveRefusals(refused)
         }
         for p in unfinished {
-            if let last = refused[p.transactionID], now().timeIntervalSince(last) < 86_400 { continue }
+            if refusedRecently(p.transactionID) { continue }
             _ = await verify(p)
         }
+    }
+
+    /// Refused as another account's (403) less than a day ago: not sent again yet (E6; the finish table's "retried at
+    /// most daily"). A buy in the shop is verified at once all the same.
+    private func refusedRecently(_ id: UInt64) -> Bool {
+        guard let last = refused[id] else { return false }
+        return now().timeIntervalSince(last) < 86_400
     }
 
     /// When a transaction was last refused as another account's; nil once it is finished. Kept between launches.
