@@ -35,12 +35,14 @@ struct FieldsView: View {
 
     enum Face { case tell, gift, code }
 
-    /// Which field this is. S0's FieldSpec has no kind (design-script's `kind: .tell/.yourWay/.gift/.code` is a LEAD
-    /// REQUEST), so: several lines is the telling field, one line of at most 12 characters the gate's code (its web
-    /// `maxlength`), any other line the gift.
+    /// Which field this is, from the script's kind (design-script): the telling box and the line said her own way are
+    /// both asking.js's `textarea.tell`; a gift's line; the gate's code.
     static func face(_ spec: FieldSpec) -> Face {
-        if spec.multiline { return .tell }
-        return spec.maxLength <= 12 ? .code : .gift
+        switch spec.kind {
+        case .tell, .yourWay: return .tell
+        case .gift: return .gift
+        case .code: return .code
+        }
     }
 
     private func text(_ spec: FieldSpec) -> Binding<String> {

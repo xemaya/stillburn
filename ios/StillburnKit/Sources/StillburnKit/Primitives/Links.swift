@@ -11,24 +11,31 @@ struct LinksView: View {
     let item: Item
     let t: StageMS
 
+    var body: some View {
+        if case .links(let links) = item.content { LinkRow(links: links) }
+    }
+}
+
+/// The row itself: a `.links` item, and the notice's legal links (consent.js legalLinks, in NoticeView).
+struct LinkRow: View {
+    let links: [LinkSpec]
+
     @Environment(\.stageActions) private var actions
 
     var body: some View {
-        if case .links(let links) = item.content {
-            RowFlow(spacing: 24, centred: false) {
-                ForEach(links.indices, id: \.self) { i in
-                    Button { actions.open(links[i].target) } label: {
-                        RoleText(text: links[i].label, role: .link)
-                            .fixedSize()
-                            .overlay(alignment: .bottom) { Rectangle().fill(Palette.linkLine).frame(height: 1).offset(y: 5) }
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isLink)
-                    .accessibilityLabel(Text(verbatim: links[i].label))
+        RowFlow(spacing: 24, centred: false) {
+            ForEach(links.indices, id: \.self) { i in
+                Button { actions.open(links[i].target) } label: {
+                    RoleText(text: links[i].label, role: .link)
+                        .fixedSize()
+                        .overlay(alignment: .bottom) { Rectangle().fill(Palette.linkLine).frame(height: 1).offset(y: 5) }
+                        .padding(.vertical, 12)
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isLink)
+                .accessibilityLabel(Text(verbatim: links[i].label))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

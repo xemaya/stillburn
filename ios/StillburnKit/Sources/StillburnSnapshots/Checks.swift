@@ -49,7 +49,9 @@ final class Checks {
     /// The web's measured boxes against the native frame (map-look's measured positions; ref/<ref>.json).
     func compare(_ s: Staged, _ f: Frame) {
         for m in s.matches {
-            guard let n = f.boxes[m.item] else {
+            // A part is found among the parts only: a missing part is a missing box, not its item's.
+            let found: CGRect? = m.part.map { f.parts["\(m.item).\($0)"] } ?? f.boxes[m.item]
+            guard let n = found else {
                 layout.append(LayoutRow(view: s.view.name, el: m.el, item: m.item, native: [], web: Self.rect(m.web), dx: nil, dy: .infinity,
                                         dh: .infinity, key: m.key, ok: !m.key))
                 continue

@@ -113,10 +113,6 @@ struct Place: Equatable {
     var slot: Slot = .main
     var sheet: Sheet?
     var family = Family(top: 0, bottom: 0, gap: 26, centred: true, left: false, scrolls: false)
-    /// The item comes after the notice body on a notice screen (`.notice-rest`).
-    var noticeRest = false
-    /// The item is the first on its screen (the sheet's leading meta).
-    var first = false
 
     var reading: Bool { tags.contains(.reading) }
     var notice: Bool { tags.contains(.notice) || sheet == .notice }
@@ -161,11 +157,8 @@ struct Bay: Identifiable {
 
         var out: [Bay] = []
         var prev: Holds?
-        var afterNotice = false
         for (i, k) in raw.enumerated() {
-            var gap = i == 0 ? 0 : f.gap
-            if afterNotice { gap = 10 }
-            let above = gap + margins(k, after: prev, screen: s, sheet: sheet, first: i == 0)
+            let above = (i == 0 ? 0 : f.gap) + margins(k, after: prev, screen: s, sheet: sheet)
             let id: String
             switch k {
             case .item(let it): id = "i\(it.id)"
@@ -173,7 +166,6 @@ struct Bay: Identifiable {
             case .below: id = "below"
             }
             out.append(Bay(id: id, kind: k, above: above))
-            if case .item(let it) = k, case .notice = it.content, s.tags.contains(.notice) || sheet == .notice { afterNotice = true }
             prev = k
         }
         return out
@@ -192,9 +184,9 @@ struct Bay: Identifiable {
         return false
     }
 
-    /// CSS margins: `.doors` 8, `.doors-note` 22, `.objects` 6, `.slot.talk` 6, the notice's row 6, a sheet's `h2` 18,
-    /// the reading's last meta 6, and a sheet `h1`'s 4 below.
-    static func margins(_ k: Holds, after prev: Holds?, screen s: Screen, sheet: Sheet?, first: Bool) -> Double {
+    /// CSS margins: `.doors` 8, `.doors-note` 22, `.objects` 6, `.slot.talk` 6, a sheet's `h2` 18, the reading's last
+    /// meta 6, and a sheet `h1`'s 4 below. The notice's row keeps its 6 inside the notice's rest (NoticeView).
+    static func margins(_ k: Holds, after prev: Holds?, screen s: Screen, sheet: Sheet?) -> Double {
         var m = 0.0
         if case .item(let p) = prev, sheet != nil, case .title = p.content { m += 4 }
         switch k {
@@ -206,8 +198,7 @@ struct Bay: Identifiable {
             case .objects: m += 6
             case .note(_, let plain):
                 if plain, case .item(let p) = prev, case .doors = p.content { m += 22 }
-            case .buttons: if s.tags.contains(.notice) || sheet == .notice { m += 6 }
-            case .meta: if sheet != nil, !first, sheet != .mark { m += 18 }
+            case .heading: m += 18
             case .readingPart(.byChart): m += 6
             default: break
             }
@@ -318,12 +309,7 @@ struct ScreenView: View {
     }
 
     private func itemView(_ it: Item, _ f: Family) -> some View {
-        var p = Place(kind: screen.kind, tags: screen.tags, slot: it.region.slot, sheet: sheet, family: f)
-        p.first = screen.items.first { $0.region.slot != .corner && !Bay.absolute($0) }?.id == it.id
-        if p.notice, let n = screen.items.firstIndex(where: { if case .notice = $0.content { return true } else { return false } }),
-           let k = screen.items.firstIndex(where: { $0.id == it.id }), k > n {
-            p.noticeRest = true
-        }
+        let p = Place(kind: screen.kind, tags: screen.tags, slot: it.region.slot, sheet: sheet, family: f)
         let look = ItemLook.of(it, place: p, t: t)
         return ItemView(stage: stage, item: it, t: t)
             .environment(\.place, p)
@@ -357,7 +343,7 @@ struct ScreenView: View {
         guard p.family.left else { return false }
         switch it.content {
         case .meta, .voice: return !p.notice
-        case .buttons(let g): return !g.buttons.allSatisfy(\.left) && !p.notice
+        case .buttons(let g): return !g.buttons.allSatisfy(\.left)
         default: return true
         }
     }
@@ -410,7 +396,7 @@ struct ItemLook: Equatable {
         if place.reading {
             let k = Transition.rise(from: it.flags[.on], t: t, ms: Tempo.part)
             look = ItemLook(opacity: k, rise: Tempo.partRise * (1 - k))
-        } else if Self.fades(it.content) {
+        } else if it.fades || Self.fades(it.content) {
             look.opacity = Transition.rise(from: it.flags[.on], t: t, ms: Tempo.fadeOn)
         }
         if let f = it.fade { look.opacity *= 1 - Ease.css((t - f.at) / max(f.ms, 1)) }
@@ -418,11 +404,10 @@ struct ItemLook: Equatable {
     }
 
     /// The contents the web always creates with `.fade` and shows with `.on`. Buttons, notes and metas are `.fade` on
-    /// some screens and not on others; until the stage carries the web's marker (LEAD REQUEST: `Item.fades`), they
-    /// show at once.
+    /// some screens and not on others: the script says so with `Item.fades` (`Stage.add(_:_:before:fades:)`).
     static func fades(_ c: Content) -> Bool {
         switch c {
-        case .doors, .cards, .objects, .dates, .notice, .packs, .guardianName, .caption: return true
+        case .doors, .cards, .objects, .dates, .notice, .noticeRest, .packs, .guardianName, .caption: return true
         default: return false
         }
     }
@@ -438,6 +423,24 @@ extension EnvironmentValues {
     public var pageHeight: Double? {
         get { self[PageHeightKey.self] }
         set { self[PageHeightKey.self] = newValue }
+    }
+}
+
+// MARK: - Parts of an item
+
+/// Where a part of an item is drawn, by "<item id>.<part>": the notice rest's ticks, links, row and foot, which the web
+/// lays out as elements of their own. The snapshot checks judge each against its own web box.
+nonisolated public struct PartBoundsKey: PreferenceKey {
+    public static var defaultValue: [String: Anchor<CGRect>] { [:] }
+    public static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+extension View {
+    /// Publishes this view's frame as part `name` of item `item` (PartBoundsKey).
+    func part(_ item: Int, _ name: String) -> some View {
+        anchorPreference(key: PartBoundsKey.self, value: .bounds) { ["\(item).\(name)": $0] }
     }
 }
 

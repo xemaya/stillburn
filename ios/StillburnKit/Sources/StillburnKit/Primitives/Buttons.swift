@@ -1,7 +1,7 @@
 // ButtonsView (D; architecture.md 3.12, map-look 3.1, 3.2): one button, a `.row` (wraps, centred), a `.stack` (full
-// width, 10 apart), the lamp room's `.answers` (290 wide, 8 apart), the notice's row (left, 4 apart, the quiet button
-// without side padding) and the sheet's left buttons (one under another, 14 apart). A press answers the prompt the
-// button belongs to (`choose` with its place, `clicked` with done) or, with none, gives the screen's form (Submit).
+// width, 10 apart), the lamp room's `.answers` (290 wide, 8 apart) and the sheet's left buttons (one under another, 14
+// apart). The notice's row is part of the notice's rest (NoticeView). A press answers the prompt the button belongs to
+// (`choose` with its place, `clicked` with done) or, with none, gives the screen's form (Submit).
 
 import SwiftUI
 import StillburnRules
@@ -26,9 +26,7 @@ struct ButtonsView: View {
         if case .buttons(let g) = item.content {
             let shown = g.buttons.indices.filter { !item.hidden.contains($0) }
             Group {
-                if place.notice {
-                    VStack(alignment: .leading, spacing: 4) { buttons(g, shown, stretch: false) }
-                } else if g.buttons.allSatisfy(\.left) {
+                if g.buttons.allSatisfy(\.left) {
                     VStack(alignment: .leading, spacing: place.family.gap) { buttons(g, shown, stretch: false) }
                 } else if g.stacked && place.slot == .below {
                     VStack(spacing: 8) { buttons(g, shown, stretch: true) }.frame(width: min(m.column, 290))
@@ -57,8 +55,7 @@ struct ButtonsView: View {
         ForEach(shown, id: \.self) { i in
             let spec = g.buttons[i]
             let bound = !own.contains(i) ? submit : nil
-            Btn(spec: spec, stretch: stretch, disabled: bound.map { spec.quiet ? false : $0.value(t: t) == nil },
-                flush: place.notice) {
+            Btn(spec: spec, stretch: stretch, disabled: bound.map { spec.quiet ? false : $0.value(t: t) == nil }) {
                 press(i, spec, bound)
             }
         }

@@ -146,9 +146,9 @@ struct Submit {
         case .dates:
             return drafts.dates[it.id]?.key.map { .dates($0) }
         case .notice:
-            guard case .notice(let spec) = it.content else { return nil }
-            let on = drafts.ticks[it.id] ?? []
-            return on.count >= spec.ticks.count ? .notice(ai: on.contains(0), health: on.contains(1)) : nil
+            guard let ticks = Self.ticks(it, stage) else { return nil }
+            let on = drafts.ticks[ticks.item] ?? []
+            return on.count >= ticks.count ? .notice(ai: on.contains(0), health: on.contains(1)) : nil
         case .take:
             guard case .objects(let objects) = it.content, let k = drafts.lifted[it.id], objects.indices.contains(k) else { return nil }
             let first = drafts.firstLift[it.id]
@@ -161,6 +161,19 @@ struct Submit {
         default:
             return nil
         }
+    }
+
+    /// Where the notice's agreements are, for a notice prompt asked of `it`: the rest itself, or the rest on the body's
+    /// screen (consent.js's `div.notice-rest` after its `div.notice-body`). Drafts keep the ticks under the rest's id.
+    static func ticks(_ it: Item, _ stage: Stage) -> (item: Int, count: Int)? {
+        func rest(_ i: Item) -> (item: Int, count: Int)? {
+            if case .noticeRest(let ticks, _, _, _) = i.content { return (i.id, ticks.count) }
+            return nil
+        }
+        if let r = rest(it) { return r }
+        let screen = stage.screens.first { $0.id == it.region.screen }
+            ?? stage.sheet.flatMap { $0.screen.id == it.region.screen ? $0.screen : nil }
+        return screen?.items.lazy.compactMap(rest).first
     }
 
     /// What the quiet button gives.

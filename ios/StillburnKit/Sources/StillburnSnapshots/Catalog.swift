@@ -82,6 +82,9 @@ struct Match {
     let x: Bool
     /// Counts against the 2 pt limit (D's elements); E's placeholders and wrappers are reported, not judged.
     let key: Bool
+    /// A part of the item (PartBoundsKey), when the web lays it out as an element of its own: the notice rest's ticks,
+    /// links, row and foot.
+    var part: String? = nil
 }
 
 struct Staged {
@@ -160,7 +163,7 @@ final class CatalogBuilder {
                     i += 1
                     group.append(nodes[i])
                 }
-                let it = stage.add(r, .buttons(ButtonGroup(buttons: group.map(Self.button))))
+                let it = stage.add(r, .buttons(ButtonGroup(buttons: group.map(Self.button))), fades: group[0].has("fade"))
                 on(it, group[0])
                 match(it, "button.btn", union(group.map(\.box)), x: true, key: true)
             } else if isHelp(n) && s.kind == .help {
@@ -190,8 +193,6 @@ final class CatalogBuilder {
         case "button" where n.has("corner"):
             let it = stage.add(s.corner, .corner(n.own))
             match(it, n.e, n.box, x: true, key: true)
-        case "button" where n.has("tick"):
-            break   // the notice's ticks: drawn by its notice item
         case "div" where n.has("hint"):
             let it = stage.hint(r, n.own, delay: 0)
             hintAt = driver.clock.now
@@ -216,7 +217,7 @@ final class CatalogBuilder {
         case "div" where n.has("meta"):
             add(n, r, .meta(Self.held(n), red: n.has("red")))
         case "h2":
-            add(n, r, .meta(n.text, red: false))
+            add(n, r, .heading(n.text))
         case "div" where n.has("note"):
             add(n, r, .note(Self.held(n), plain: n.has("plain")))
         case "div" where n.has("anchor"):
@@ -251,8 +252,11 @@ final class CatalogBuilder {
             add(n, r, .dates(DateSpec(years: Array((1926...2008).reversed()), months: Self.months,
                                       labels: selects.map { $0.opts?.first ?? "" })))
         case "input", "textarea":
+            // design-script's kinds by the web's class: `textarea.tell` (the telling box, and the line said her own
+            // way), `input.code` (the gate), `input.gift` (a gift's line).
+            let kind: FieldSpec.Kind = n.has("tell") ? .tell : n.has("code") ? .code : .gift
             add(n, r, .field(FieldSpec(label: n.p ?? "", placeholder: n.p ?? "", maxLength: n.m ?? 120, multiline: n.tag == "textarea",
-                                       initial: n.v ?? "")))
+                                       initial: n.v ?? "", kind: kind)))
         case "div" where n.has("row") || n.has("stack") || n.has("answers"):
             let stacked = n.has("stack") || n.has("answers")
             add(n, r, .buttons(ButtonGroup(buttons: n.kids.filter { $0.tag == "button" }.map(Self.button), stacked: stacked)))
@@ -266,12 +270,19 @@ final class CatalogBuilder {
             let stage = self.stage
             _ = stage.spawn { _ = try await stage.ask(.buy(packs: it.id)) }
         case "div" where n.has("notice-body"):
-            let ticks = view.screen?.first { $0.has("notice-rest") }?.kids.filter { $0.has("tick") }.map { $0.kids.last?.text ?? "" } ?? []
-            add(n, r, .notice(NoticeSpec(provider: "", version: "", paragraphs: n.kidTexts, ticks: ticks)))
+            add(n, r, .notice(NoticeSpec(provider: "", version: "", paragraphs: n.kidTexts, ticks: [])))
         case "div" where n.has("notice-rest"):
-            try await fill(n.kids, screen: s, region: r)
-        case "p" where n.has("notice-foot"):
-            add(n, r, .para(n.text))
+            // consent.js's rest: one item, its parts judged one by one.
+            let links = n.kids.first { $0.has("links") }, row = n.kids.first { $0.has("row") }
+            let foot = n.kids.first { $0.has("notice-foot") }
+            let it = ticks(n, n.kids.filter { $0.has("tick") }, r, links: links?.kids.map(\.text) ?? [],
+                           buttons: row?.kids.filter { $0.tag == "button" }.map(\.text) ?? [], foot: foot?.text ?? "")
+            for (el, part) in [(links, "links"), (row, "row"), (foot, "foot")] {
+                if let el { match(it, el.e, el.box, x: true, key: true, part: part) }
+            }
+        case "div" where !n.kids.isEmpty && n.kids.allSatisfy({ $0.has("tick") }):
+            // The controls sheet's two ticks, off and on: the rest with its agreements alone.
+            ticks(n, n.kids, r, links: [], buttons: [], foot: "")
         case "div" where n.has("helpbox"):
             add(n, r, help(n.kids))
         case "div" where n.has("links"):
@@ -301,14 +312,17 @@ final class CatalogBuilder {
         // E's content: staged for its footprint, so what lies around it lands where it does on the web.
         case "div" where n.has("orb-hit"):
             let orb = n.kids.first { $0.has("orb") }
-            let state: OrbState = orb.map { o in o.has("gold") ? .gold : o.has("flicker") ? .flicker : o.has("out") ? .out : .idle } ?? .idle
+            // A bare `div.orb` is held: opening.js's breath takes `idle` off at the press.
+            let state: OrbState = orb.map { o in
+                o.has("gold") ? .gold : o.has("flicker") ? .flicker : o.has("out") ? .out : o.has("idle") ? .idle : .held
+            } ?? .idle
             let it = add(n, r, .orb(state), key: false)
             if orb?.has("away") == true { stage.set(it, .away) }
         case "div" where n.has("nights"):
             let it = add(n, r, .nights(lit: n.kids.filter { $0.has("lit") }.count), key: false)
             if n.has("gold") { stage.set(it, .gold) }
-        case "div" where n.has("seal") || (n.classes.isEmpty && n.b[2] == 134 && n.b[3] == 134):
-            let it = add(n, r, .seal(SealSpec(bija: n.text, small: n.has("small"))), key: false)
+        case "div" where n.has("seal") || n.has("vow-seal") || (n.classes.isEmpty && n.b[2] == 134 && n.b[3] == 134):
+            let it = add(n, r, .seal(SealSpec(bija: n.text, small: n.has("small"), vow: n.has("vow-seal"))), key: false)
             if n.has("stamped") { stage.set(it, .stamped) }
         case "div" where n.has("plate"):
             let it = add(n, r, .plate(PlateSpec(guardian: .akasagarbha, eyes: [], haze: view.name.hasSuffix("plate-haze"))), key: false)
@@ -336,8 +350,8 @@ final class CatalogBuilder {
             add(n, r, .giftWords(n.kidTexts.isEmpty ? n.text : n.kidTexts.joined(separator: " ")), key: false)
         case "div" where n.kids.count == 2 && n.kids[1].has("deva"):
             add(n, r, .guardianName(name: n.kids[0].text, deva: n.kids[1].text))
-        case "div" where n.kids.count >= 2 && n.kids.allSatisfy({ $0.has("meta") || $0.has("note") }):
-            add(n, r, .caption(n.kidTexts.joined(separator: "\n")))
+        case "div" where n.kids.count == 2 && n.kids[0].has("meta") && (n.kids[1].has("meta") || n.kids[1].has("note")):
+            add(n, r, .caption(n.kids[0].text, n.kids[1].text, note: n.kids[1].has("note")))
         case _ where n.b[2] == 0 && n.b[3] == 0 && n.text.isEmpty && n.kids.isEmpty:
             break   // an empty, sizeless element (the reading's closing div)
         case "div" where view.specimen && !n.kids.isEmpty:
@@ -356,19 +370,32 @@ final class CatalogBuilder {
     }
 
     @discardableResult private func add(_ n: DOMNode, _ r: Region, _ c: Content, x: Bool = true, key: Bool = true) -> Item {
-        let it = stage.add(r, c)
+        let it = stage.add(r, c, fades: n.has("fade"))
         on(it, n)
         match(it, n.e, n.box, x: x, key: key)
         return it
     }
 
+    /// The web's `.fade` without `.on` is not shown yet (04-take's "Take it"); everything else is. The reading's parts
+    /// rise in from `.on` whatever their class.
     private func on(_ it: Item, _ n: DOMNode) {
-        if n.has("on") || n.has("fade") || stage.screens.last?.tags.contains(.reading) == true { stage.set(it, .on) }
+        if !n.has("fade") || n.has("on") || stage.screens.last?.tags.contains(.reading) == true { stage.set(it, .on) }
     }
 
-    private func match(_ it: Item, _ el: String, _ box: CGRect, x: Bool, key: Bool) {
+    private func match(_ it: Item, _ el: String, _ box: CGRect, x: Bool, key: Bool, part: String? = nil) {
         // The specimen sheets (49 to 52) are the gallery's own pages, spaced as it spaces them: drawn, not judged.
-        matches.append(Match(item: it.id, el: el, web: box, x: x, key: key && !view.specimen))
+        matches.append(Match(item: it.id, el: el, web: box, x: x, key: key && !view.specimen, part: part))
+    }
+
+    /// The notice's rest (`.notice-rest`), or the controls sheet's ticks alone: one item, each tick judged as a part, and
+    /// the lit ones (`.tick.on`) on in the drafts.
+    @discardableResult private func ticks(_ n: DOMNode, _ ticks: [DOMNode], _ r: Region, links: [String], buttons: [String],
+                                          foot: String) -> Item {
+        let it = add(n, r, .noticeRest(ticks: ticks.map { $0.kids.last?.text ?? "" }, links: links, buttons: buttons, foot: foot))
+        let lit = Set(ticks.indices.filter { ticks[$0].has("on") })
+        if !lit.isEmpty { drafts.ticks[it.id] = lit }
+        for (i, t) in ticks.enumerated() { match(it, t.e, t.box, x: true, key: true, part: "tick\(i)") }
+        return it
     }
 
     private func afterButton(_ n: DOMNode, in s: Screen) -> Bool {

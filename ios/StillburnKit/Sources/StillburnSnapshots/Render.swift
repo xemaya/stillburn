@@ -41,18 +41,25 @@ struct Variant: Hashable {
     func hash(into h: inout Hasher) { h.combine(name) }
 }
 
-/// One rendered frame: the image, each item's frame in points, and the strings on screen.
+/// One rendered frame: the image, each item's frame in points, its parts' frames ("<item>.<part>"), and the strings on
+/// screen.
 struct Frame {
     let image: CGImage
     let boxes: [Int: CGRect]
+    var parts: [String: CGRect] = [:]
     let texts: [String]
 }
 
-/// Collects the item frames during the render (ImageRenderer lays out once, synchronously).
+/// Collects the item and part frames during the render (ImageRenderer lays out once, synchronously).
 final class BoxProbe {
     var boxes: [Int: CGRect] = [:]
+    var parts: [String: CGRect] = [:]
     func take(_ b: [Int: CGRect]) -> Bool {
         boxes = b
+        return true
+    }
+    func take(parts p: [String: CGRect]) -> Bool {
+        parts = p
         return true
     }
 }
@@ -78,6 +85,12 @@ enum Renderer {
                     Color.clear
                 }
             }
+            .overlayPreferenceValue(PartBoundsKey.self) { anchors in
+                GeometryReader { g in
+                    let _ = probe.take(parts: anchors.mapValues { g[$0] })
+                    Color.clear
+                }
+            }
             .frame(width: size.width, height: size.height)
             .frame(width: size.width, height: height, alignment: .top)
             .background(Palette.night)
@@ -85,7 +98,7 @@ enum Renderer {
         r.scale = scale
         r.proposedSize = ProposedViewSize(width: size.width, height: height)
         guard let image = r.cgImage else { return nil }
-        return Frame(image: image, boxes: probe.boxes, texts: Texts.visible(stage, at: t))
+        return Frame(image: image, boxes: probe.boxes, parts: probe.parts, texts: Texts.visible(stage, at: t))
     }
 
     /// Any SwiftUI view, at a size (sheets, pairs, the icon). `opaque` drops the alpha channel (the App Store refuses
