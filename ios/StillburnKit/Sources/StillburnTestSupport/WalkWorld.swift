@@ -23,7 +23,7 @@ public enum WalkWorld {
             return FakeServer(walk.server, day: day, clock: clock, tokens: tokens, faults: walk.faults ?? [], log: log)
         case "web":
             guard let tape = try? Tape.load(walk.id) else { return NullAPI() }
-            return TapeAPI(tape: tape, log: log ?? RequestLog())
+            return TapeAPI(tape: tape, log: log ?? RequestLog(), clock: clock)
         default:
             return NullAPI()
         }
