@@ -6,10 +6,9 @@
 // What the views read: the seal is the item right after the paper (the web's bare holder, `SealSpec.held`); the
 // flight starts with a `fly` motion on the seal, or else as its hold completes (progress 1, prompt closed), as the web
 // flies it at once. It runs from the seal's own frame to the paper's centre, both read from ItemBoundsKey by the
-// flights layer (FX/Flights); on a stage without that layer PaperView draws it, starting `fallbackGap` plus half the
-// seal's box below the paper's bottom edge. SealView hides. Its progress ring stays full until it stamps. The flow
-// stamps it with `Stage.update` (`stamped`, which writes nothing), posts the `stampSeal` flare on the paper with it
-// (the stamp's time: SealLook.stamp) and fades the paper with `fadeTo(0.35)`.
+// flights layer (FX/Flights), which StageFrame lays over the screens. SealView hides. Its progress ring stays full
+// until it stamps. The flow stamps it with `Stage.update` (`stamped`, which writes nothing), posts the `stampSeal`
+// flare on the paper with it (the stamp's time: SealLook.stamp) and fades the paper with `fadeTo(0.35)`.
 
 import Foundation
 import StillburnFlow
@@ -18,8 +17,6 @@ enum SealAct {
     static let hold = 900.0
     static let flightMs = 500.0
     static let landed = 0.8
-    /// PaperView's flight, on a stage without the flights layer: the S0 column's spacing between items.
-    static let fallbackGap = 18.0
 
     static func paper(before seal: Item, stage: Stage) -> Item? {
         guard let p = SceneScreen.neighbour(stage, seal, -1), case .paper = p.content else { return nil }
@@ -53,12 +50,5 @@ enum SealAct {
     static func flight(t: StageMS, from: StageMS, start: CGPoint, to: CGPoint) -> (centre: CGPoint, scale: Double) {
         let e = along(t: t, from: from)
         return (CGPoint(x: start.x + (to.x - start.x) * e, y: start.y + (to.y - start.y) * e), 1 + (landed - 1) * e)
-    }
-
-    /// PaperView's flight: the seal's distance below the paper's centre and its scale.
-    static func flight(t: StageMS, from: StageMS, paperHeight: Double) -> (below: Double, scale: Double) {
-        let start = paperHeight / 2 + fallbackGap + SealLook.box / 2
-        let e = along(t: t, from: from)
-        return (start * (1 - e), 1 + (landed - 1) * e)
     }
 }

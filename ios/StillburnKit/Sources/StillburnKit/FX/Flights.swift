@@ -4,36 +4,22 @@
 // scale .8, .5 s on cubic-bezier(.4, 0, .2, 1)), stamps there and stays. It fades with its screen and with its own
 // vanish, as the web's holder does inside the screen, and not with the paper's fade to .35.
 //
-// StageFrame applies it with `.sceneFlights(stage:t:)` before its particle overlay. The modifier also sets
-// `\.sceneFlights`, so PaperView does not draw the flight itself; a stage without it gets PaperView's flight, which
-// assumes the column's spacing (SealAct.fallbackGap).
+// StageFrame applies it with `.sceneFlights(stage:t:)` before its particle overlay (lead request 3), so every stage
+// has it and nothing else draws the flight.
 
 import SwiftUI
 import StillburnFlow
 
 extension View {
-    /// Draws the flights from the frames the items publish, and tells the items they need not draw them.
+    /// Draws the flights from the frames the items publish.
     func sceneFlights(stage: Stage, t: StageMS) -> some View {
-        environment(\.sceneFlights, true)
-            .overlayPreferenceValue(ItemBoundsKey.self) { bounds in
-                GeometryReader { proxy in
-                    Flights(stage: stage, t: t, frames: bounds.mapValues { proxy[$0] })
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+        overlayPreferenceValue(ItemBoundsKey.self) { bounds in
+            GeometryReader { proxy in
+                Flights(stage: stage, t: t, frames: bounds.mapValues { proxy[$0] })
             }
-    }
-}
-
-private struct SceneFlightsKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// True under `.sceneFlights`: the flights layer draws what travels between items.
-    var sceneFlights: Bool {
-        get { self[SceneFlightsKey.self] }
-        set { self[SceneFlightsKey.self] = newValue }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 

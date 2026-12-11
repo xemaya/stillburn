@@ -6,8 +6,7 @@
 // What it reads: the content (bija, small, vow, held, stamped) and the item's progress (the hold). `stamped` is the
 // view's state and carries no time: the stamp is the stamp flare the flow posts with it (SealLook.stamp). `held` is
 // clearing.js's bare holder, drawn as the seal itself; in the clearing's seal act the seal flies onto the paper above
-// it (SealAct): the flights layer (or, on a stage without one, PaperView) draws it on its way and where it lands, and
-// it hides here. The vow's seal is the orb's (`.orb(_, vowSeal:)`, drawn by OrbView); a vow seal staged as an item of
+// it (SealAct): the flights layer draws it on its way and where it lands, and it hides here. The vow's seal is the orb's (`.orb(_, vowSeal:)`, drawn by OrbView); a vow seal staged as an item of
 // its own is drawn in its place, unseen until stamped. Every other seal is glyphs.js seal(). Answers `hold`.
 
 import SwiftUI

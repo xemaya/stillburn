@@ -66,11 +66,9 @@ final class ActRig {
         throw RigError.noPrompt
     }
 
-    /// The whole stage at stage time `t`, as the snapshots draw it. `flights`: with the flights layer over it, as
-    /// StageFrame will apply it (the seal act's seal drawn from its own frame).
-    func render(at t: StageMS, metrics: Metrics = .pro, reduce: Bool = false, flights: Bool = false) -> CGImage? {
-        let base = StageView(stage: stage)
-        let view = Group { if flights { base.sceneFlights(stage: stage, t: t) } else { base } }
+    /// The whole stage at stage time `t`, as the snapshots draw it (StageFrame's layers, the flights layer among them).
+    func render(at t: StageMS, metrics: Metrics = .pro, reduce: Bool = false) -> CGImage? {
+        let view = StageView(stage: stage)
             .environment(\.stageTime, .fixed(t))
             .environment(\.metrics, metrics)
             .environment(\.renderMode, .snapshot)
@@ -378,34 +376,35 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
 }
 
 @Test func theSealLeavesFromWhereItStandsAndLandsOnThePapersCentre() async throws {
-    // D measured an 8 pt jump at the start of the flight when its start was assumed. Drawn from the seal's own frame
-    // (the flights layer) or from the column's spacing (PaperView, on a stage without it), the first frame of the
-    // flight is the seal where it stood, and both land in the same place.
-    var landed: [PixelGrid] = []
-    for flights in [true, false] {
-        let sc = ActRig()
-        try await sc.open()
-        sc.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
-        let seal = sc.add(.seal(SealSpec(bija: try MarkFixture.bija(), held: true)))
-        sc.at(1000)
-        let hold = Task { try await sc.stage.hold(seal, ms: SealAct.hold) }
-        let p = try await sc.prompt(on: seal)
-        sc.at(1890)
-        sc.stage.press(p.id, .progress(1))
-        let standing = try #require(sc.render(at: 1895, reduce: true, flights: flights).flatMap(PixelGrid.init))
-        sc.at(1900)
-        sc.stage.answer(p.id, .held([SealAct.hold]))
-        try await hold.value
-        #expect(SealAct.flightStart(seal: seal, stage: sc.stage, t: 1900) == 1900)
-        let leaving = try #require(sc.render(at: 1900, reduce: true, flights: flights).flatMap(PixelGrid.init))
-        let moved = leaving.differing(from: standing)
-        #expect(moved < 300, "flights \(flights): \(moved) pixels moved as the flight began")
-        let midway = try #require(sc.render(at: 2150, reduce: true, flights: flights).flatMap(PixelGrid.init))
-        #expect(midway.differing(from: standing) > 1000, "flights \(flights): on its way")
-        landed.append(try #require(sc.render(at: 2400, reduce: true, flights: flights).flatMap(PixelGrid.init)))
-    }
-    let apart = landed[0].differing(from: landed[1])
-    #expect(apart < 300, "\(apart) pixels apart where the two flights land")
+    // D measured an 8 pt jump at the start of the flight when its start was assumed. The flights layer StageFrame lays
+    // over the screens draws it from the seal's own frame: the first frame of the flight is the seal where it stood,
+    // it moves on, and once landed it stays.
+    let sc = ActRig()
+    try await sc.open()
+    sc.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
+    let seal = sc.add(.seal(SealSpec(bija: try MarkFixture.bija(), held: true)))
+    sc.at(1000)
+    let hold = Task { try await sc.stage.hold(seal, ms: SealAct.hold) }
+    let p = try await sc.prompt(on: seal)
+    sc.at(1890)
+    sc.stage.press(p.id, .progress(1))
+    let standing = try #require(sc.render(at: 1895, reduce: true).flatMap(PixelGrid.init))
+    sc.at(1900)
+    sc.stage.answer(p.id, .held([SealAct.hold]))
+    try await hold.value
+    #expect(SealAct.flightStart(seal: seal, stage: sc.stage, t: 1900) == 1900)
+    let leaving = try #require(sc.render(at: 1900, reduce: true).flatMap(PixelGrid.init))
+    let moved = leaving.differing(from: standing)
+    #expect(moved < 300, "\(moved) pixels moved as the flight began")
+    let midway = try #require(sc.render(at: 2150, reduce: true).flatMap(PixelGrid.init))
+    #expect(midway.differing(from: standing) > 1000, "on its way")
+    let landed = try #require(sc.render(at: 2400, reduce: true).flatMap(PixelGrid.init))
+    #expect(landed.differing(from: midway) > 300, "it goes on to the paper")
+    let after = try #require(sc.render(at: 2600, reduce: true).flatMap(PixelGrid.init))
+    #expect(after.differing(from: landed) < 300, "landed, it stays")
+    // Midway it is between where it stood and the paper's centre, and between its size and .8 of it.
+    let f = SealAct.flight(t: 2150, from: 1900, start: CGPoint(x: 201, y: 560), to: CGPoint(x: 201, y: 440))
+    #expect(f.centre.y > 440 && f.centre.y < 560 && f.scale > SealAct.landed && f.scale < 1)
 }
 
 // MARK: The acts
@@ -467,8 +466,9 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     frames.append(try sc.frame("seal-100"))
     expectProgress(frames, "seal")
     // Landed: on the paper's centre, at .8 of its size.
-    let f = SealAct.flight(t: 1900 + 500, from: 1900, paperHeight: 78)
-    #expect(abs(f.below) < 1e-9 && abs(f.scale - 0.8) < 1e-9)
+    let to = CGPoint(x: 201, y: 440)
+    let f = SealAct.flight(t: 1900 + 500, from: 1900, start: CGPoint(x: 201, y: 560), to: to)
+    #expect(abs(f.centre.x - to.x) < 1e-9 && abs(f.centre.y - to.y) < 1e-9 && abs(f.scale - 0.8) < 1e-9)
 }
 
 @Test func theUntieAct() async throws {
