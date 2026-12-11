@@ -29,6 +29,22 @@ import StillburnFlow
         covered = host.covered
     }
 
+    /// The app's minute timer while the scene is active -> host.dayTick() (3.10): the 04:00 turn, the three-hour
+    /// disclosure (R19) and the outbox's due records. StillburnRoot runs it in a task that ends when the scene leaves
+    /// active, so a phone in a pocket is not woken.
+    public func ticking() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(Self.untilNextMinute(Date())))
+            if Task.isCancelled { return }
+            host.dayTick()
+        }
+    }
+
+    /// Seconds from `now` to just past the next minute of the wall clock, so 04:00 is seen at 04:00 and not a minute on.
+    nonisolated static func untilNextMinute(_ now: Date) -> Double {
+        60 - now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) + 0.25
+    }
+
     /// Reduce Motion halves waits and fades (Q32): the live clock's pace follows the system setting.
     public func reduceMotion(_ on: Bool) {
         guard let live = host.stage.clock as? LiveClock, live.pace == .normal || live.pace == .reduced else { return }

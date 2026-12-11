@@ -1,7 +1,7 @@
 // The public entry for the app target (D; architecture.md 3.12): the stage at the screen's size and safe areas
 // (Metrics), the bridge from the system's accessibility settings into `\.access` (R8), the item views' actions
-// (`\.stageActions`, S0 review D2), the scene phase, the no-person line (chrome), the privacy cover and, in DEBUG, the
-// panel. Fonts are registered before the first frame.
+// (`\.stageActions`, S0 review D2), the scene phase and the minute timer while active, the no-person line (chrome),
+// the privacy cover and, in DEBUG, the panel. Fonts are registered before the first frame.
 
 import SwiftUI
 import StillburnFlow
@@ -46,6 +46,7 @@ public struct StillburnRoot: View {
         .environment(\.stageActions, model.actions)
         .preferredColorScheme(.dark)
         .onChange(of: phase) { _, p in model.onScenePhase(p) }
+        .task(id: phase) { if phase == .active { await model.ticking() } }
         .onChange(of: reduceMotion) { _, on in model.reduceMotion(on) }
     }
 }

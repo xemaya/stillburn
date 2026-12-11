@@ -69,7 +69,8 @@ enum Live {
 }
 
 /// The outbox's records in outbox.json beside phone.json, written whole and atomically, protected while the phone
-/// is locked. A D-private stand-in: StillburnFlow declares OutboxStore but no file store (LEAD REQUEST).
+/// is locked. An interim stand-in until stream C's `FileOutboxStore(directory:)` (StillburnFlow/Store/Outbox.swift)
+/// lands: then delete this class, and `Services.live` uses C's under the same name and initialiser (LEAD REQUEST 4).
 final class FileOutboxStore: OutboxStore {
     private let url: URL
 
