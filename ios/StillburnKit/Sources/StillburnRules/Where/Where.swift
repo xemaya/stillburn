@@ -47,12 +47,24 @@ public enum Where {
 
     // native: no-country
     /// Whether anything says where the phone is: a storefront, a zone that names a place, or a language with a region.
+    /// A script alone ("zh-Hans", "sr-Latn") says nothing, so with a silent zone it gets the no-country lines.
     public static func knowsCountry(storefront: String?, zone: String, languages: [String]) -> Bool {
         if storefront != nil || !SILENT.test(zone) { return true }
-        return languages.contains { tag in
-            let parts = tag.unicodeScalars.split(omittingEmptySubsequences: false) { $0 == "-" || $0 == "_" }
-            return parts.count > 1 && !parts[1].isEmpty
+        return languages.contains(where: hasRegion)
+    }
+
+    /// A BCP 47 region in a language tag: a subtag after the first that is two ASCII letters or three ASCII digits
+    /// ("zh-Hant-TW", "es-419"). A four-letter script and longer variants are passed over; nothing after a singleton
+    /// (an extension or private use, "-u-", "-x-") counts.
+    static func hasRegion(_ tag: String) -> Bool {
+        let letter = { (u: Unicode.Scalar) in (0x41...0x5A).contains(u.value) || (0x61...0x7A).contains(u.value) }
+        let digit = { (u: Unicode.Scalar) in (0x30...0x39).contains(u.value) }
+        for part in tag.unicodeScalars.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "-" || $0 == "_" }).dropFirst() {
+            if part.count == 1 { return false }
+            if part.count == 2, part.allSatisfy(letter) { return true }
+            if part.count == 3, part.allSatisfy(digit) { return true }
         }
+        return false
     }
 
     /// CRISIS.lines[c]; `other` is the international directory.
