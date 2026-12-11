@@ -171,6 +171,35 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     #expect(d.kinds == [.lightLamp, .tend])
 }
 
+/// Merge review 10: a script's tend goes behind its lamp's queued tend. While that one cannot be sent, the script's
+/// call is not sent either: it fails as offline, and the script queues it behind. Sent first, it would land, and the
+/// earlier night would then be refused (400 input) and lost.
+@Test func aScriptsTendGoesBehindItsLampsQueuedTend() async throws {
+    let d = try await Desk(faults: [WalkFault(call: "tend", status: 503)])
+    let sealed = d.today
+    let id = try await d.server.lightLamp(d.lampRequest(sealed)).id
+    var lamp = storedLamp(sealed: sealed, id: id)
+    lamp.local = UUID()
+    d.phone.set { [lamp] in $0.lamp = lamp }
+    let api = FlushingAPI(d.server, outbox: d.outbox, spawn: { body in Task { await body() } })
+    // Night 2 was tended with no network: its tend waits.
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: sealed.plus(1)), lamp: lamp.local, at: d.clock.now()))
+    let before = d.log.entries.count
+    // Night 3: the queued tend goes first and is kept (a 503); tonight's is not sent, and the script queues it.
+    let tonight = TendRequest(id: id, day: sealed.plus(2))
+    #expect(await failure { _ = try await api.tend(tonight) } == .offline(.notConnectedToInternet))
+    #expect(d.calls(from: before) == ["POST /api/lamp/tend 503"])
+    d.outbox.enqueue(.tend(tonight, lamp: lamp.local, at: d.clock.now()))
+    // Night 4: both queued nights land first, in order, then tonight's.
+    d.clock.advance(86_400)
+    #expect(try await api.tend(TendRequest(id: id, day: sealed.plus(3))) == .tended(night: 4, missed: false))
+    #expect(d.calls(from: before) == ["POST /api/lamp/tend 503", "POST /api/lamp/tend 200", "POST /api/lamp/tend 200",
+                                      "POST /api/lamp/tend 200"])
+    #expect(d.outbox.isEmpty && d.outbox.dropped.isEmpty)
+    // A lamp with nothing queued is sent at once.
+    #expect(try await api.tend(TendRequest(id: id, day: sealed.plus(4))) == .tended(night: 5, missed: false))
+}
+
 // MARK: - Backoff
 
 @Test func withinALaunchARecordIsTriedAtOnceThenAfter30sTwoMinutesTenMinutesThenOncePerLaunch() async throws {
@@ -370,6 +399,9 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     #expect(aside.allSatisfy { FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path) })
     // Nothing else in the folder is the phone's to erase.
     try Data("{}".utf8).write(to: dir.appendingPathComponent("phone.unreadable.notes.json"))
+    // A purchase refused as another account's, kept beside the outbox (review 11).
+    FileOutboxStore(directory: dir).saveRefusals([7: clock.now()])
+    #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("refused.json").path))
     let phone = FilePhoneStore(directory: dir)
     let outbox = Outbox(store: FileOutboxStore(directory: dir), api: server, day: clock)
     outbox.attach(phone: phone)
@@ -388,7 +420,7 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     outbox.clear()
     tokens.clear()
 
-    for name in ["phone.json", "outbox.json", "session"] + aside {
+    for name in ["phone.json", "outbox.json", "session", "refused.json"] + aside {
         #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path), "\(name)")
     }
     #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("phone.unreadable.notes.json").path))

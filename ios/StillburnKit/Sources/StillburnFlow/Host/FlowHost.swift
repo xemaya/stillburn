@@ -70,6 +70,7 @@ public final class FlowHost {
                                               onWallet: { [box] w in box.host?.counted(w) })
         coordinator.spawn = { [weak stage] body in _ = stage?.spawn { await body() } }
         coordinator.now = { [day = services.day] in day.now() }
+        coordinator.refusals = services.outbox.store as? RefusalStore
         purchases = coordinator
         var given = services
         given.verify = { [coordinator] p in await coordinator.verify(p) }

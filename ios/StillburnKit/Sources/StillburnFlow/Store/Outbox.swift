@@ -63,15 +63,40 @@ public protocol OutboxStore: AnyObject {
     func save(_ records: [OutboxRecord])
 }
 
+/// 403 `account` refusals (E6): when each unfinished transaction was last refused, kept across launches so that it is
+/// sent at most once a day, not at every cold launch (merge review 11). FileOutboxStore keeps them beside outbox.json.
+public protocol RefusalStore: AnyObject {
+    func loadRefusals() -> [UInt64: Date]
+    func saveRefusals(_ refusals: [UInt64: Date])
+}
+
 /// `outbox.json` in the given folder (Application Support/Stillburn in the app): complete file protection, excluded
-/// from backup. An unreadable file reads as empty.
-public final class FileOutboxStore: OutboxStore {
+/// from backup. An unreadable file reads as empty. The purchase refusals are `refused.json` beside it.
+public final class FileOutboxStore: OutboxStore, RefusalStore {
     private let directory: URL
     private let url: URL
+    private let refusalsURL: URL
 
     public init(directory: URL) {
         self.directory = directory
         url = directory.appendingPathComponent("outbox.json")
+        refusalsURL = directory.appendingPathComponent("refused.json")
+    }
+
+    public func loadRefusals() -> [UInt64: Date] {
+        guard let data = try? Data(contentsOf: refusalsURL),
+              let byName = try? JSONDecoder().decode([String: Date].self, from: data) else { return [:] }
+        return Dictionary(byName.compactMap { k, v in UInt64(k).map { ($0, v) } }, uniquingKeysWith: { a, _ in a })
+    }
+
+    public func saveRefusals(_ refusals: [UInt64: Date]) {
+        if refusals.isEmpty {
+            try? FileManager.default.removeItem(at: refusalsURL)
+            return
+        }
+        let byName = Dictionary(refusals.map { (String($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        guard let data = try? JSONEncoder().encode(byName) else { return }
+        try? ProtectedFile.write(data, to: refusalsURL, in: directory)
     }
 
     public func load() -> [OutboxRecord] {
@@ -184,11 +209,26 @@ public final class Outbox {
         store.save(records)
     }
 
-    /// Erase everything (R6): nothing queued for an erased account is ever sent.
+    /// Erase everything (R6): nothing queued for an erased account is ever sent, and the purchase refusals kept
+    /// beside the queue go too.
     public func clear() {
         store.save([])
+        (store as? RefusalStore)?.saveRefusals([:])
         tried = [:]
         noNetwork = []
+    }
+
+    /// Records of this server lamp wait in the queue: by the id in their body, or by their lamp on the phone.
+    public func holds(lamp id: String) -> Bool {
+        let local = phone?.get().lamp.flatMap { $0.id == id ? $0.local : nil }
+        return store.load().contains { r in
+            if let local, r.lamp == local { return true }
+            switch r.kind {
+            case .tend: return (try? JSONDecoder().decode(TendBody.self, from: r.body))?.id == id
+            case .close: return (try? JSONDecoder().decode(CloseBody.self, from: r.body))?.id == id
+            case .profile, .lightLamp: return false
+            }
+        }
     }
 
     /// Then once per launch.
@@ -409,7 +449,8 @@ public final class Outbox {
 
 /// The API the scripts call (FlowHost wraps Services.api in it): every call goes through unchanged, and after any
 /// call that succeeds, the outbox is flushed in a tracked task when it holds records (5.4: "after any successful
-/// call"). Events are not counted: they never say whether they arrived. The outbox itself calls the plain API.
+/// call"). Events are not counted: they never say whether they arrived. The outbox itself calls the plain API. A tend
+/// or close waits behind its lamp's queued records (merge review 10).
 public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public let inner: StillburnAPI
     let outbox: Outbox
@@ -445,8 +486,23 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public func restate(_ r: RestateRequest) async throws -> RestateResult { try await pass { try await inner.restate(r) } }
     public func reading(_ r: ReadingRequest) async throws -> ReadingResult { try await pass { try await inner.reading(r) } }
     public func lightLamp(_ r: LampRequest) async throws -> LampLitResponse { try await pass { try await inner.lightLamp(r) } }
-    public func tend(_ r: TendRequest) async throws -> TendResult { try await pass { try await inner.tend(r) } }
-    public func close(_ r: CloseRequest) async throws -> CloseResponse { try await pass { try await inner.close(r) } }
+    public func tend(_ r: TendRequest) async throws -> TendResult {
+        try await behindItsLamp(r.id)
+        return try await pass { try await inner.tend(r) }
+    }
+    public func close(_ r: CloseRequest) async throws -> CloseResponse {
+        try await behindItsLamp(r.id)
+        return try await pass { try await inner.close(r) }
+    }
+
+    /// A script's tend or close goes behind its lamp's queued records (merge review 10): the outbox sends them first,
+    /// and while one is still queued this call is not sent. It fails as offline, so the script queues it behind them;
+    /// sent first, it would land before an earlier night, which the server then refuses (400 input).
+    @MainActor private func behindItsLamp(_ id: String) async throws {
+        guard outbox.holds(lamp: id) else { return }
+        await outbox.flush(force: true, wait: true)
+        guard !outbox.holds(lamp: id) else { throw APIFailure.offline(.notConnectedToInternet) }
+    }
     public func verifyPurchase(_ signedTransaction: String) async throws -> VerifyResponse {
         try await pass { try await inner.verifyPurchase(signedTransaction) }
     }
