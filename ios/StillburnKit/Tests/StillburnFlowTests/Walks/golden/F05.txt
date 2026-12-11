@@ -187,12 +187,12 @@
  106476  + p.voice.small "Then say it your way."
  106476  + textarea.tell max=240
  106476  + button.btn "This is it"
- 108836  text "SENTINEL-TOLD my own words for it, plainly"
+ 108836  text "My own words for it, plainly"
  108836  event confirm attempt=2 edited=true
  108836  api POST /api/event {"name":"confirm","props":{"attempt":2,"edited":true}} -> 200
  109396  screen centred
  109396  + div.meta "The matter"
- 109396  + p.matter "SENTINEL-TOLD my own words for it, plainly"
+ 109396  + p.matter "My own words for it, plainly"
  109396  + div.seal.small "ह्रीः"
  110296  stamped #3
  110296  fx flare #3 stampMatter
@@ -208,7 +208,7 @@
  115536  api POST /api/event {"name":"plan","props":{"act":"none","occasion":false,"route":"knot"}} -> 200
  117036  tap
  117036  remove #3
- 117036  api POST /api/reading {"door":"love","grade":"drawn","line":"SENTINEL-TOLD my own words for it, plainly","matter":"<id:1>","object":"lamp","shadow":"left","still":false,"text":"SENTINEL-TOLD the matter in her words"} -> 200
+ 117036  api POST /api/reading {"door":"love","grade":"hand","line":"My own words for it, plainly","matter":"<id:1>","object":"lamp","shadow":"left","still":false,"text":"SENTINEL-TOLD the matter in her words"} -> 200
  117596  screen centred
  117596  + svg.ring natal=15
  117596  + div.fade [div.meta "Your star" | div.note "Antares, the red star of Scorpius"]
@@ -230,17 +230,17 @@
  127259  vanish #4 400
  127659  + p.voice.small "Tonight the sky stands at The Maiden. For you, an Edge night."
  132839  remove #2
- 132839  + div.fade [div.meta "Lot 55 · Full Noon" | div.meta "Cast from the night, your star, and your words"]
+ 132839  + div.fade [div.meta "Lot 54 · Thunder Over the Lake" | div.meta "Cast from the night, your star, and your words"]
  132899  on #7
  134299  hint "Tap to go on" @135498.6666666667
  136399  tap
  136399  remove #8
- 136399  event reading grade=drawn lot=55 source=model
- 136399  api POST /api/event {"name":"reading","props":{"grade":"drawn","lot":55,"source":"model"}} -> 200
+ 136399  event reading grade=hand lot=54 source=model
+ 136399  api POST /api/event {"name":"reading","props":{"grade":"hand","lot":54,"source":"model"}} -> 200
  136959  screen scroll.reading
  136959  + div.meta "Your reading · Dec 10"
- 136959  + div.lotline [svg.hexagram [1 0 1 1 0 0] moving=1 | div [div.meta "Lot 55 · Full Noon" | div.meta.red "Light Drawn Off" | div.note "Something is drawing off your light."]]
- 136959  + p.poem "The sun at noon, thunder and lightning. Use the light while it is full."
+ 136959  + div.lotline [svg.hexagram [1 1 0 1 0 0] moving=6 | div [div.meta "Lot 54 · Thunder Over the Lake" | div.meta.red "Your Hand on It" | div.note "Slow, but it is in your hands."]]
+ 136959  + p.poem "Thunder over the lake, the water stirred. The right door does not need forcing."
  136959  + div.rule
  136959  + h1.blockname "The Hollow on your project"
  136959  + p.verdict "There is a hollow where an answer should be, and you keep calling into it. You came on an Edge night, when everything feels one step from falling. It is not. Your work went up the stairs under another name, and it is not the measure of you."
@@ -269,7 +269,7 @@
  146059  clicked Send it off
  146619  screen centred
  146619  + p.voice.small "See it out like an old guest, with courtesy. Send it on its way."
- 146619  + div.paperline "SENTINEL-TOLD my own words for it, plainly"
+ 146619  + div.paperline "My own words for it, plainly"
  148479  hint "Swipe it up and away" @149678.6666666667
  149079  remove #3
  149207  swipe
@@ -286,7 +286,7 @@
  157627  + div.orb.flicker
  157627  + div.meta "Night 1 of 7"
  157627  + div.nights lit=1
- 157627  api POST /api/lamp {"block":"hollow","door":"love","grade":"drawn","loosenNight":5,"lot":55,"matter":"<id:1>","remedy":"sendoff","sealedDay":"2026-12-10","shadow":"left"} -> 201
+ 157627  api POST /api/lamp {"block":"hollow","door":"love","grade":"hand","loosenNight":5,"lot":54,"matter":"<id:1>","remedy":"sendoff","sealedDay":"2026-12-10","shadow":"left"} -> 201
  157627  store lamp
  157627  event lamp night=1
  157627  + p.voice.small "I'll keep it lit while you sleep. Come back tomorrow night, and we'll tend it. You took the lamp before you knew why."
@@ -300,5 +300,5 @@
  165147  + div.meta "Night 1 of 7"
  165147  + div.nights lit=1
  165147  + p.voice.small "The lamp is lit. Come back tomorrow night."
- 165147  + div.note "SENTINEL-TOLD my own words for it, plainly"
+ 165147  + div.note "My own words for it, plainly"
  165147  park

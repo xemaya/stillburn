@@ -1,6 +1,6 @@
 {
   "id": "F05",
-  "sources": "08f6a35033aa45c3b87751fee040e699f6d708fc27c778852082cd0ad2437138",
+  "sources": "5e0a0ac84a15330e6735aea7003dcce981142edb75c79218b9bdaedb4a73e5df",
   "server": {
     "ai": true,
     "model": "fake",
@@ -332,7 +332,7 @@
     {
       "method": "POST",
       "path": "/api/reading",
-      "body": "{\"door\":\"love\",\"grade\":\"drawn\",\"line\":\"SENTINEL-TOLD my own words for it, plainly\",\"matter\":\"<id:2>\",\"object\":\"lamp\",\"shadow\":\"left\",\"still\":false,\"text\":\"SENTINEL-TOLD the matter in her words\"}",
+      "body": "{\"door\":\"love\",\"grade\":\"hand\",\"line\":\"My own words for it, plainly\",\"matter\":\"<id:2>\",\"object\":\"lamp\",\"shadow\":\"left\",\"still\":false,\"text\":\"SENTINEL-TOLD the matter in her words\"}",
       "status": 200,
       "response": {
         "block": "hollow",
@@ -358,7 +358,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"reading\",\"props\":{\"grade\":\"drawn\",\"lot\":55,\"source\":\"model\"}}",
+      "body": "{\"name\":\"reading\",\"props\":{\"grade\":\"hand\",\"lot\":54,\"source\":\"model\"}}",
       "status": 200,
       "response": {
         "ok": true
@@ -376,7 +376,7 @@
     {
       "method": "POST",
       "path": "/api/lamp",
-      "body": "{\"block\":\"hollow\",\"door\":\"love\",\"grade\":\"drawn\",\"loosenNight\":5,\"lot\":55,\"matter\":\"<id:2>\",\"remedy\":\"sendoff\",\"sealedDay\":\"2026-12-10\",\"shadow\":\"left\"}",
+      "body": "{\"block\":\"hollow\",\"door\":\"love\",\"grade\":\"hand\",\"loosenNight\":5,\"lot\":54,\"matter\":\"<id:2>\",\"remedy\":\"sendoff\",\"sealedDay\":\"2026-12-10\",\"shadow\":\"left\"}",
       "status": 201,
       "response": {
         "id": "<id:3>",
