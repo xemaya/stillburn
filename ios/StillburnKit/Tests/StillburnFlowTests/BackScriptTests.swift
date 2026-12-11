@@ -27,7 +27,7 @@ private let f02Told = "SENTINEL-TOLD the matter in her words"
     #expect(world.phone.get().lamp?.id == TapeAPI.uuid(3))
 
     let want = try goldenLines("F02", from: "109696  screen centred", through: "157247  park", api: true)
-    let got = pendingLamp(Array(h.lines.drop { $0 != "109696  screen centred" })).map(asTheWebSigns)
+    let got = pendingLamp(Array(h.lines.drop { $0 != "109696  screen centred" }))
     #expect(want.count == 93)
     #expect(got == want, "\(firstDifference(got, want))")
 }
@@ -97,7 +97,7 @@ func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
     let golden = try Walk.load(c.walk).golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
     let from = try #require(golden.first { $0.hasSuffix("  screen centred") && golden.contains($0) && $0 > "" && golden.firstIndex(of: $0)! > golden.firstIndex { $0.contains("  api POST /api/reading ") }! })
     let want = try goldenLines(c.walk, from: from, through: "  park", api: true)
-    let got = pendingLamp(Array(h.lines.drop { $0 != from })).map(asTheWebSigns)
+    let got = pendingLamp(Array(h.lines.drop { $0 != from }))
     #expect(want.count > 60 && got == want, "\(firstDifference(got, want))")
 }
 
@@ -128,7 +128,7 @@ func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
     #expect(world.phone.get().lamp?.night == 2)
 
     let want = renumbered(try goldenLines("N02", from: "157247  screen night", through: "194223  park", api: true))
-    let got = renumbered(Array(h.lines.drop { $0 != "157247  screen night" }).map(asTheWebSigns))
+    let got = renumbered(Array(h.lines.drop { $0 != "157247  screen night" }))
     #expect(want.count == 71)
     #expect(got == want, "\(firstDifference(got, want))")
 }
@@ -176,8 +176,7 @@ func everyLaterNightWritesItsWalksLines(_ id: String) async throws {
         let launchLines = Array(golden[relaunches[k - 1]..<end])
         let boot = try #require(launchLines.firstIndex { $0.contains("  api GET /api/me ") })
         var want = renumbered(withoutThePreviewNote(Array(launchLines[(boot + 1)...]).filter { !$0.isEmpty }))
-        let bija = state.chart.map { GUARDIANS[$0.guardian].bija } ?? ""
-        var got = renumbered(asTheWebSigns(h.lines, bija: bija))
+        var got = renumbered(h.lines)
         if launch.until != "park" {
             // Stopped at a prompt: the web's lines end there, and the doors after a closed lamp are B's.
             let n = min(got.count, want.count)
@@ -420,53 +419,6 @@ final class BackWorld {
         let day = WalkDayClock(start: try walk.startDate, zone: try walk.timeZone, clock: h.clock)
         return BackWorld(flow: try backFlow(h, walk, api, phone: logged, day: day), api: api, phone: logged, day: day)
     }
-}
-
-/// The lines Content still signs its own way, as the web does (LEAD REQUESTS C-9, C-12, C-19): the reading's chart line
-/// `div.meta "…"`, the gift box one item with its note and buttons, the gift's words a `div.giftline` each. A no-op
-/// once the lead's changes land (the paper's, C-1, landed in 9536648).
-func asTheWebSigns(_ line: String) -> String {
-    var s = line.replacingOccurrences(of: "  + p.bychart ", with: "  + div.meta ")
-    // LEAD REQUEST 6: the clearing's seal sits in a holder of its own; LEAD REQUEST 7: the lights are `div.gather`
-    // with the orb inside.
-    if let r = s.range(of: "  + div.seal \""), s.hasSuffix("\"") {
-        s = String(s[..<r.lowerBound]) + "  + div [div.seal \"" + String(s[r.upperBound...]) + "]"
-    }
-    s = s.replacingOccurrences(of: "  + div.lights n=70", with: "  + div.gather [div.orb]")
-    // C-19: the gift box is one item on the web, the field with its note and its two buttons.
-    if s.hasSuffix("  + input max=90") {
-        s = s.replacingOccurrences(of: "  + input max=90",
-                                   with: "  + div.giftbox.fade [input max=90 | div.note \"\(GIFT.note)\" | div.row [\(GIFT.give) | \(GIFT.skip)]]")
-    }
-    // C-12: the gift's words, a line each.
-    if let r = s.range(of: "  + div.giftwords \""), s.hasSuffix("\"") {
-        let t = String(s[r.upperBound..<s.index(before: s.endIndex)])
-        s = String(s[..<r.lowerBound]) + "  + div.giftwords [" + Flow.wrap(t, 24).map { "div.giftline \"\($0)\"" }.joined(separator: " | ") + "]"
-    }
-    return s
-}
-
-/// asTheWebSigns over a transcript, with what one line cannot show: the vow's words when the vow is returned (C-12)
-/// fade in (an `on` line follows them), dimmed, `div.giftwords.fade [div.giftline.dim "…" | …]`; and the vow's seal,
-/// set into the lamp as the words reach it (C-5), is inside the orb on the web, which writes the orb once with it
-/// and once more as it turns gold, where Content writes the gold alone.
-func asTheWebSigns(_ lines: [String], bija: String = "") -> [String] {
-    var out: [String] = []
-    let signed = lines.map(asTheWebSigns)
-    for (i, line) in signed.enumerated() {
-        var l = line
-        if l.contains("  + div.giftwords ["), i + 1 < signed.count, signed[i + 1].contains("  on #") {
-            l = l.replacingOccurrences(of: "  + div.giftwords [", with: "  + div.giftwords.fade [")
-                .replacingOccurrences(of: "div.giftline \"", with: "div.giftline.dim \"")
-        }
-        if let r = l.range(of: "  update #1 div.orb.gold"), r.upperBound == l.endIndex, i > 0, signed[i - 1].contains("  remove #") {
-            let seal = " [div.vow-seal.small \"\(bija)\"]"
-            out.append(String(l[..<r.lowerBound]) + "  update #1 div.orb.flicker" + seal)
-            l += seal
-        }
-        out.append(l)
-    }
-    return out
 }
 
 /// Deviation storekit-shop: the app's shop has no preview note (VOW.preview, the web's stand-in for the App Store). Its

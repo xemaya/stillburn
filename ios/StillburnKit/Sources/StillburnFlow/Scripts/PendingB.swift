@@ -33,20 +33,19 @@ extension Flow {
     }
 
     // PENDING-B: help.js crisis()
-    /// When the words are heavier than a lamp can hold.
+    /// When the words are heavier than a lamp can hold. helpLines appends its parts to the page, each its own item.
     func pendingCrisis() async throws {
         let el = try await screen(.help)
-        pendingHelpLines(el.main, body: CRISIS.body)
+        for part in pendingHelpBox(body: CRISIS.body).parts { add(el.main, part) }
         let back = add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: CRISIS.back, quiet: true)])))
         try await clicked(back.button(0))
     }
 
     // PENDING-B: help.js helpLines(el, { body })
-    /// The lines where she is. B's reads the storefront first (Where.helpCountry); this one the zone and languages.
-    /// The body is the view's (Content.helpLines carries none yet).
-    @discardableResult func pendingHelpLines(_ r: Region, body: String) -> Item {
-        let country = Where.countryOf(zone: s.day.zone.identifier, languages: s.languages)
-        return add(r, .helpLines(country: country, lines: Where.lines(for: country), emergency: Where.emergency(for: country)))
+    /// The lines where she is. B's reads the storefront first (Where.helpCountry); this one the zone and languages, as
+    /// the web's countryOf().
+    func pendingHelpBox(body: String) -> HelpBox {
+        HelpBox.at(Where.countryOf(zone: s.day.zone.identifier, languages: s.languages), body: body)
     }
 
     // PENDING-B: consent.js legalLinks()

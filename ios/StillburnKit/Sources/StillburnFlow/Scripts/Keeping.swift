@@ -95,8 +95,9 @@ extension Flow {
         let step = try await choose(ways)
         guard step == .stop, let stop else { return step }
         // Her words stay here from now on. The button goes quiet while the server is asked (no line: the web's
-        // `disabled` is not in a signature), and the view is drawn again with her new answer.
-        quietly(stop, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.stop, quiet: true, disabled: true, left: true)])))
+        // `disabled` is not in a signature, and Stage.update writes only a changed one), and the view is drawn again
+        // with her new answer.
+        update(stop, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.stop, quiet: true, disabled: true, left: true)])))
         _ = try await answerNotice(version: me?.ai.version ?? AI_NOTICE.version, yes: false)
         return .main
     }
@@ -158,17 +159,19 @@ extension Flow {
         }
     }
 
-    /// The erase buttons, off while the server is asked and on again if it fails (no line, as the web's `disabled`).
+    /// The erase buttons, off while the server is asked and on again if it fails (no line: the web's `disabled` is not
+    /// in a signature).
     private func set(_ no: Item, _ yes: Item, disabled: Bool) {
-        quietly(no, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.forgetNo, disabled: disabled, left: true)])))
-        quietly(yes, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.forgetYes, quiet: true, disabled: disabled, left: true,
-                                                                   danger: true)])))
+        update(no, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.forgetNo, disabled: disabled, left: true)])))
+        update(yes, to: .buttons(ButtonGroup(buttons: [ButtonSpec(label: KEEPING.forgetYes, quiet: true, disabled: disabled, left: true,
+                                                                  danger: true)])))
     }
 
     // js: keeping.js#helpView 51fb7bc2
     func helpView(_ sheet: Screen) async throws -> KeepingStep {
         view(sheet)
-        pendingHelpLines(sheet.main, body: KEEPING.helpBody)
+        // help.js helpLines filled into the sheet's div.help.helpbox: one item (keeping.js:133-135).
+        add(sheet.main, .helpLines(pendingHelpBox(body: KEEPING.helpBody)))
         try await clicked(button(sheet, KEEPING.back, quiet: true).button(0))
         return .main
     }

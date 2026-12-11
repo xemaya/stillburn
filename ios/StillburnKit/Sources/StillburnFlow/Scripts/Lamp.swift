@@ -255,7 +255,7 @@ extension Flow {
         // Her matter, as she confirmed it, goes into the lamp.
         let words = Self.wrap(lamp.reading.line, 26).filter { !$0.isEmpty }
         if !words.isEmpty {
-            let shown = stage.add(room.slot, .giftWords(words.joined(separator: " ")), fades: true)
+            let shown = stage.add(room.slot, .giftWords(lines: words, vow: true), fades: true)
             try await wait(60)
             set(shown, .on)
             try await wait(2200)
@@ -264,14 +264,16 @@ extension Flow {
             remove(shown)
         }
 
-        // The lamp goes up, and the guardian's seal closes over where it stood: the seal goes into the lamp's own item
-        // on the web (LEAD REQUEST C-5); E draws it from this part, the vow seal on the orb's screen.
+        // The lamp goes up, and the guardian's seal closes over where it stood: the seal goes into the orb, under its
+        // flicker, then the flicker comes off (gold names it then); `away` is the orb's own class, not in a signature.
         let bija = chart.map { GUARDIANS[$0.guardian].bija } ?? ""
-        let seal = part(el.main, .seal(SealSpec(bija: bija, small: true, vow: true)))
-        update(view.hit, to: .orb(.gold))
+        let vs = SealSpec(bija: bija, small: true, vow: true)
+        update(view.hit, to: .orb(.flicker, vowSeal: vs))
+        update(view.hit, to: .orb(.gold, vowSeal: vs))
         quietly(view.hit, .away)
         try await wait(1100)
-        if let seal { quietly(seal, .stamped) }
+        // Stamped: the view's state, no line.
+        update(view.hit, to: .orb(.gold, vowSeal: SealSpec(bija: bija, small: true, vow: true, stamped: true)))
         stage.fx.post(.flare(item: view.hit.id, use: .stampVow))
         update(view.meta, to: .meta(VOW.meta, red: false))
         closeLamp(lamp, .returned, today)
@@ -307,8 +309,7 @@ extension Flow {
         keepingEntry(el)
         if let chart {
             // Stamped before it is put down: born so, no line.
-            let seal = add(el.main, .seal(SealSpec(bija: GUARDIANS[chart.guardian].bija, small: true)))
-            quietly(seal, .stamped)
+            add(el.main, .seal(SealSpec(bija: GUARDIANS[chart.guardian].bija, small: true, stamped: true)))
         }
         try await say(el.main, VOW.rest, style: .small).done
         let go = add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: VOW.bring, quiet: true)])))
@@ -390,8 +391,13 @@ extension Flow {
     /// checked on this phone for a crisis.
     func giveToLamp(_ room: LampRoom) async throws -> Given {
         try await speak(room, GIFT.ask)
-        let box = stage.add(room.below, .field(FieldSpec(label: GIFT.placeholder, placeholder: GIFT.placeholder, maxLength: 90,
-                                                         multiline: false, kind: .gift)), fades: true)
+        // One item: the input, the note under it, and Give (off until there are words, the view's) / Not tonight.
+        let box = stage.add(room.below, .giftBox(FieldSpec(label: GIFT.placeholder, placeholder: GIFT.placeholder, maxLength: 90,
+                                                           multiline: false, kind: .gift),
+                                                 note: GIFT.note,
+                                                 buttons: ButtonGroup(buttons: [ButtonSpec(label: GIFT.give, disabled: true),
+                                                                                ButtonSpec(label: GIFT.skip, quiet: true)])),
+                            fades: true)
         try await wait(60)
         set(box, .on)
         // Give, with her words, or Not tonight (nil).
@@ -402,7 +408,7 @@ extension Flow {
 
         // The words, a line at a time, rise into the lamp, and are gone.
         let lines = Self.wrap(given, 24)
-        let shown = replace(box, with: .giftWords(given))
+        let shown = replace(box, with: .giftWords(lines: lines, vow: false))
         try await stage.vanish(regionItems(room.slot), ms: 400)
         try await wait(400)
         stage.fx.post(.dissolve(item: shown.id, words: lines, to: room.view.hit.id, style: .gift))

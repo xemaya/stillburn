@@ -72,14 +72,15 @@ extension Flow {
     private func sealAct(_ el: Screen, line: String, guardian: GuardianKey, ready: Line, hintText: String) async throws {
         let paper = add(el.main, .paper(PaperSpec(lines: [line])))
         // The web's holder (`h('div', {}, seal)`), right after the paper: E flies the seal from it once the hold is done.
-        let s = add(el.main, .seal(SealSpec(bija: GUARDIANS[guardian].bija)))
+        let bija = GUARDIANS[guardian].bija
+        let s = add(el.main, .seal(SealSpec(bija: bija, held: true)))
         try await ready.done
         let hl = holdHint(el.main, hintText, delay: 1200)
         try await hold(s, ms: 900, hint: hl)
         hl.clear()
         try await wait(480)
-        // The web stamps the seal inside its holder: no line.
-        quietly(s, .stamped)
+        // The web stamps the seal inside its holder: the view's state, no line.
+        update(s, to: .seal(SealSpec(bija: bija, held: true, stamped: true)))
         stage.fx.post(.flare(item: paper.id, use: .stampSeal))
         try await wait(1200)
         quietly(paper, .fadeTo(0.35), ms: 1000)
@@ -164,7 +165,7 @@ extension Flow {
 
 // The oracle writes a line for a class on an item and for a change of its signature, nothing else: a class on an
 // element inside an item, a style transition, an element appended inside another item. The views still need those
-// changes, so they go on the item without a line. LEAD REQUESTS C-2 and C-3 ask for them on Stage.
+// changes, so they go on the item without a line. LEAD REQUESTS C-2, C-3 and C-10 ask for them on Stage.
 
 extension Flow {
     /// A class the web puts on an element inside the item (the seal in its holder, the ring's own name, the gathered
@@ -178,12 +179,6 @@ extension Flow {
     /// motion for the views, no line and no wait.
     func quietly(_ i: Item, _ m: Motion, ms: StageMS) {
         i.motion.append(MotionRun(motion: m, at: stage.clock.now, ms: ms))
-    }
-
-    /// A change the web makes that no signature shows (a button's `disabled`): the item's content for the views, no
-    /// line (LEAD REQUEST C-4 asks Stage.update to log only a changed signature).
-    func quietly(_ i: Item, to c: Content) {
-        i.content = c
     }
 
     /// An element the web appends inside another item (reading.js's big lot, in the ring's centre). The oracle sees
