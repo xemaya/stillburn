@@ -67,7 +67,9 @@ extension Flow {
         if let mark { try await giveMark(mark, lampLit: reading.remedy == .lamp) }
         var lit = reading
         lit.mark = mark.map { ReadingMark(label: $0.label, day: $0.day) }
-        try await firstLamp(reading: lit, warm: warm)
+        // native: paywall-402. A lamp the server would not light, set down at the next lamp, rests her as lampFor's
+        // does: the sanctuary, then the doors (C10).
+        guard try await firstLamp(reading: lit, warm: warm) else { return .rested }
         return .done
     }
 
@@ -104,6 +106,9 @@ extension Flow {
         let saved = s.phone.get()
         // A lamp still burning is tended. Once it closes (returned or tied), she can bring something else.
         if let lamp = saved.lamp { try await nightly(lamp) }
+        // native: disclosure. A lamp that closed at launch (tied the night before, or closed by reconcile) is let go
+        // with no screen of nightly's, so the doors are this night's first screen (C09).
+        if stage.disclosureAt == nil { disclose() }
 
         var warm = saved.warm
         let chart: Chart

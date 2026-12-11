@@ -36,15 +36,13 @@ extension Flow {
     }
 
     // js: lamp.js#firstLamp 5dfa1533
-    /// Light the first lamp, and keep it. Ends at rest (parked); returns only if a 402 sent her to the sanctuary and she
-    /// chose to bring something else.
-    public func firstLamp(reading: StoredReading, warm: Warm?) async throws {
+    /// Light the first lamp, and keep it. Ends at rest (parked). Returns false, with no lamp kept, when a 402 sent her
+    /// to the next lamp and she set it down (deviation paywall-402), or when the lamp is gone from the phone by the time
+    /// she rests: boot then rests her in the sanctuary, as after lampFor, and she can bring something else (C10).
+    @discardableResult public func firstLamp(reading: StoredReading, warm: Warm?) async throws -> Bool {
         let el = try await screen()
         lampView(el, 1)
-        guard try await light(reading) else {
-            try await sanctuary()
-            return
-        }
+        guard try await light(reading) else { return false }
         // The lamp she took in the warm-up foretold this one: said of her first lamp only.
         let first = (s.phone.get().past ?? []).isEmpty
         event(.lamp)
@@ -52,7 +50,7 @@ extension Flow {
         if first, warm?.object == .lamp, reading.remedy != .lamp { words.append(READING.foretold(.lamp)) }
         try await say(el.main, words.joined(separator: " "), style: .small, stagger: 1400).done
         try await tap(el.main, text: INLINE.rest)
-        guard let lamp = s.phone.get().lamp else { return }
+        guard let lamp = s.phone.get().lamp else { return false }
         try await resting(lamp)
     }
 
