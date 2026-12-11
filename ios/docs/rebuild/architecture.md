@@ -107,7 +107,7 @@ Each criterion is scored 1–10, higher is better. For "Risk", 10 means the lowe
 | Flow model | A line-by-line async script port onto `Stage`. Each script file is `extension Flow` | A mechanical web oracle, and a proven prototype |
 | Lunar calendar | The app reads `LunarTable.generated.swift` (2,489 rows, 1900–2100, made by JavaScriptCore). A test walks all 73,414 days against Foundation, so an iOS ICU change is noticed. The web is unchanged unless the user decides (open question Q2) | Today's answers match Safari and the Hong Kong Observatory, and a future OS cannot move a user's mansion |
 | Network deadline | `Deadline.unscaled(16_000)` for the reading. The request timeout is 20 s, above the server's 15 s model timeout | Reduce Motion must not cut the model's time in half |
-| Background | `.inactive`: privacy cover, and the `LiveClock` pauses. `.background`: touches are cancelled and nothing else. `.active`: resume, flush the outbox, resend unfinished purchases, read `/api/me` and reconcile. Restart only if the civil night changed while the script was parked (resting or sanctuary), or when the 04:00 timer fires while parked | Same as the web mid-flow; the app re-routes overnight |
+| Background | `.inactive`: privacy cover, and the `LiveClock` pauses. `.background`: touches are cancelled and nothing else. `.active`: resume, flush the outbox, resend unfinished purchases, read `/api/me` and reconcile. Restart only if the civil night changed while the script was parked (the main screen, the lamp lit until tomorrow night), or when the 04:00 timer fires while parked | Same as the web mid-flow; the app re-routes overnight |
 | Session token | `TokenStore`, default a file (D3 a). `KeychainTokenStore` exists but is not wired | Matches the privacy page |
 | Notice-version mismatch | The AI counts as off. The notice is not shown again | Her words are never sent under a notice she was not shown |
 | `finish()` | 200 → yes. 400 `purchase` with reason `bundle`, `environment`, `product`, `quantity` or `format` → yes. Any other 400 reason (`root`, `chain`, `intermediate`, `leaf`, `expired`, `key`, `signature`, `der`) → no. 403 `account` → no, retried at most daily, until server change #6. 409 `owned` → yes. 401 → no: rejoin, then retry. 429, 503, other 5xx and offline → no | Contract §4.5 for 400; E6 for 403 |
@@ -1115,7 +1115,7 @@ public final class FlowHost {
 }
 ```
 
-Each script file is `extension Flow`, one per JS module. Functions keep the JS names: `arrival()`, `inviteGuardian()`, `askAndRead()`, `doors()`, `shadows(_:)`, `notice()`, `tell(_:)`, `confirm(...)`, `theirStar(...)`, `turnAndRead(...)`, `showReading(...)`, `clearing(...)`, `clearAgain(...)`, `giveMark(...)`, `firstLamp(...)`, `resting(_:)`, `nightly(_:)`, `seventh(...)`, `returnVow(...)`, `shop()`, `sanctuary()`, `closeLamp(...)`, `letGo(...)`, `keepingEntry()` and the rest. Each carries a `// js: <file>#<fn> <hash>` marker (§4.4).
+Each script file is `extension Flow`, one per JS module. Functions keep the JS names: `arrival()`, `inviteGuardian()`, `askAndRead()`, `doors()`, `shadows(_:)`, `notice()`, `tell(_:)`, `confirm(...)`, `theirStar(...)`, `turnAndRead(...)`, `showReading(...)`, `clearing(...)`, `clearAgain(...)`, `giveMark(...)`, `firstLamp(...)`, `resting(_:)`, `nightly(_:)`, `seventh(...)`, `returnVow(...)`, `shop()`, `home()`, `closeLamp(...)`, `letGo(...)`, `keepingEntry()` and the rest. Each carries a `// js: <file>#<fn> <hash>` marker (§4.4).
 
 Banned in `Scripts/` by the lint:
 
@@ -1577,6 +1577,7 @@ One walk file drives two runners:
 | `"sheet": {"open": "keeping"}` | Opens the corner sheet at the next prompt |
 | `until` | `park`, `end`, or `prompt:<n>` |
 | `advance` | Ends the launch (the run is cancelled, as a kill), moves the day clock, and boots a new `Flow` with the same stores and server state |
+| `cleared` | `true` on a later launch: before it boots, the phone forgets everything it keeps but its session. The oracle drops the page's storage and keeps its cookie (iOS clears a page's storage after a week unused); `WalkRunner` clears `PhoneState` and the outbox and keeps the token (a reinstall, the Keychain kept). Nothing in the transcript says so (walk F26) |
 | `{"phase": "background"}` … `{"phase": "active"}` | R5. Sent to `FlowHost.scene` at the next prompt without ending the launch: the cover, the clock pause, the foreground flush, resend and reconcile, the night check. `ios` walks only (the web has no lifecycle) |
 | `{"tick": "04:01"}` | R5. Moves the day clock to that time (the next day if needed) while parked and calls `host.dayTick()`. `ios` walks only |
 | `server.offers`, `server.canPay` | R4. `"fail"` or `"empty"` App Store offers, and `canMakePayments` false, for `FakePurchases` |
@@ -1738,14 +1739,14 @@ Web golden unless marked **ios**.
 | F04 | Probe (`needMore`) → option → line → yes; and "None of these" |
 | F05 | Two rejections → say it your way |
 | F06 | A template line rejected once → say it your way |
-| F07 | Crisis caught on the phone → help → "I'm safe" → doors; `crisis where=phone` sent once |
+| F07 | Crisis caught on the phone → help → "I'm safe" → the main screen; `crisis where=phone` sent once |
 | F08 | Crisis from `restate`, and from `reading` (the server counted it; the phone sends nothing) |
 | F09 | Each local `DeclineKind` (6); declined by the server |
 | F10 | Route `when`, one walk per `Act` (5) |
 | F11 | Route `between`: their birthday given; "I don't" → knot |
 | F12 | Occasion at 0, 1, 2, 6, 7 and 30 days |
 | F13 | F13a: the reading answers after 17 s, which is still inside the 16 s wait (it starts once the sky has turned), so the model's reading is used; the late path itself is ClockTests' reading race. F13b: reading 500 → the phone's own reading |
-| F14 | Balance 0: the doors note, the paywall's packs, "Not now" → sanctuary → bring something. The web golden stops short of buying: the web has no App Store (its preview gift button and notes are not in the app, `storekit-shop`), so buying is P01 (R4). Today's web keeps the lamp on the phone after a 402; the **ios** variant F14b covers `paywall-402` |
+| F14 | Balance 0: the doors say a new matter needs a lamp of its own, and she is heard as ever. The web golden stops at "Is this it?": the paywall after it is the app's own (its preview gift button and notes are not in the app, `storekit-shop`), so the packs, "Not now" and buying are P01–P07 (R4). Today's web keeps the lamp on the phone after a 402; the **ios** variant F14b covers `paywall-402`: "Not now" → the main screen → bring something → the doors |
 | F15 | The gate under the invite policy: wrong code, 429, right code |
 | F16 **ios** | Under 18 by days (`age-day`), including a 29 February birth |
 | F17 | Each remedy act (6) |
@@ -1761,7 +1762,7 @@ Web golden unless marked **ios**.
 | N04 | Missed nights |
 | N05 | Crisis words given to the lamp: help, nothing sent |
 | N06 | Night 7 is the night to act (route `when`) → the question waits for the night after |
-| N07 | Vow "yes" → return the vow → the shop's packs → `VOW.later` → sanctuary; and `VOW.bring` → doors. Buying in the shop is P05 (R4) |
+| N07 | Vow "yes" → return the vow → the shop's packs → `VOW.later` → the main screen → bring something → doors. Buying in the shop is P05 (R4) |
 | N08 | Vow "no" → let go |
 | N09 | "Not yet" → tied |
 | N10 | Eighth day, vow undecided |
@@ -1775,6 +1776,10 @@ Web golden unless marked **ios**.
 | F19b | Erase everything fails (the server answers 503): the `forgetFailed` status line, both buttons back, nothing wiped; then it succeeds → `relaunch` → arrival (R6) |
 | F24 | A boot error (the second `/api/me` after the gate fails) → the error screen, "Something went quiet. Come back in a moment." (web golden) (R5) |
 | F24b **ios** | The same, then a tap restarts; and again, `{"phase": "background"}` + `{"phase": "active"}` restarts (`err-retry`) (R5) |
+| F24c | No server for a moment is not no account (`accountOrNone`): two `/api/me` calls lost on the way, asked again after 1 s and 2 s; the third answers 401, and only then the invitation |
+| F24d | The server out of reach at launch (`accountOrNone`): `/api/me` lost five times, asked again after 1, 2, 4 and 8 s → the error screen, never the invitation |
+| F25 | "Not tonight" at every step before her words (`notNow`): back from the doors, the shadows and the telling, each time to the main screen; `notnow` says where |
+| F26 | The phone forgets her, the server does not: a week on, the phone keeps only its session (`cleared`); `/api/me` gives back her guardian and star, never the birth date, and she comes back to the main screen instead of the arrival |
 | N15 | Sealed on 2027-02-06, the 2027 new year, where Node's and Apple's lunar calendars disagree: the golden must hold Apple's lot (the oracle's lunar shim, R14) |
 | N16 | The mark again from the lamp at rest: the `MARK.again(label)` button → the sheet (`showMark`) → keep it (share sheet answered kept) → close; once more after a relaunch the same night (R11) |
 | P06 **ios** (C) | The App Store can't be reached: the paywall's packs show without a price, buying is off, "Not now" works; on the next try the offers load (R4) |
@@ -1922,7 +1927,7 @@ View-only deviations never reach a transcript.
 | `menu-everywhere` (view) | The menu entry in the chrome on every screen after the first run (E12) | Review 4.3 / 5.1.1 | Chrome (D) |
 | `hold-a11y` (view) | Every hold and gesture has an accessibility action | Accessibility | E; the mapping is `A11yReplies`, unit-tested (R10) |
 | `privacy-cover` (view) | The ground covers the stage while the app is not active; her words carry `.privacySensitive()` | E3 | `FlowHost.covered` (C), `PrivacyCover`, fields (D) |
-| `disclosure` (view) | A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording `COPY-PENDING` (Q13, D8). Drawn by the chrome from `stage.disclosureAt` until `stage.disclosureEnd` (her first answer to a prompt opened after the raise), so goldens stay the web's | map-requirements 2.3 (state laws on companion chatbots; doc 14 §6.3 #2; doc 12 §9) | `Native.swift` raises it at `nightly` (B), the three-hour timer (C, `FlowHost`), the line (D, Chrome); walk N17 (R19) |
+| `disclosure` (view) | A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording `COPY-PENDING` (Q13, D8). Drawn by the chrome from `stage.disclosureAt` until `stage.disclosureEnd` (her first answer to a prompt opened after the raise), so goldens stay the web's | map-requirements 2.3 (state laws on companion chatbots; doc 14 §6.3 #2; doc 12 §9) | `Native.swift` raises it on the first screen of every launch (B, `Boot.swift`), the three-hour timer (C, `FlowHost`), the line (D, Chrome); walk N17 (R19) |
 | web-first items | About (D4, Q5), Report (D9, Q14, S10), the Lamps page and "Set this lamp down" (D4, Q5, S9), changing the birth date (D27, Q39), the account code (D28, Q40), Apple's refund link (E15) are not in the web. Each comes from `copy.js` and keeping.js once the user adds it there, and is ported like any script; only if one must be native-only does it become a `Native.swift` function on `SheetStage` with an `.ios` golden. `LinkTarget.refund` already exists | Product decisions pending | B, D (R19) |
 | `keyboard-lift` (view) | The lamp room and the telling screen keep their buttons above the keyboard | map-look 7.5 | D |
 | `oracle-gap` | A walk whose gesture the shim cannot drive (listed per walk) | Tooling | B |
