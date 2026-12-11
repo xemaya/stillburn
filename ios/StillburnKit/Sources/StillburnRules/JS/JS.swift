@@ -39,12 +39,48 @@ public enum JS {
         return out
     }
 
-    /// String.prototype.toLowerCase: the full Unicode mappings with Final_Sigma ("ΟΔΟΣ" -> "οδος", "İ" -> "i̇"),
-    /// through NSString, which applies the context the Swift standard library leaves out.
-    public static func lower(_ s: String) -> String { NSString(string: s).lowercased }
+    /// String.prototype.toLowerCase as JavaScriptCore does it, through ICU's root locale: each scalar's full lowercase
+    /// mapping ("İ" -> "i̇"), and a capital sigma as the final one at the end of a word (Final_Sigma: a cased letter
+    /// before it and none after, case-ignorable scalars passed over both ways, as ICU passes them). The mappings and
+    /// both properties agree with ICU's on every scalar on this OS, and StillburnParity compares the whole function.
+    /// Neither NSString nor String.lowercased() will do: NSString reads the word's end its own way, and copying with
+    /// NSString(string:) drops a leading U+FEFF; the standard library has no Final_Sigma.
+    public static func lower(_ s: String) -> String {
+        let u = Array(s.unicodeScalars)
+        var out = String.UnicodeScalarView()
+        out.reserveCapacity(u.count)
+        for i in u.indices {
+            let v = u[i].value
+            if v < 0x80 { out.append(v >= 0x41 && v <= 0x5A ? Unicode.Scalar(UInt8(v + 0x20)) : u[i]) }
+            else if v == 0x3A3, !casedBeside(u, i, step: 1), casedBeside(u, i, step: -1) { out.append("\u{3C2}") }
+            else { out.append(contentsOf: u[i].properties.lowercaseMapping.unicodeScalars) }
+        }
+        return String(out)
+    }
 
-    /// String.prototype.toUpperCase: the full mappings ("ß" -> "SS").
-    public static func upper(_ s: String) -> String { NSString(string: s).uppercased }
+    /// String.prototype.toUpperCase: each scalar's full uppercase mapping ("ß" -> "SS"). ICU's root locale reads no
+    /// context when upper-casing.
+    public static func upper(_ s: String) -> String {
+        var out = String.UnicodeScalarView()
+        for u in s.unicodeScalars {
+            let v = u.value
+            if v < 0x80 { out.append(v >= 0x61 && v <= 0x7A ? Unicode.Scalar(UInt8(v - 0x20)) : u) }
+            else { out.append(contentsOf: u.properties.uppercaseMapping.unicodeScalars) }
+        }
+        return String(out)
+    }
+
+    /// ICU's isFollowedByCasedLetter: from `i`, one way, past every case-ignorable scalar (a scalar that is both, such
+    /// as U+0345 or a modifier letter, counts as case-ignorable), is the next one cased?
+    static func casedBeside(_ u: [Unicode.Scalar], _ i: Int, step: Int) -> Bool {
+        var j = i + step
+        while j >= 0, j < u.count {
+            let p = u[j].properties
+            if !p.isCaseIgnorable { return p.isCased }
+            j += step
+        }
+        return false
+    }
 
     /// String.prototype.length: UTF-16 code units.
     public static func length(_ s: String) -> Int { s.utf16.count }

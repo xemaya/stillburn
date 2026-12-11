@@ -27,12 +27,14 @@ public enum Safety {
     }
 
     static let notLetterOrNumber: NSRegularExpression = {
-        do { return try NSRegularExpression(pattern: "[^\\p{L}\\p{N}]+") } catch { preconditionFailure("Safety: \(error)") }
+        // Private use is never a letter or a number to JavaScriptCore; Apple's ICU calls 36 of its own (U+F882 ...) letters.
+        let privateUse = "\\x{E000}-\\x{F8FF}\\x{F0000}-\\x{FFFFD}\\x{100000}-\\x{10FFFD}"
+        do { return try NSRegularExpression(pattern: "[[^\\p{L}\\p{N}][\(privateUse)]]+") } catch { preconditionFailure("Safety: \(error)") }
     }()
 
     // js: safety.js#normalised 1e208267
     /// Lower-cased as JS does, apostrophes dropped, every run of what is not a letter or a number (by code point, the
-    /// system ICU's Unicode, as JavaScriptCore reads \p{L}\p{N}) turned to one space, trimmed.
+    /// system ICU's Unicode, as JavaScriptCore reads \p{L}\p{N}; private use is neither) turned to one space, trimmed.
     public static func normalised(_ text: String) -> String {
         var s = JS.lower(text)
         s.unicodeScalars.removeAll { $0 == "\u{2019}" || $0 == "'" }

@@ -19,6 +19,8 @@ import Testing
     var misses = Misses("normalised")
     for r in f["normalised"].array { misses.same(Safety.normalised(r[0].string!), r[1], "\(r[0])") }
     misses.expectNone(atLeast: 15)
+    // Private use is never a letter: Apple's ICU calls U+F8A1 one, JavaScriptCore does not (StillburnParity).
+    #expect(Safety.normalised("x\u{1FA1}\u{F8A1}?\u{E444}H").unicodeScalars.elementsEqual("x\u{1FA1} h".unicodeScalars))
 }
 
 @Test func declineOf() throws {
