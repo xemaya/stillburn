@@ -50,6 +50,14 @@ nonisolated private final class Seen: @unchecked Sendable {
     enc.outputFormatting = [.sortedKeys]
     #expect(String(decoding: try enc.encode(FunnelEvent.shadow(.love, .left).request), as: UTF8.self)
             == #"{"name":"shadow","props":{"door":"love","shadow":"left"}}"#)
+    // The main screen's events (51d7779), with the props app.js EVENTS keeps.
+    #expect(String(decoding: try enc.encode(FunnelEvent.home(dust: 2, lamp: .due).request), as: UTF8.self)
+            == #"{"name":"home","props":{"dust":2,"lamp":"due"}}"#)
+    #expect(String(decoding: try enc.encode(FunnelEvent.dust(level: 3).request), as: UTF8.self) == #"{"name":"dust","props":{"level":3}}"#)
+    #expect(String(decoding: try enc.encode(FunnelEvent.notnow(where: "door").request), as: UTF8.self)
+            == #"{"name":"notnow","props":{"where":"door"}}"#)
+    #expect(FunnelEvent.appear.request.name == "appear" && FunnelEvent.appear.request.props == nil)
+    #expect(FunnelEvent.ask.request.name == "ask" && FunnelEvent.ask.request.props == nil)
     #expect(EventValue.word("Love letters").isKept == false)
     #expect(EventValue.word(String(repeating: "a", count: 25)).isKept == false)
 }

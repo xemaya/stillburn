@@ -148,7 +148,8 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
 
     public func me() async throws -> MeResponse? {
         let a = try await exchange(.me, nil)
-        guard (200..<300).contains(a.status) else { return nil }
+        // As HTTPStillburnAPI: nil only on a 401; any other error throws.
+        if a.status == 401 { return nil }
         return try WireCodec.decode(MeResponse.self, status: a.status, data: a.data)
     }
 
@@ -629,9 +630,12 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
         guard let id = b["id"]?.string, let i = lamps.firstIndex(where: { $0.id == id && $0.user == user }) else {
             throw Halt(404, "lamp")
         }
+        // The lamp waits for her through missed nights, however many (server 1eb0923): a lamp no longer lit tends no
+        // more, and any day from its sealed day on is taken.
+        if lamps[i].status != "lit" { throw Halt(409, lamps[i].status) }
         let day = b["day"]?.string.flatMap(DayKey.init)
         let since = day.map { DayKey.daysBetween(lamps[i].sealed, $0) } ?? -1
-        guard let day, (0...14).contains(since), let last = lamps[i].tends.last else { throw Halt(400, "input") }
+        guard let day, since >= 0, let last = lamps[i].tends.last else { throw Halt(400, "input") }
         if last.day == day { return Answer(status: 200, json: ["night": .int(last.night), "already": .bool(true)], user: user) }
         let gap = DayKey.daysBetween(last.day, day)
         if gap < 0 { throw Halt(400, "input") }
@@ -653,7 +657,8 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
         guard let last = lamp.tends.last, last.night >= 7 else { throw Halt(409, "not yet") }
         let day = b["day"]?.string.flatMap(DayKey.init)
         let after = day.map { DayKey.daysBetween(last.day, $0) } ?? -1
-        guard let day, after >= (outcome == "returned" ? 1 : 0), after <= 30 else { throw Halt(400, "input") }
+        // However long after the seventh night (server 1eb0923).
+        guard let day, after >= (outcome == "returned" ? 1 : 0) else { throw Halt(400, "input") }
         lamps[i].status = outcome
         lamps[i].closedDay = day
         return Answer(status: 200, json: ["status": .string(outcome)], user: user)
@@ -681,8 +686,9 @@ public final class FakeServer: StillburnAPI, @unchecked Sendable {
 
     /// app.js EVENTS: the funnel events and the props each may carry.
     static let events: [String: [String]] = [
-        "arrive": ["hour"], "breath": ["bucket"], "take": ["object", "switched"], "birth": [], "wipe": [], "eyes": [],
-        "seal": [], "door": ["door", "hit"], "shadow": ["door", "shadow"], "tell": ["words"],
+        "arrive": ["hour"], "breath": ["bucket"], "take": ["object", "switched"], "birth": [], "appear": [], "seal": [],
+        "wipe": [], "eyes": [], "home": ["dust", "lamp"], "dust": ["level"], "ask": [], "notnow": ["where"],
+        "door": ["door", "hit"], "shadow": ["door", "shadow"], "tell": ["words"],
         "restate": ["source", "attempt"], "confirm": ["attempt", "edited"], "turn": [], "reading": ["source", "grade", "lot"],
         "clear": ["remedy"], "lamp": ["night"], "tend": ["night"], "vow": ["answer"], "crisis": ["where"],
         "decline": ["where"], "plan": ["route", "act", "occasion"], "between": ["given"], "mark": ["saved"],

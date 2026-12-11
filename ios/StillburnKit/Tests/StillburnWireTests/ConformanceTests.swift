@@ -167,8 +167,9 @@ nonisolated enum ConformanceCase: String, CaseIterable, Sendable {
         #expect(try await b.api.me()?.litLamp?.id == second.id)
     }
 
-    /// Tend: 0 to 14 days after sealing, never back, the same day `already`, after the seventh `done`. Close: not
-    /// before the seventh tend; tied from that day, returned from the next, both until 30 days later.
+    /// Tend: from the sealed day on, never back, however late (the lamp waits through missed nights, server 1eb0923),
+    /// the same day `already`, after the seventh `done`, and 409 with its status once the lamp is closed. Close: not
+    /// before the seventh tend; tied from that day, returned from the next, however late.
     @MainActor static func windows(_ b: Backend) async throws {
         try await b.newAccount()
         let d = b.today
@@ -176,7 +177,6 @@ nonisolated enum ConformanceCase: String, CaseIterable, Sendable {
         #expect(await failure { _ = try await b.api.close(CloseRequest(id: id, outcome: .tied, day: d)) } == .server(.notYet), "\(b.name)")
         #expect(try await b.api.tend(TendRequest(id: id, day: d)) == .already(night: 1), "\(b.name)")
         #expect(await failure { _ = try await b.api.tend(TendRequest(id: id, day: d.plus(-1))) } == .server(.input), "\(b.name)")
-        #expect(await failure { _ = try await b.api.tend(TendRequest(id: id, day: d.plus(15))) } == .server(.input), "\(b.name)")
         #expect(try await b.api.tend(TendRequest(id: id, day: d.plus(2))) == .tended(night: 2, missed: true), "\(b.name)")
         #expect(try await b.api.tend(TendRequest(id: id, day: d.plus(2))) == .already(night: 2), "\(b.name)")
         #expect(await failure { _ = try await b.api.tend(TendRequest(id: id, day: d.plus(1))) } == .server(.input), "\(b.name)")
@@ -187,14 +187,19 @@ nonisolated enum ConformanceCase: String, CaseIterable, Sendable {
         #expect(await failure { _ = try await b.api.tend(TendRequest(id: "not-a-lamp", day: d)) } == .server(.lampNotFound), "\(b.name)")
         let seventh = d.plus(7)
         #expect(await failure { _ = try await b.api.close(CloseRequest(id: id, outcome: .returned, day: seventh)) } == .server(.input))
-        #expect(await failure { _ = try await b.api.close(CloseRequest(id: id, outcome: .tied, day: seventh.plus(31))) } == .server(.input))
-        #expect(await failure { _ = try await b.api.close(CloseRequest(id: id, outcome: .returned, day: seventh.plus(31))) } == .server(.input))
-        let closed = try await b.api.close(CloseRequest(id: id, outcome: .returned, day: seventh.plus(1)))
-        #expect(closed.status == .returned && closed.already != true, "\(b.name)")
-        let again = try await b.api.close(CloseRequest(id: id, outcome: .tied, day: seventh.plus(1)))
+        let closed = try await b.api.close(CloseRequest(id: id, outcome: .returned, day: seventh.plus(31)))
+        #expect(closed.status == .returned && closed.already != true, "\(b.name): no latest day")
+        let again = try await b.api.close(CloseRequest(id: id, outcome: .tied, day: seventh.plus(32)))
         #expect(again.status == .returned && again.already == true, "\(b.name)")
+        #expect(await failure { _ = try await b.api.tend(TendRequest(id: id, day: seventh.plus(32))) }
+                == .server(.unexpected(status: 409, code: "returned")), "\(b.name): a closed lamp tends no more")
         #expect(await failure { _ = try await b.api.close(CloseRequest(id: "not-a-lamp", outcome: .tied, day: d)) } == .server(.lampNotFound))
         #expect(try await b.api.me()?.lamps.first { $0.id == id }?.status == .returned)
+
+        // A lamp left untended for two weeks still waits: the next tend is its second night, missed.
+        _ = try await b.api.verifyPurchase(b.mint(.one, account: b.account()))
+        let late = try await b.api.lightLamp(b.lamp(d)).id
+        #expect(try await b.api.tend(TendRequest(id: late, day: d.plus(15))) == .tended(night: 2, missed: true), "\(b.name)")
     }
 
     /// 40 restatements and 12 readings a UTC day for each person; the next is 429 `limit`.

@@ -24,7 +24,7 @@ const web = path.join(repo, 'web', 'js');
 
 /** The async flow (design-script 2.6): the modules hand-ported to Scripts/ and the Stage. */
 export const FLOW = ['main.js', 'opening.js', 'asking.js', 'consent.js', 'paywall.js', 'help.js', 'reading.js', 'clearing.js',
-  'mark.js', 'lamp.js', 'keeping.js', 'ui.js'];
+  'mark.js', 'lamp.js', 'home.js', 'keeping.js', 'ui.js'];
 
 /** Never ported, each for its reason (4.4). */
 export const ALLOW = {

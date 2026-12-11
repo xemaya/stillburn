@@ -137,7 +137,9 @@ extension Flow {
             case .again:
                 continue
             case .rested:
-                try await sanctuary()
+                // Interim (C, catch-up): the sanctuary is gone (lamp.js 51d7779), so a set-down goes back to the main
+                // screen. B's port of the main.js loop replaces this.
+                _ = try await home()
                 continue
             case .done:
                 return

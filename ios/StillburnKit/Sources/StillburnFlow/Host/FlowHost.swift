@@ -8,7 +8,8 @@
 // - restart(): the web's location.replace / reload: cancel, await, stage.clear(), `relaunch`, new Flow, the launch's
 //   work, boot.
 // - scene(): the privacy cover and the live clock's pause; on the return to .active: the boot error screen retries
-//   (err-retry); a flow parked in resting or the sanctuary whose civil night changed while away starts again;
+//   (err-retry); a flow parked on the main screen (a lamp lit until tomorrow night, nothing to choose) whose civil
+//   night changed while away starts again;
 //   otherwise the outbox is flushed, unfinished purchases sent again, /api/me read and reconciled (resume-active).
 // - dayTick(): the app's minute timer (walks send `tick`): the 04:00 turn restarts a parked flow, the "no person on
 //   the other side" line is raised again after three hours in one sitting (R19), and the outbox sends what is due.
@@ -176,9 +177,9 @@ public final class FlowHost {
         return run
     }
 
-    /// The resting lamp's "See your mark again" (lamp.js resting): Flow.showMark over the parked screen, a
-    /// ledger-tracked child run kept as `menu`, since one sheet opens at a time (mark.js `showing`, keeping.js
-    /// `openSheet`). Nil when the lamp gave no mark.
+    /// The main screen's "See your mark again" (home.js): Flow.showMark over the main screen, a ledger-tracked child
+    /// run kept as `menu`, since one sheet opens at a time (mark.js `showing`, keeping.js `openSheet`). Nil when the
+    /// lamp gave no mark.
     @discardableResult public func openMark() -> Spawned<Void>? {
         if let menu, menu.result == nil { return menu }
         let phone = flow.s.phone.get()
@@ -208,7 +209,8 @@ public final class FlowHost {
 
     // MARK: Inside
 
-    /// The flow waits in resting or the sanctuary (lamp.js resting(), the sanctuary's park).
+    /// The flow rests on the main screen with nothing to choose: a lamp lit until tomorrow night (home.js, whose
+    /// promise never settles then).
     var parked: Bool {
         stage.prompts.contains { if case .parked = $0.ask { return true } else { return false } }
     }

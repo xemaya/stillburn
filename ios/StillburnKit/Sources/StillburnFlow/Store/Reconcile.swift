@@ -58,9 +58,9 @@ public enum Reconcile {
     }
 
     /// How a lit lamp the phone let go is closed again today, or nil when the server would refuse it: 409 `not yet`
-    /// below its seventh night (its tends were refused past day 14), 400 `input` outside the days after its last tend
-    /// (app.js POST /api/lamp/close). Sent anyway, it would be dropped again at each return. That lamp stays lit there
-    /// until it lapses.
+    /// below its seventh night (its tends were lost), 400 `input` before the day after its last tend when returned
+    /// (app.js POST /api/lamp/close; since server 1eb0923 there is no latest day). Sent anyway, it would be dropped again
+    /// at each return. That lamp stays lit there until another is lit after 14 untended days, which lapses it.
     static func resendable(_ lit: LampDTO, _ gone: PastOutcome, today: DayKey) -> CloseOutcome? {
         let outcome: CloseOutcome
         switch gone {
@@ -69,7 +69,7 @@ public enum Reconcile {
         case .lapsed, .unknown: return nil
         }
         let after = DayKey.daysBetween(lit.lastDay, today)
-        guard lit.night >= 7, after >= (outcome == .returned ? 1 : 0), after <= 30 else { return nil }
+        guard lit.night >= 7, after >= (outcome == .returned ? 1 : 0) else { return nil }
         return outcome
     }
 

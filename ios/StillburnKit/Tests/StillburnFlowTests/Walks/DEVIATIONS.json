@@ -19,7 +19,7 @@
     },
     {
       "id": "paywall-402",
-      "what": "lightLamp 402 goes to the paywall, then retries (the web keeps the lamp on the phone). A 402 on /api/reading stays as the web: the phone's own reading, then the lamp's 402. A set-down after a lightLamp 402 ('Not now') rests: the sanctuary, then the doors. While that paywall is up no lamp is kept on the phone and nothing is queued for it; a lamp bought there keeps the same lamp again just before the retry (no GET /api/me first: the 402 already says the balance is below one).",
+      "what": "lightLamp 402 goes to the paywall, then retries (the web keeps the lamp on the phone). A 402 on /api/reading stays as the web: the phone's own reading, then the lamp's 402. A set-down after a lightLamp 402 ('Not now') goes back to the main screen, as lampFor's set-down. While that paywall is up no lamp is kept on the phone and nothing is queued for it; a lamp bought there keeps the same lamp again just before the retry (no GET /api/me first: the 402 already says the balance is below one).",
       "why": "The ledger is the server's.",
       "where": "lamp (B, C: Lamp.swift light)",
       "transcript": true,
@@ -109,7 +109,7 @@
     },
     {
       "id": "resume-active",
-      "what": "On foreground, or at 04:00 while parked, a new civil night re-routes.",
+      "what": "On foreground, or at 04:00 while parked (the main screen with a lamp lit until tomorrow night), a new civil night re-routes.",
       "why": "map-flow-back 7.5 #1.",
       "where": "FlowHost (C) (R5)",
       "transcript": true,

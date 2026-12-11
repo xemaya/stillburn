@@ -301,6 +301,18 @@ func storedLamp(sealed: DayKey, id: String? = nil, night: Int = 1, lot: Int = 46
     #expect(d.outbox.dropped.map(\.why) == ["lampNotFound", "input", "notYet"])
 }
 
+/// A tend for a lamp the server has closed is refused for good (409 with the lamp's status, server 1eb0923): dropped.
+@Test func aTendForALampTheServerHasClosedIsDropped() async throws {
+    let d = try await Desk()
+    let id = try await d.server.lightLamp(d.lampRequest(d.today)).id
+    for n in 1...6 { _ = try await d.server.tend(TendRequest(id: id, day: d.today.plus(n))) }
+    _ = try await d.server.close(CloseRequest(id: id, outcome: .returned, day: d.today.plus(7)))
+    d.outbox.enqueue(.tend(TendRequest(id: id, day: d.today.plus(8)), lamp: UUID(), at: d.clock.now()), tried: false)
+    let settled = await d.outbox.flush(force: true)
+    #expect(settled == [.tend: 1])
+    #expect(d.outbox.isEmpty && d.outbox.dropped.map(\.why) == ["closed"])
+}
+
 @Test func aRecordFourteenDaysOldIsDropped() async throws {
     let d = try await Desk(faults: [WalkFault(call: "profile", status: 503)])
     d.outbox.enqueue(.profile(ProfileRequest(mansion: 8, guardian: .acala), at: d.clock.now()))

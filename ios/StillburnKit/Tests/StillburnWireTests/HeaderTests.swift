@@ -100,7 +100,7 @@ private func stubbed(_ then: @escaping @Sendable (SeenRequest) -> (Int, String))
     }
     let api = HTTPStillburnAPI(base: url, tokens: MemoryTokenStore("x"), client: ClientInfo(build: "ios/1"), log: nil,
                                protocols: [StubProtocol.self])
-    // /api/me: nil on any HTTP error, as api.js.
+    // /api/me: nil on a 401, as api.js (3915f62).
     #expect(try await api.me() == nil)
     let req = LampRequest(sealedDay: DayKey("2026-12-10")!, door: .work, shadow: .above, block: .hiddenHand, remedy: .seal,
                           lot: 46, grade: .tight, loosenNight: 5, matter: nil)
@@ -110,6 +110,17 @@ private func stubbed(_ then: @escaping @Sendable (SeenRequest) -> (Int, String))
     // Offline is offline; an event never throws.
     await #expect(throws: APIFailure.offline(.notConnectedToInternet)) { _ = try await api.tend(TendRequest(id: "a", day: DayKey("2026-12-11")!)) }
     await api.record(.lamp)
+}
+
+/// api.js me() (3915f62): only a 401 says there is no account. A server restarting or answering otherwise throws, so
+/// the boot asks again instead of sending her back to the invitation.
+@Test func meIsNilOnlyWhenTheServerSaysThereIsNoAccount() async throws {
+    for (status, body) in [(500, #"{"error":"server"}"#), (503, #"{"error":"purchases off"}"#), (502, "<html>bad gateway</html>")] {
+        let (url, _) = stubbed { _ in (status, body) }
+        let api = HTTPStillburnAPI(base: url, tokens: MemoryTokenStore("x"), client: ClientInfo(build: "ios/1"), log: nil,
+                                   protocols: [StubProtocol.self])
+        await #expect(throws: APIFailure.self, "\(status)") { _ = try await api.me() }
+    }
 }
 
 @Test func aSecondSessionAnswerKeepsTheToken() async throws {

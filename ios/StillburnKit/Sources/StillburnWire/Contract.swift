@@ -346,11 +346,24 @@ public struct EventRequest: Encodable, Sendable {
     public let props: [String: EventValue]?
 }
 
+/// home.js's `lamp` prop on the `home` event: no lamp, one lit until tomorrow night, or one due tonight.
+public enum HomeLampState: String, Sendable, Equatable { case none, lit, due }
+
 public enum FunnelEvent: Sendable, Equatable {
     case arrive(hour: Int)
     case breath(bucket: String)                 // flash | short | even | deep | long
     case take(object: WarmObject, switched: Bool)
     case birth, wipe, eyes, seal, turn
+    /// The guardian appeared in its light (opening.js 51d7779).
+    case appear
+    /// The main screen (home.js): the dust found there (dust.js level) and where the lamp stands.
+    case home(dust: Int, lamp: HomeLampState)
+    /// The card's dust cleared, at the level it was.
+    case dust(level: Int)
+    /// The way in to the asking, from the main screen.
+    case ask
+    /// "Not tonight": back to the main screen from the asking, and where from (asking.js notNow).
+    case notnow(where: String)
     case door(Door, hit: Bool)
     case shadow(Door, ShadowKey)
     case tell(words: Int)
@@ -384,6 +397,11 @@ public enum FunnelEvent: Sendable, Equatable {
         case .eyes: return ev("eyes")
         case .seal: return ev("seal")
         case .turn: return ev("turn")
+        case .appear: return ev("appear")
+        case .home(let d, let l): return ev("home", ["dust": .int(d), "lamp": .word(l.rawValue)])
+        case .dust(let l): return ev("dust", ["level": .int(l)])
+        case .ask: return ev("ask")
+        case .notnow(let w): return ev("notnow", ["where": .word(w)])
         case .door(let d, let hit): return ev("door", ["door": .word(d.rawValue), "hit": .bool(hit)])
         case .shadow(let d, let s): return ev("shadow", ["door": .word(d.rawValue), "shadow": .word(s.rawValue)])
         case .tell(let w): return ev("tell", ["words": .int(w)])

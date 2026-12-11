@@ -44,7 +44,8 @@ public protocol StillburnAPI: AnyObject, Sendable {
     nonisolated(nonsending) func health() async throws -> HealthResponse
     /// Stores the token; invite nil once `.open`.
     nonisolated(nonsending) func join(invite: String?) async throws -> SessionResponse
-    /// Nil on any HTTP error (as api.js); throws when offline.
+    /// Nil only on a 401: the server says there is no account (api.js 3915f62). Any other HTTP error throws
+    /// APIFailure.server, and offline throws APIFailure.offline.
     nonisolated(nonsending) func me() async throws -> MeResponse?
     nonisolated(nonsending) func answerNotice(_ r: ConsentRequest) async throws -> ConsentResponse
     nonisolated(nonsending) func setProfile(_ r: ProfileRequest) async throws
