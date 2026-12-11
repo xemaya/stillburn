@@ -17,6 +17,10 @@ import Vision
 import StillburnFlow
 
 enum OCR {
+    /// What Vision said when its last read failed (nil after a read that worked): a failed read finds nothing, and the
+    /// self-test says why.
+    nonisolated(unsafe) static var lastError: Error?
+
     static func han(in image: CGImage, masking art: [CGRect] = [], scale: Double = 1) -> [String] {
         let seen = art.isEmpty ? image : (masked(image, art, scale: scale) ?? image)
         let request = VNRecognizeTextRequest()
@@ -25,7 +29,13 @@ enum OCR {
         request.revision = VNRecognizeTextRequestRevision3
         request.usesLanguageCorrection = false
         let handler = VNImageRequestHandler(cgImage: seen, options: [:])
-        do { try handler.perform([request]) } catch { return [] }
+        do {
+            try handler.perform([request])
+            lastError = nil
+        } catch {
+            lastError = error
+            return []
+        }
         let read = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
         return read.filter { $0.unicodeScalars.contains(where: Checks.isHan) }
     }

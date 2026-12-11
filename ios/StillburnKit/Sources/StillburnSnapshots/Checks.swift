@@ -107,9 +107,16 @@ final class Checks {
         }
         if ocr {
             let han = String(UnicodeScalar(0x6C34)!)   // one Han glyph, from its code point (no literal in the package)
+            // A read that should find the glyph is tried three times: once, in the gate, one found nothing while another
+            // process was reading its frames (it did not happen again in 15 runs, 9 of them three at a time).
+            func reads(_ img: CGImage, masking art: [CGRect] = []) -> Bool {
+                for _ in 0..<3 where !OCR.han(in: img, masking: art, scale: 2).isEmpty { return true }
+                return false
+            }
+            let vision = { OCR.lastError.map { " (Vision: \($0))" } ?? "" }
             let probe = Text(verbatim: han + han).font(.system(size: 64)).foregroundStyle(.white).background(.black)
-            if let img = Renderer.image(probe, width: 200, height: 100, scale: 2), OCR.han(in: img).isEmpty {
-                failures.append("Vision reads no Han glyph in a test render: the OCR check is blind")
+            if let img = Renderer.image(probe, width: 200, height: 100, scale: 2), !reads(img) {
+                failures.append("Vision reads no Han glyph in a test render: the OCR check is blind" + vision())
             }
             let top = VStack(spacing: 0) {
                 Text(verbatim: han + han).font(.system(size: 40)).foregroundStyle(.white).frame(width: 200, height: 50)
@@ -117,8 +124,8 @@ final class Checks {
             }
             .background(.black)
             if let img = Renderer.image(top, width: 200, height: 100, scale: 2) {
-                if OCR.han(in: img, masking: [CGRect(x: 0, y: 56, width: 200, height: 44)], scale: 2).isEmpty {
-                    failures.append("a drawing's mask below a Han glyph hides it: the mask lands in the wrong place")
+                if !reads(img, masking: [CGRect(x: 0, y: 56, width: 200, height: 44)]) {
+                    failures.append("a drawing's mask below a Han glyph hides it: the mask lands in the wrong place" + vision())
                 }
                 if !OCR.han(in: img, masking: [CGRect(x: 0, y: 0, width: 200, height: 50)], scale: 2).isEmpty {
                     failures.append("a drawing's mask over a Han glyph leaves it read: the mask does not land")
