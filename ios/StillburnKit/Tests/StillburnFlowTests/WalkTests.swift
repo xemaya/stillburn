@@ -357,14 +357,16 @@ final class OneBuy: Purchases {
 }
 
 /// The back half's gestures, at the times policy/back.mjs gives them (WalkPolicy+Gestures): the trace lit at its 12th
-/// move, the gather held to the frame its ms falls in, the keep at +1200, and a hold of no length done at the press.
+/// move, a twelfth a frame; the gather held to the frame its ms falls in, its lights not all home (a progress of 0 at
+/// the first frame, so callbackAct waits as the web does); the keep at +1200; and a hold of no length done at the press.
 @Test func theBackHalfsGesturesKeepTheOraclesTimes() throws {
     let stage = Stage(clock: VirtualClock(), record: false)
     func prompt(_ ask: Ask) -> Prompt { Prompt(id: PromptID(raw: 1), ask: ask, at: 1000, armAt: 1350, sheet: false) }
-    #expect(try WalkPolicy.steps(prompt(.trace(mark: 3)), answer: .trace, stage: stage)
-        == [.event(.down, at: 1600), .reply(.done, at: 1792)])
+    let trace = try WalkPolicy.steps(prompt(.trace(mark: 3)), answer: .trace, stage: stage)
+    #expect(trace.first == .event(.down, at: 1600) && trace.last == .reply(.done, at: 1792) && trace.count == 13)
+    #expect(trace[1] == .event(.progress(1.0 / 12), at: 1616) && trace[11] == .event(.progress(11.0 / 12), at: 1776))
     #expect(try WalkPolicy.steps(prompt(.gather(item: 3, ms: 1000)), answer: .gather, stage: stage)
-        == [.event(.down, at: 1600), .reply(.done, at: 2608)])
+        == [.event(.down, at: 1600), .event(.progress(0), at: 1616), .reply(.done, at: 2608)])
     #expect(try WalkPolicy.steps(prompt(.keep(mark: 3)), answer: .keep(true), stage: stage) == [.reply(.kept(true), at: 2200)])
     #expect(try WalkPolicy.steps(prompt(.hold(item: 3, ms: 0, accumulate: false)), answer: .hold(nil), stage: stage)
         == [.event(.down, at: 1600), .reply(.held([50]), at: 1600)])

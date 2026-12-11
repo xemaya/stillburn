@@ -18,8 +18,9 @@
 //
 // The back half's gestures, as policy/back.mjs (stream C) times them:
 //
-//   trace     down at posted + 600, a move each frame: lit at the 12th move (+792)
-//   gather    down at posted + 600, held on the frames until `ms`: press + 16 * ceil(ms / 16)
+//   trace     down at posted + 600, a twelfth of the stroke a frame (the progress): lit at the 12th move (+792)
+//   gather    down at posted + 600, held on the frames until `ms`: press + 16 * ceil(ms / 16). The lights are not all
+//             home then: a progress of 0 at the first frame, so the script waits its 1500 as the web does
 //   keep      posted + 1200
 //   hold      of no length (the lamp's touch): done at the press, with the press planned (`hold 50`)
 
@@ -78,11 +79,13 @@ extension WalkPolicy {
 
         case (.trace, .trace):
             let down = p.at + 600
-            return [.event(.down, at: down), .reply(.done, at: down + frameMS * 12)]
+            let moves = (1..<12).map { k in WalkStep.event(.progress(Double(k) / 12), at: down + frameMS * Double(k)) }
+            return [.event(.down, at: down)] + moves + [.reply(.done, at: down + frameMS * 12)]
 
         case (.gather(_, let ms), .gather):
             let down = p.at + 600
-            return [.event(.down, at: down), .reply(.done, at: down + frameMS * (ms / frameMS).rounded(.up))]
+            return [.event(.down, at: down), .event(.progress(0), at: down + frameMS),
+                    .reply(.done, at: down + max(frameMS, frameMS * (ms / frameMS).rounded(.up)))]
 
         case (.keep, .keep(let kept)):
             return [.reply(.kept(kept), at: p.at + 1200)]
