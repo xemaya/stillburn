@@ -3,11 +3,13 @@
 //
 //   node ios/tools/make-words.mjs [--repo <dir>] [--check]
 //
-// Reads web/js: every copy.js export, the rules.js tables (exported and private), the pattern lists of safety.js and
-// bounds.js, the zones of where.js, the drawings of glyphs.js (and the plan icon of asking.js), and the user-visible
-// literals of the screen modules (map-flow-front Appendix B). Writes, each headed with the sha256 of its source:
+// Reads web/js: every copy.js export, the lines of lines.js, the rules.js tables (exported and private), the pattern
+// lists of safety.js and bounds.js, the zones of where.js, the drawings of glyphs.js (and the plan icon of asking.js),
+// and the user-visible literals of the screen modules (map-flow-front Appendix B). Writes, each headed with the sha256
+// of its source:
 //
 //   StillburnRules/Words/Words.generated.swift          copy.js (the 33 functions are hand-ported in Copy+Functions)
+//   StillburnRules/Words/Lines.generated.swift          lines.js LINES (lineFor is hand-ported in Rules/LinesDust)
 //   StillburnRules/Words/InlineWords.generated.swift    the inline literals of the screen modules
 //   StillburnRules/Rules/Tables.generated.swift         the rules.js tables
 //   StillburnRules/Safety/SafetyPatterns.generated.swift, BoundsPatterns.generated.swift
@@ -205,6 +207,7 @@ const COPY_SPEC = {
   OBJECTS: { kind: 'records', key: 'WarmObject', type: 'ObjectWords' },
   WARM_CLOSE: { kind: 'string' },
   INVITE: { kind: 'members' },
+  HOME: { kind: 'members' },
   ASK: { kind: 'members' },
   AI_NOTICE: { kind: 'members' },
   DECLINE: { kind: 'members', subscript: 'DeclineKind' },
@@ -240,6 +243,40 @@ const COPY_SPEC = {
 };
 /** The 33 functions, hand-ported in Copy+Functions.swift (the copy.json function rows check them). */
 const COPY_FUNCTIONS = [];
+
+/**
+ * Members copy.js no longer has that shipping Swift still reads, kept at their last web value so the package builds
+ * until the reader is re-ported: [value, what it was and who reads it]. They are not static words (the fixtures know
+ * copy.js as it is). An entry copy.js has again fails the run; an entry nothing reads any more is noted (drop it then).
+ */
+const FROZEN_WORDS = {
+  INVITE: {
+    wipe: ['It has waited a long time.', 'the haze, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
+    wipeHint: ['Wipe away the haze', 'the haze, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
+    eyes: ['An image is only wood until its eyes are opened.', 'the eyes, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
+    eyesHint: ['Touch its eyes', 'the eyes, gone from copy.js at 51d7779; Scripts/Opening.swift (B) reads it'],
+  },
+};
+
+/** The shipping Swift of the kit (Sources, not the generated files), comments left out, to say who still reads a frozen
+ *  entry. */
+const SWIFT_SOURCES = (() => {
+  const out = [];
+  const bare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.swift') && !e.name.endsWith('.generated.swift')) out.push([path.relative(KIT, p), bare(fs.readFileSync(p, 'utf8'))]);
+    }
+  };
+  const base = path.join(KIT, 'Sources');
+  if (fs.existsSync(base)) walk(base);
+  return out;
+})();
+const readersOf = (re) => SWIFT_SOURCES.filter(([, text]) => re.test(text)).map(([rel]) => rel);
+/** Said, never failed on: a frozen entry nothing reads any more. */
+const notes = [];
 
 const RECORD_TYPES = {
   GuardianWords: { fields: ['name', 'deva', 'bija', 'iast', 'own', 'stand', 'eyes'],
@@ -497,6 +534,11 @@ ${lines.join('\n')}
         }
         fail(`${w}: a member make-words cannot write (${typeof v})`);
       }
+      for (const [k, [v, who]] of Object.entries(FROZEN_WORDS[name] ?? {})) {
+        if (k in value) { fail(`copy.js ${name}.${k} is back: drop it from make-words FROZEN_WORDS`); continue; }
+        if (!readersOf(new RegExp(`\\b${name}\\.${k}\\b`)).length) notes.push(`frozen ${name}.${k} is read by no Swift now: drop it from FROZEN_WORDS`);
+        members.push(`    ${doc(`Frozen (make-words FROZEN_WORDS): ${who}.`)}\n    public static let ${k} = ${str(v, `frozen ${name}.${k}`)}`);
+      }
       if (spec.subscript) {
         const en = spec.subscript;
         const partial = ENUMS[en].some((c) => !subscriptKeys.includes(c));
@@ -515,6 +557,7 @@ ${partial ? '        default: return nil\n' : ''}        }
   }
 }
 for (const k of Object.keys(COPY_SPEC)) if (!(k in C)) fail(`COPY_SPEC describes ${k}, which copy.js no longer exports`);
+for (const k of Object.keys(FROZEN_WORDS)) if (COPY_SPEC[k]?.kind !== 'members') fail(`FROZEN_WORDS names ${k}, which is no members export of copy.js`);
 
 // The seed syllables and their IAST must be data/guardians.json's (read only for those two fields).
 {
@@ -561,12 +604,51 @@ ${switchOver('Kind', Object.entries(v), (x, k) => str(x, `copy.js ${name}.${k}`)
 const wordsFile = `${header(['copy.js'], [
   'Every copy.js export as typed Swift (architecture.md 3.4). Strings are `static let`, objects keyed by a Keys enum are a',
   '`static subscript` (optional where the web\'s object has no entry for a case), records are small structs. The 33',
-  'functions are hand-ported in Copy+Functions.swift, each with its `// js: copy.js#<name> <hash>` marker.',
+  'functions are hand-ported in Copy+Functions.swift, each with its `// js: copy.js#<name> <hash>` marker. A member',
+  'marked Frozen is gone from copy.js and stays until its reader is re-ported (make-words FROZEN_WORDS).',
 ])}
 import Foundation
 
 ${words.join('\n\n')}
 `;
+
+// ---------------------------------------------------------------- lines.js -> Lines.generated.swift
+
+const linesFile = await (async () => {
+  const L = await import(pathToFileURL(path.join(WEB, 'lines.js')).href);
+  for (const k of Object.keys(L)) if (!['LINES', 'lineFor'].includes(k)) fail(`lines.js exports ${k}, which make-words does not know`);
+  const lines = L.LINES ?? {};
+  for (const k of Object.keys(lines)) if (!ENUMS.GuardianKey.includes(k)) fail(`lines.js LINES: key "${k}" is not a GuardianKey`);
+  // Every literal of lines.js is one of its lines (it is left out of the inline scan below, read whole here).
+  const all = new Set(Object.values(lines).flat());
+  const text = read('web/js/lines.js');
+  for (const t of tokens(text)) {
+    const at = `web/js/lines.js:${text.slice(0, t.at).split('\n').length}`;
+    if (t.type === 'string' && !all.has(t.value) && !['./copy.js', ''].includes(t.value)) fail(`${at}: a literal outside LINES: ${JSON.stringify(t.value)}`);
+    if (t.type === 'template') fail(`${at}: a template, which make-words does not read`);
+  }
+  const partial = ENUMS.GuardianKey.some((k) => !(k in lines));
+  const body = Object.entries(lines).map(([k, list]) => `        case .${k}: return [
+${list.map((l, i) => `            ${str(l, `lines.js LINES.${k}[${i}]`)},`).join('\n')}
+        ]`);
+  if (partial) body.push('        default: return []');
+  return `${header(['lines.js'], [
+    'Tonight\'s line under the card, a list for each guardian (architecture.md 3.4): Compose.lineFor picks one a night',
+    '(Rules/LinesDust.swift, `// js: lines.js#lineFor`; fixture: lines.json).',
+  ])}
+import Foundation
+
+${doc('lines.js LINES: the lines of each guardian, in order; empty for a guardian the web gives none (lineFor then says')}
+${doc('its GUARDIANS.own).')}
+public enum LINES {
+    public static subscript(_ k: GuardianKey) -> [String] {
+        switch k {
+${body.join('\n')}
+        }
+    }
+}
+`;
+})();
 
 // ---------------------------------------------------------------- rules.js -> Tables.generated.swift
 
@@ -875,10 +957,24 @@ extension Where {
 
 // ---------------------------------------------------------------- glyphs.js -> Glyphs.generated.swift
 
+/**
+ * The four objects as glyphs.js OBJECT_SVG drew them until 10ea427, frozen here: the web shows them as images
+ * (img/objects/) since 51d7779, and views still draw OBJECT_SVG. One drawing a line (the reader skips the whitespace
+ * between elements); `${line}` stands for the attributes they shared. Noted once no Swift reads OBJECT_SVG (drop it then).
+ */
+const FROZEN_OBJECTS = {
+  line: 'fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"',
+  lamp: '<svg viewBox="0 0 64 64" ${line}><path d="M32 9c3.6 5.2 5.8 8.4 5.8 12.2a5.8 5.8 0 0 1-11.6 0C26.2 17.4 28.4 14.2 32 9z"/><path d="M32 27v6"/><path d="M17 35h30c-.6 8.2-6.8 13.6-15 13.6S17.6 43.2 17 35z"/><path d="M26 53.5h12"/></svg>',
+  key: '<svg viewBox="0 0 64 64" ${line}><circle cx="21" cy="21" r="9.5"/><circle cx="21" cy="21" r="3.2"/><path d="M27.8 27.8 52 52"/><path d="M45.5 45.5 51 40"/><path d="M40.5 40.5 45 36"/></svg>',
+  thread: '<svg viewBox="0 0 64 64" fill="none" stroke="#C8372D" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 46c7-1 9-14 17-17 7-2.6 13 4 9.6 9.4-3.4 5.4-12.6 1.6-9.2-6.4C29 23.6 41 20 46.5 25.5 51 30 52 38 57 40"/></svg>',
+  paper: '<svg viewBox="0 0 64 64" ${line}><path d="M12 20.5 32 13l20 7.5v24L32 52l-20-7.5z"/><path d="M32 13v39"/><path d="M18 27.5l8 3M18 33.5l8 3"/></svg>',
+};
+
 const glyphsFile = (() => {
   const g = read('web/js/glyphs.js');
-  const lineAttr = /const line = '([^']*)';/.exec(g)?.[1];
-  if (!lineAttr) fail('glyphs.js: no `line` attributes');
+  if (/\bOBJECT_SVG\b/.test(g)) fail('glyphs.js has OBJECT_SVG again: read the objects from it and drop make-words FROZEN_OBJECTS');
+  if (!readersOf(/\bOBJECT_SVG\b/).length) notes.push('frozen OBJECT_SVG is read by no Swift now: drop it and FROZEN_OBJECTS');
+  const lineAttr = FROZEN_OBJECTS.line;
   const attrs = (s) => Object.fromEntries([...s.matchAll(/([a-zA-Z-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
   /** One `<svg>` drawing: its stroke and width, its paths and circles, in order. */
   function glyph(markup, where) {
@@ -910,9 +1006,8 @@ ${paths.map((d) => `                ${str(d, where)},`).join('\n')}
   }
   const objects = {};
   for (const k of ENUMS.WarmObject) {
-    const m = new RegExp(`\\n  ${k}: \`([\\s\\S]*?)\`,`).exec(g);
-    if (!m) { fail(`glyphs.js OBJECT_SVG: no ${k}`); continue; }
-    objects[k] = glyph(m[1], `glyphs.js OBJECT_SVG.${k}`);
+    if (!FROZEN_OBJECTS[k]) { fail(`make-words FROZEN_OBJECTS: no ${k}`); continue; }
+    objects[k] = glyph(FROZEN_OBJECTS[k], `frozen OBJECT_SVG.${k}`);
   }
   const asking = read('web/js/asking.js');
   const stars = /const STARS_SVG = `([\s\S]*?)`;/.exec(asking)?.[1];
@@ -950,9 +1045,9 @@ ${paths.map((d) => `                ${str(d, where)},`).join('\n')}
     public static let roughScale: Double = ${num(+disp.scale)}
 }` : 'public enum SEAL {}';
   return `${header(['glyphs.js', 'asking.js'], [
-    'The line drawings of glyphs.js as data (architecture.md 2.2, 4.1): the four objects, the plan\'s stars icon (asking.js',
-    'STARS_SVG) and the seal\'s geometry. The eye points and seed syllables are GuardianWords\'; the lot\'s six lines are',
-    'drawn from Lot.',
+    'The line drawings of glyphs.js as data (architecture.md 2.2, 4.1): the plan\'s stars icon (asking.js STARS_SVG), the',
+    'seal\'s geometry, and the four objects as they were drawn before the web made them images (frozen in make-words).',
+    'The eye points and seed syllables are GuardianWords\'; the lot\'s six lines are drawn from Lot.',
   ])}
 import Foundation
 
@@ -989,7 +1084,8 @@ public struct GlyphCircle: Equatable, Sendable {
     }
 }
 
-${doc('glyphs.js OBJECT_SVG: the four objects of the warm close.')}
+${doc('The four objects of the warm close as glyphs.js OBJECT_SVG drew them until the web made them images (51d7779):')}
+${doc('frozen in make-words FROZEN_OBJECTS while views still draw them.')}
 public enum OBJECT_SVG {
     public static subscript(_ o: WarmObject) -> Glyph {
         switch o {
@@ -1092,8 +1188,6 @@ const INLINE_WORDS = {
   'Month': ['month', 'opening.js, asking.js: the placeholder and accessibility label of the month select.'],
   'Day': ['day', 'opening.js, asking.js: the placeholder and accessibility label of the day select.'],
   'Year': ['year', 'opening.js, asking.js: the placeholder and accessibility label of the year select.'],
-  'Haze': ['haze', 'opening.js: the accessibility label of the haze to wipe.'],
-  'Eye': ['eye', 'opening.js: the accessibility label of each eye to touch.'],
   'Tell it': ['tellIt', 'asking.js: the accessibility label of the telling text field.'],
   'None of these': ['noneOfThese', 'asking.js: the probe answer sent when she picks none (the button shows ASK.none).'],
   'The matter': ['theMatter', 'asking.js: the accessibility label of the your-way field, and the meta on the sealed screen.'],
@@ -1108,6 +1202,7 @@ const INLINE_WORDS = {
   'Call it back': ['callItBack', 'clearing.js: the accessibility label of the calling-back target.'],
   'STILLBURN': ['stillburnMark', 'mark.js: the name on the kept picture of the mark.'],
   ' or ': ['callJoin', 'help.js: what joins two emergency numbers in `call`.'],
+  ' · ': ['metaJoin', 'home.js: what joins the weekday, the date and the full moon in the meta line ("Friday · December 11").'],
 };
 const INLINE_TEMPLATES = {
   'For ${}': ['forDay', ['day'], 'asking.js markFor: "For Friday", two to six days ahead.'],
@@ -1116,24 +1211,26 @@ const INLINE_TEMPLATES = {
   'Lot ${} · ${}': ['lotCaption', ['number', 'name'], 'reading.js: the lot\'s caption, "Lot 11 · Peace".'],
   'Call ${}': ['call', ['numbers'], 'help.js: the emergency row, "Call 112 or 999" (numbers joined with `callJoin`).'],
 };
+/** Arrays of words by their JS names (a module may name its copy differently), how long they are, and who has them. */
 const INLINE_ARRAYS = {
-  months: ['MONTHS', 12, 'opening.js, asking.js MONTHS: the month names of the date selects and the big date.'],
-  monthsShort: ['MONTHS', 12, 'reading.js, mark.js MONTHS: "Dec" in the reading\'s date and the mark\'s stamp.'],
-  weekdays: ['DAY_NAMES', 7, 'asking.js, mark.js DAY_NAMES: "For Friday" and the mark\'s stamp.'],
+  months: [['MONTHS'], 12, 'opening.js, asking.js, home.js MONTHS: the month names of the date selects, the big date and the main screen\'s date.'],
+  monthsShort: [['MONTHS'], 12, 'reading.js, mark.js MONTHS: "Dec" in the reading\'s date and the mark\'s stamp.'],
+  weekdays: [['DAY_NAMES', 'WEEKDAYS'], 7, 'asking.js, mark.js DAY_NAMES, home.js WEEKDAYS: "For Friday", the mark\'s stamp and the main screen\'s date.'],
 };
 /** Literals that are code: selectors, classes, CSS, colours, events, paths, DOM names. Anything else must be listed. */
 const CODE = [
   /^[a-z0-9#._:/\-%?=&]*$/, /^#[0-9A-Fa-f]{3,8}$/, /^rgba?\(/, /^\d+ \d+ \d+ \d+$/, /^(?:opacity|transform) /, /cubic-bezier/,
-  /^\d+ \d+px "/, /^\(prefers-/, /^ (?:natal|small)$/, /^voice small$/, /^ $/, /^\u00A0$/,
+  /^\d+ \d+px "/, /^\(prefers-/, /^ (?:natal|small)$/, /^voice small(?: line)?$/, /^ $/, /^\u00A0$/, /^\d{1,3},\d{1,3},\d{1,3}$/,
 ];
 const CODE_EXACT = new Set(['DIV', 'POST', 'Escape', 'Enter', 'AbortError', 'markAgain', 'letterSpacing', '?fast',
-  'button, a, input, textarea, select', '{block}', lineAttrOf()]);
-function lineAttrOf() { return /const line = '([^']*)';/.exec(read('web/js/glyphs.js'))?.[1] ?? ''; }
+  'button, a, input, textarea, select', 'button, a, input, textarea, select, .lamp-row', '.home-card, .plate',
+  'img:not(.glow)', '{block}']);
 const codeTemplate = (parts) => parts.join('').includes('<svg')
   || parts.every((p) => /^[a-z0-9#._:/\-%?=&() ,]*$/.test(p) || /^[a-z][a-zA-Z]*\($/.test(p) || /^ms ease$/.test(p));
 
 const inline = (() => {
-  const files = fs.readdirSync(WEB).filter((f) => f.endsWith('.js') && !['rules.js', 'copy.js', 'safety.js', 'bounds.js', 'where.js'].includes(f)).sort();
+  // The modules read whole elsewhere in this tool are left out (lines.js: every literal of it is a line of LINES).
+  const files = fs.readdirSync(WEB).filter((f) => f.endsWith('.js') && !['rules.js', 'copy.js', 'safety.js', 'bounds.js', 'where.js', 'lines.js'].includes(f)).sort();
   const used = new Map(); // INLINE name -> value or template
   const arrays = {};
   const unknown = [];
@@ -1150,8 +1247,8 @@ const inline = (() => {
       if (toks[j]?.value !== ']' || !items.length) continue;
       const name = toks[k + 1].value;
       const values = items.map((t) => t.value);
-      for (const [swiftName, [jsName, count]] of Object.entries(INLINE_ARRAYS)) {
-        if (name !== jsName || values.length !== count) continue;
+      for (const [swiftName, [jsNames, count]] of Object.entries(INLINE_ARRAYS)) {
+        if (!jsNames.includes(name) || values.length !== count) continue;
         const kind = swiftName === 'weekdays' ? 'weekdays' : values[0].length === 3 ? 'monthsShort' : 'months';
         if (kind !== swiftName) continue;
         if (arrays[swiftName] && arrays[swiftName].join() !== values.join()) fail(`web/js/${f} ${name}: differs from another module's ${name}`);
@@ -1241,6 +1338,7 @@ ${rows.join('\n')}
 
 const OUT = [
   ['Sources/StillburnRules/Words/Words.generated.swift', wordsFile],
+  ['Sources/StillburnRules/Words/Lines.generated.swift', linesFile],
   ['Sources/StillburnRules/Words/InlineWords.generated.swift', inline],
   ['Sources/StillburnRules/Rules/Tables.generated.swift', tablesFile],
   ['Sources/StillburnRules/Safety/SafetyPatterns.generated.swift', safetyFile],
@@ -1256,6 +1354,7 @@ if (problems.length) {
   console.error(`make-words: ${problems.length} problem(s); nothing written`);
   process.exit(1);
 }
+for (const n of notes) console.error(`make-words: note: ${n}`);
 
 if (CHECK) {
   const stale = OUT.filter(([rel, text]) => {

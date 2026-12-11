@@ -533,18 +533,48 @@ parts.civil = () => {
   write({ zone: ZONE, note: 'rows: [instant, civil night, local hour, local minute, local weekday, guessDoor, arrivalLine (as opening.js composes it), arrivalMeta]', rows });
 };
 
-/** Glyph markup and the seed syllables, to port byte for byte. */
+/** Glyph markup and the seed syllables, to port byte for byte. The four objects are images in the web since 51d7779;
+ *  their last drawings are frozen in make-words, so there is no web markup of them to write. */
 parts.glyphs = async () => {
-  const g = readFile(`${W}glyphs.js`);
-  const objects = {};
-  for (const k of ['lamp', 'key', 'thread', 'paper']) objects[k] = (new RegExp(`${k}: \`([\\s\\S]*?)\``).exec(g) || [])[1];
   const bija = {};
   for (const k of R.GUARDIAN_KEYS) bija[k] = { bija: C.GUARDIANS[k].bija, iast: C.GUARDIANS[k].iast, deva: C.GUARDIANS[k].deva, scalars: [...C.GUARDIANS[k].bija].map((x) => x.codePointAt(0)), eyes: C.GUARDIANS[k].eyes };
-  // The attributes every `${line}` object shares, and asking.js STARS_SVG, the plan's stars icon.
-  const line = (/const line = '([^']*)'/.exec(g) || [])[1];
+  // asking.js STARS_SVG, the plan's stars icon.
   const stars = (/const STARS_SVG = `([\s\S]*?)`/.exec(readFile(`${W}asking.js`)) || [])[1];
-  write({ note: 'OBJECT_SVG markup verbatim (with line, the attributes of ${line}), STARS_SVG; seed syllables with their scalars', line, objects, stars, bija,
+  if (!stars) throw new Error('asking.js: no STARS_SVG');
+  write({ note: 'STARS_SVG markup verbatim; seed syllables with their scalars, the names and the eyes; the seal\'s geometry', stars, bija,
     seal: { viewBox: 120, disc: 54, ring: { r: 54, width: 4.5 }, inner: { r: 47, width: 1, opacity: 0.7 }, progress: { r: 63, width: 1.2 }, rough: { baseFrequency: 1.1, numOctaves: 2, seed: 7, scale: 2.6 } } });
+};
+
+/** lines.js: LINES verbatim, and lineFor for every guardian over many days: every day of a run of two years and more,
+ *  the full moons of 2000-2060, the first and last day of each year 1900-2100, and the edges of the days the web names. */
+parts.lines = async () => {
+  const L = await import(W + 'lines.js');
+  const key4 = (c) => `${String(c.y).padStart(4, '0')}-${String(c.m).padStart(2, '0')}-${String(c.d).padStart(2, '0')}`;
+  const days = new Map();
+  const add = (c) => days.set(key4(c), c);
+  for (const c of range('2025-11-01', '2028-03-31')) add(c);
+  for (const c of range('2000-01-01', '2060-12-31')) if (R.isFullMoon(new Date(Date.UTC(c.y, c.m - 1, c.d, 12)))) add(c);
+  for (let y = 1900; y <= 2100; y++) { add({ y, m: 1, d: 1 }); add({ y, m: 12, d: 31 }); }
+  for (const s of ['0100-01-01', '0100-03-01', '1582-10-04', '1582-10-15', '1899-12-31', '1969-12-31', '1970-01-01', '1970-01-02',
+    '2000-02-29', '2024-02-29', '2100-02-28', '2100-03-01', '9999-12-31']) add(day(s));
+  const lines = [];
+  for (const g of R.GUARDIAN_KEYS) (L.LINES[g] || []).forEach((text, i) => lines.push([g, i, text]));
+  const rows = [...days.keys()].sort().map((k) => [k, ...R.GUARDIAN_KEYS.map((g) => {
+    const i = (L.LINES[g] || []).indexOf(L.lineFor(g, days.get(k)));
+    if (i < 0) throw new Error(`lineFor(${g}, ${k}) is not one of LINES.${g}`);
+    return i;
+  })]);
+  write({ note: 'lines: LINES as [guardian, index, line], in order. rows: [day, then for each of guardians the index in its lines of lineFor(guardian, day)]. Days: every day of 2025-11-01..2028-03-31, the full moons of 2000-2060 (isFullMoon at noon UTC), 1 January and 31 December of 1900-2100, and edges',
+    guardians: R.GUARDIAN_KEYS, lines, rows });
+};
+
+/** dust.js dustLevel over whole days away, from before the first day to long after (home.js passes daysBetween). */
+parts.dust = async () => {
+  const D = await import(W + 'dust.js');
+  const rows = [];
+  for (let n = -30; n <= 400; n++) rows.push([n, D.dustLevel(n)]);
+  for (const n of [1000, 36500, 100000, 2147483647, -2147483648]) rows.push([n, D.dustLevel(n)]);
+  write({ note: 'rows: [daysAway, dustLevel(daysAway)], whole days', rows });
 };
 
 await parts[PART]();

@@ -38,8 +38,8 @@ const TABLE = path.join(REPO, TABLE_REL);
 const JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc';
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
-const SOURCES = ['web/js/rules.js', 'web/js/copy.js', 'web/js/safety.js', 'web/js/bounds.js', 'web/js/where.js', 'web/js/glyphs.js',
-  'web/js/reading.js', 'web/js/mark.js', 'web/js/asking.js', 'server/test/safety.test.js', 'server/test/bounds.test.js',
+const SOURCES = ['web/js/rules.js', 'web/js/copy.js', 'web/js/safety.js', 'web/js/bounds.js', 'web/js/where.js', 'web/js/lines.js',
+  'web/js/dust.js', 'web/js/reading.js', 'web/js/mark.js', 'web/js/asking.js', 'server/test/safety.test.js', 'server/test/bounds.test.js',
   'server/test/rules.test.js', ...fs.readdirSync(path.join(REPO, 'server/eval/cases')).sort().map((f) => `server/eval/cases/${f}`),
   'ios/tools/fixtures/engine.mjs', 'ios/tools/fixtures/make-fixtures.mjs'];
 const sourceHashes = () => Object.fromEntries(SOURCES.map((f) => [f, sha(fs.readFileSync(path.join(REPO, f)))]));
@@ -88,7 +88,8 @@ const nodeZones = Intl.supportedValuesOf('timeZone');
 const timings = {};
 for (const [part, file] of [['calendar', 'calendar.json'], ['kinds', 'kinds.json'], ['lots', 'lots.json'], ['nights', 'nights.json'],
   ['tonight', 'tonight.json'], ['readings', 'readings.json'], ['marks', 'marks.json'], ['copy', 'copy.json'], ['safety', 'safety.json'],
-  ['bounds', 'bounds.json'], ['moon', 'moon.json'], ['glyphs', 'glyphs.json']]) timings[part] = run(part, file);
+  ['bounds', 'bounds.json'], ['moon', 'moon.json'], ['glyphs', 'glyphs.json'], ['lines', 'lines.json'], ['dust', 'dust.json']])
+  timings[part] = run(part, file);
 timings.where = run('where', 'where.json', { extra: JSON.stringify([...new Set([...JSON.parse(appleZones()), ...nodeZones])].sort()) });
 
 // One zone per process: civilOf, getHours and toLocaleTimeString read the process's zone.

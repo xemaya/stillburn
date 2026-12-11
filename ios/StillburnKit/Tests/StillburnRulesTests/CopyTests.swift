@@ -7,7 +7,7 @@ import Testing
 
 @Test func staticWords() throws {
     let f = try fixture("copy")["static"].object
-    #expect(staticWordPaths.count == 1_007)
+    #expect(staticWordPaths.count == 1_015)
     #expect(Set(staticWordPaths) == Set(f.keys), "paths only in Swift: \(Set(staticWordPaths).subtracting(f.keys).sorted().prefix(5)); only in the fixture: \(Set(f.keys).subtracting(staticWordPaths).sorted().prefix(5))")
     var misses = Misses("static words")
     for p in staticWordPaths {

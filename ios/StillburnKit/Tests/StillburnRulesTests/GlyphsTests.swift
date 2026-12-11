@@ -1,5 +1,5 @@
-// The line drawings and the seed syllables (glyphs.json): OBJECT_SVG and STARS_SVG against their markup, the seed
-// syllables scalar for scalar, the eyes, and the seal's geometry.
+// The line drawings and the seed syllables (glyphs.json): STARS_SVG against its markup, the frozen objects' shape, the
+// seed syllables scalar for scalar, the eyes, and the seal's geometry.
 
 import Foundation
 import Testing
@@ -23,24 +23,28 @@ private func circles(_ markup: String) -> [GlyphCircle] {
 }
 
 /// What a glyph's markup says, read the way the generator reads it.
-private func expected(_ markup: String, line: String) -> Glyph {
-    let svg = all("(<svg [^>]*>)", markup).first!.replacingOccurrences(of: "${line}", with: line)
+private func expected(_ markup: String) -> Glyph {
+    let svg = all("(<svg [^>]*>)", markup).first!
     let stroke = attribute("stroke", svg)!
     let box = attribute("viewBox", svg)!.split(separator: " ").map { Double($0)! }
     return Glyph(box: box[2], stroke: stroke == "currentColor" ? nil : stroke, width: Double(attribute("stroke-width", svg)!)!,
                  paths: all("<path d=\"([^\"]*)\"", markup), circles: circles(markup))
 }
 
-@Test func objectGlyphs() throws {
-    let f = try fixture("glyphs")
-    let line = try #require(f["line"].string)
-    for o in WarmObject.allCases {
-        let markup = try #require(f["objects"][o.rawValue].string)
-        #expect(OBJECT_SVG[o] == expected(markup, line: line), "\(o)")
-    }
-    let stars = try #require(f["stars"].string)
-    #expect(STARS_SVG == expected(stars, line: line))
+@Test func starsGlyph() throws {
+    let stars = try #require(try fixture("glyphs")["stars"].string)
+    #expect(STARS_SVG == expected(stars))
     #expect(STARS_SVG.paths.isEmpty && STARS_SVG.circles.count == 4)
+}
+
+/// The objects are images in the web since 51d7779; make-words keeps their last drawings for the views that still draw
+/// OBJECT_SVG. Each keeps a glyph's shape: its 64 box, something stroked, and the thread in cinnabar.
+@Test func frozenObjectGlyphs() {
+    for o in WarmObject.allCases {
+        let g = OBJECT_SVG[o]
+        #expect(g.box == 64 && !g.paths.isEmpty && g.width > 0, "\(o)")
+    }
+    #expect(OBJECT_SVG[.thread].stroke == "#C8372D" && OBJECT_SVG[.lamp].stroke == nil && OBJECT_SVG[.key].circles.count == 2)
 }
 
 @Test func seedSyllables() throws {
