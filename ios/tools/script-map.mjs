@@ -33,14 +33,16 @@ export const ALLOW = {
   centreOf: 'DOM: an element\'s centre on screen, for fx; the views know their frames',
   svg: 'DOM: builds an SVG element',
   ensureFx: 'DOM: mounts the fx canvas; FX is a queue the views drain',
+  drawMark: 'canvas: the views draw the mark from the item\'s MarkGlyph (Scripts/Mark.swift)',
+  markImage: 'canvas: the share sheet builds the picture to keep (Scripts/Mark.swift, deviation photos-add)',
 };
 
 /**
  * Modules whose port belongs to a stream that has not landed in this tree: their unmarked functions are `pending`, not
- * missing. The back scripts moved to C (c-back-scripts.md); each entry goes when C's port of it lands here. Their stale
- * and orphan markers still fail.
+ * missing. An entry goes when that port lands here; their stale and orphan markers still fail. Empty since C's back
+ * scripts (reading, clearing, mark, lamp, keeping) landed.
  */
-export const PENDING = { 'reading.js': 'C', 'clearing.js': 'C', 'mark.js': 'C', 'lamp.js': 'C', 'keeping.js': 'C' };
+export const PENDING = {};
 
 const MARKER = /\/\/\s*js:\s*([\w-]+\.js)#([\w$.]+)\s+([0-9a-f]{8})\b/g;
 

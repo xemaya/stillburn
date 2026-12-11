@@ -1,5 +1,6 @@
 // The script map (B; architecture.md 4.4, 9.3): `ios/tools/script-map.mjs --check` run through Process when Node is on
-// the PATH, skipped otherwise. B's six modules are ported in full, every marker of theirs fresh.
+// the PATH, skipped otherwise. Every flow module but ui.js (the Stage) is ported in full, B's front and C's back alike,
+// every marker fresh.
 
 import Foundation
 import Testing
@@ -35,18 +36,19 @@ func theScriptMapIsClean() throws {
     #expect(r.status == 0, "\(r.out)")
 }
 
-/// B's modules: every top-level function marked, every mark fresh.
+/// The front (B) and the back (C): every top-level function marked, every mark fresh, nothing pending.
 @Test(.enabled(if: nodePath != nil, "Node is not on the PATH"))
-func theFrontIsPortedInFull() throws {
+func everyFlowModuleIsPortedInFull() throws {
     let r = try runScriptMap(["--json"])
     #expect(r.status == 0)
     let rows = try #require(try JSONSerialization.jsonObject(with: Data(r.out.utf8)) as? [[String: Any]])
-    let front: Set<String> = ["main.js", "opening.js", "asking.js", "consent.js", "paywall.js", "help.js"]
-    let mine = rows.filter { front.contains($0["js"] as? String ?? "") }
-    #expect(Set(mine.compactMap { $0["js"] as? String }) == front)
+    let ported: Set<String> = ["main.js", "opening.js", "asking.js", "consent.js", "paywall.js", "help.js",
+                               "reading.js", "clearing.js", "mark.js", "lamp.js", "keeping.js"]
+    let mine = rows.filter { ported.contains($0["js"] as? String ?? "") }
+    #expect(Set(mine.compactMap { $0["js"] as? String }) == ported)
     for row in mine {
         let state = row["state"] as? String ?? ""
         #expect(state == "fresh" || state == "allowed", "\(row["js"] ?? "")#\(row["name"] ?? ""): \(state)")
     }
-    #expect(!rows.contains { ["stale", "orphan", "missing"].contains($0["state"] as? String ?? "") })
+    #expect(!rows.contains { ["stale", "orphan", "missing", "pending"].contains($0["state"] as? String ?? "") })
 }
