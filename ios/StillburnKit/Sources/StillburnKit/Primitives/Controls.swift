@@ -110,9 +110,10 @@ struct RowFlow: Layout {
 // MARK: - The submit convention
 
 /// A button with no prompt of its own gives what the screen's open form holds: the telling field, the date fields,
-/// the notice's ticks, the lifted object, the kept mark. The bordered button gives the value, and is enabled only
-/// while there is one to give; the quiet one gives nothing (`.text(nil)`, `.notice(false, false)`). The web wires each
-/// button to its form in the screen's script; here the form's prompt says what to send.
+/// the notice's ticks, the lifted object. The bordered button gives the value, and is enabled only while there is one
+/// to give; the quiet one gives nothing (`.text(nil)`, `.notice(false, false)`). The web wires each button to its form
+/// in the screen's script; here the form's prompt says what to send. A keep prompt is no form: its answer is the share
+/// sheet's alone (KeepShare), so no button can say "not kept" while the sheet opens.
 struct Submit {
     let stage: Stage
     let drafts: Drafts
@@ -122,7 +123,7 @@ struct Submit {
     static func bound(_ item: Item, _ stage: Stage, drafts: Drafts) -> Submit? {
         let p = stage.prompts.last { p in
             switch p.ask {
-            case .field, .dates, .notice, .take, .keep: break
+            case .field, .dates, .notice, .take: break
             default: return false
             }
             guard let target = p.ask.item, let it = stage.item(target) else { return false }
@@ -160,8 +161,6 @@ struct Submit {
             let ms = first.map { ($0.at - from) * stage.clock.pace.factor } ?? 0
             return .take(object: objects[k].object, first: first.flatMap { objects.indices.contains($0.index) ? objects[$0.index].object : nil },
                          ms: max(0, ms.rounded()))
-        case .keep:
-            return .kept(true)
         default:
             return nil
         }
@@ -185,7 +184,6 @@ struct Submit {
         switch prompt.ask {
         case .field: return .text(nil)
         case .notice: return .notice(ai: false, health: false)
-        case .keep: return .kept(false)
         default: return nil
         }
     }

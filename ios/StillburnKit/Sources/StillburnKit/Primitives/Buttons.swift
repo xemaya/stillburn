@@ -1,7 +1,8 @@
 // ButtonsView (D; architecture.md 3.12, map-look 3.1, 3.2): one button, a `.row` (wraps, centred), a `.stack` (full
 // width, 10 apart), the lamp room's `.answers` (290 wide, 8 apart) and the sheet's left buttons (one under another, 14
 // apart). The notice's row is part of the notice's rest (NoticeView). A press answers the prompt the button belongs to
-// (`choose` with its place, `clicked` with done) or, with none, gives the screen's form (Submit).
+// (`choose` with its place, `clicked` with done) or, with none, gives the screen's form (Submit). Keeping the mark is
+// the choose's Save, and the share sheet that follows is KeepShare's, presented when the keep prompt is posted.
 
 import SwiftUI
 import StillburnRules
@@ -16,36 +17,20 @@ struct ButtonsView: View {
     @Environment(\.place) private var place
     @Environment(\.drafts) private var drafts
     @Environment(\.stageActions) private var actions
-    @State private var sharing: Sharing?
-
-    struct Sharing: Equatable {
-        let png: Data
-        let prompt: PromptID
-    }
 
     var body: some View {
         if case .buttons(let g) = item.content {
             let shown = g.buttons.indices.filter { !item.hidden.contains($0) }
-            Group {
-                if g.buttons.allSatisfy(\.left) {
-                    VStack(alignment: .leading, spacing: place.family.gap) { buttons(g, shown, stretch: false) }
-                } else if g.stacked && place.slot == .below {
-                    VStack(spacing: 8) { buttons(g, shown, stretch: true) }.frame(width: min(m.column, 290))
-                } else if g.stacked {
-                    VStack(spacing: 10) { buttons(g, shown, stretch: true) }.frame(maxWidth: .infinity)
-                } else if shown.count == 1 {
-                    buttons(g, shown, stretch: place.family.left)
-                } else {
-                    RowFlow { buttons(g, shown, stretch: false) }
-                }
-            }
-            .background {
-                if let s = sharing {
-                    ShareSheet(png: s.png) { done in
-                        stage.answer(s.prompt, .kept(done))
-                        sharing = nil
-                    }
-                }
+            if g.buttons.allSatisfy(\.left) {
+                VStack(alignment: .leading, spacing: place.family.gap) { buttons(g, shown, stretch: false) }
+            } else if g.stacked && place.slot == .below {
+                VStack(spacing: 8) { buttons(g, shown, stretch: true) }.frame(width: min(m.column, 290))
+            } else if g.stacked {
+                VStack(spacing: 10) { buttons(g, shown, stretch: true) }.frame(maxWidth: .infinity)
+            } else if shown.count == 1 {
+                buttons(g, shown, stretch: place.family.left)
+            } else {
+                RowFlow { buttons(g, shown, stretch: false) }
             }
         }
     }
@@ -79,10 +64,6 @@ struct ButtonsView: View {
         guard let s = bound else { return }
         if spec.quiet {
             if let r = s.nothing { stage.answer(s.prompt.id, r) }
-            return
-        }
-        if case .keep = s.prompt.ask, let mark = s.target, case .mark(let glyph, _) = mark.content {
-            if let png = MarkImage.png(glyph) { sharing = Sharing(png: png, prompt: s.prompt.id) }
             return
         }
         if let r = s.value(t: t) { stage.answer(s.prompt.id, r) }

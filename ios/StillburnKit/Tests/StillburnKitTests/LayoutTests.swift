@@ -493,4 +493,35 @@ private final class LayoutStage {
         #expect((SheetFade.opacity(left, open: false, t: from + 200) ?? -1) == half)
         #expect(SheetFade.opacity(left, open: false, t: from + Tempo.sheet) == nil)
     }
+
+    @Test func oneSaveTapAnswersTheChooseAndTheSheetFollows() async {
+        // Item 1: mark.js's loop, choose(Save, Next) then keep. The Save tap answers the choose (ButtonsView.press); the
+        // keep prompt that follows is the presenter's at once, with no second tap, and no row button is bound to it.
+        let d = LayoutStage()
+        let stage = d.stage
+        var row: Item?
+        var canvas: Item?
+        await d.run {
+            let s = try await stage.screen(.centred)
+            // Stands for the mark: MarkImage is E's, so a canvas that is no mark gives no picture.
+            let c = stage.add(s.main, .meta("the mark", red: false))
+            let r = stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Keep the mark"),
+                                                                     ButtonSpec(label: "Light the lamp", quiet: true)])))
+            canvas = c
+            row = r
+            _ = stage.spawn {
+                _ = try await stage.choose([(r.button(0), "save"), (r.button(1), "next")])
+                _ = try await stage.ask(.keep(mark: c.id))
+            }
+            try await stage.wait(10)
+        }
+        guard let row, let canvas, let choose = stage.prompts.last else { Issue.record("no choose"); return }
+        #expect(KeepShare.prompt(stage) == nil)
+        stage.answer(choose.id, .index(0))
+        await d.run { try await stage.wait(10) }
+        guard let keep = KeepShare.prompt(stage) else { Issue.record("no keep after one tap"); return }
+        #expect(keep.ask == .keep(mark: canvas.id))
+        #expect(Submit.bound(row, stage, drafts: Drafts()) == nil)
+        #expect(KeepShare.picture(keep, stage) == nil)
+    }
 }

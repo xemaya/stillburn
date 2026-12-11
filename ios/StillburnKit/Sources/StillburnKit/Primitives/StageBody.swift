@@ -1,6 +1,7 @@
 // The stage's frame (D; architecture.md 3.12, map-look 1.3, 1.7, 2, 4.2): the layers, the screens and their fades,
 // the sheet. S0 moved it out of the dispatcher (S0 review D1) and wired E's layers in map-look 1.7's order (S0 review
-// E1): Ground, Dust, the screens, Particles (drawn additively, given every item's frame), Grain at .06, then the sheet.
+// E1): Ground, Dust, the screens, Particles (drawn additively, given every item's frame), Grain at .06, then the sheet;
+// behind them all, the mark's share sheet for a keep prompt (KeepShare).
 //
 // A screen is laid out as app.css lays out `.screen`: a box at most 460 wide, its padding by family (map-look 1.3),
 // and a column of blocks with the family's gap between them plus each block's own CSS margin. A block is an item, or
@@ -49,6 +50,7 @@ struct StageFrame: View {
             }
         }
         .overlay(alignment: .topLeading) { sheetLayer }
+        .background { KeepShare(stage: stage) }
         .environment(\.drafts, drafts)
         .onChange(of: stage.sheet?.screen.id) { _, _ in
             // The sheet that went is kept while it fades from its stamp; one cleared with no stamp is let go.
