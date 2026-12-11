@@ -16,6 +16,28 @@ public struct DebugPanel: View {
     private var shifted: ShiftedDayClock? { host.services.day as? ShiftedDayClock }
     private var live: LiveClock? { host.stage.clock as? LiveClock }
 
+    /// The card on screen comes up again with its light, then the petals fall around it (opening.js inviteGuardian's
+    /// effects alone, to look at them on any screen with a card).
+    @MainActor static func appear(_ host: FlowHost) -> String {
+        let stage = host.stage
+        guard let plate = stage.screens.last?.items.last(where: { if case .plate = $0.content { return true }; return false }),
+              case .plate(let spec) = plate.content else { return "no card here" }
+        stage.unset(plate, .awake)
+        stage.unset(plate, .appearing)
+        stage.unset(plate, .small)
+        stage.fx.post(.flowersStop)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            stage.fx.post(.appear(item: plate.id, guardian: spec.guardian))
+            try? await Task.sleep(for: .milliseconds(900))
+            stage.set(plate, .appearing)
+            try? await Task.sleep(for: .milliseconds(Int(FXRequest.appearMs(spec.guardian)) - 900))
+            stage.set(plate, .awake)
+            stage.fx.post(.flowers(avoid: [plate.id], count: 54))
+        }
+        return "appearing"
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: "DEBUG").font(Faces.mono(10)).foregroundStyle(Palette.pearlDim)
@@ -28,6 +50,7 @@ public struct DebugPanel: View {
                 row("Reduced") { live?.pace = .reduced; note = "pace reduced" }
                 row("Fast") { live?.pace = .fast; note = "pace fast" }
             }
+            row("Appear") { note = Self.appear(host) }
             row("Restart") { Task { await host.restart() }; note = "restarted" }
             row("Fresh phone") {
                 // What Erase everything wipes, in its order (Keeping.swift): the phone, the queue with its refusals,
@@ -75,6 +98,13 @@ struct DebugCorner: View {
                 .contentShape(Rectangle())
                 .onLongPressGesture(minimumDuration: 1.2) { open.toggle() }
                 .accessibilityHidden(true)
+                // STILLBURN_APPEAR=1 in the launch environment: the card on screen appears once, 2 s in (to look at
+                // the light from a script, where a long press is unreliable).
+                .task {
+                    guard ProcessInfo.processInfo.environment["STILLBURN_APPEAR"] == "1" else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                    _ = DebugPanel.appear(model.host)
+                }
             if open {
                 DebugPanel(model: model)
                     .padding(.top, 64)

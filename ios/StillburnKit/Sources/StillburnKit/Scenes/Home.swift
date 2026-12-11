@@ -1,0 +1,354 @@
+// The main screen's own parts (home.js, app.css "the main screen"): her guardian's card with its resting glow, the
+// dust on it and the sheen once it is cleared; the guardian's name under it; the lamp row; and, when no lamp burns,
+// the quiet way in at the foot of the screen.
+//
+// The card is as large as the screen allows: min(86vw, 370, (100svh - 356) * 896 / 1200). Its glow is the engraving
+// itself, blurred, breathing between .24 and .38 over 7 s (Reduce Motion: still at .24).
+//
+// Dust (dust.js): specks on the frame, the corners, the base and the ground in front, never on the face or body; at
+// level 3 a thin film at the edges too. They are drawn from HomeCard.dust as soon as the card is there. While the
+// card's `.dust` ask is open, a tap anywhere but a control knocks a share off (the loosest, highest first), and level
+// 1 drifts off by itself after 5 s; each fall is reported as the share fallen, and the ask is answered once all have
+// fallen out of sight. A tap's small flare is posted on the card where she touched.
+
+import SwiftUI
+import ImageIO
+import StillburnRules
+import StillburnFlow
+
+enum HomeLook {
+    static func cardWidth(_ m: Metrics) -> Double {
+        max(120, min(m.vw(86), 370, (m.height - 356) * 896 / 1200))
+    }
+}
+
+// MARK: - The card
+
+struct HomeCardView: View {
+    let stage: Stage
+    let item: Item
+    let t: StageMS
+
+    @Environment(\.metrics) private var m
+    @Environment(\.access) private var access
+    @Environment(\.renderMode) private var mode
+    @State private var dust = CardDust()
+
+    var body: some View {
+        guard case .homeCard(let card) = item.content else { return AnyView(EmptyView()) }
+        let w = HomeLook.cardWidth(m)
+        let size = CGSize(width: w, height: w * 1200 / 896)
+        let shown = t >= (item.showAt ?? item.at)
+        let breath = access.reduceMotion ? 0.24 : 0.24 + 0.14 * (0.5 - 0.5 * cos(2 * .pi * (t - item.at) / 7000))
+        return AnyView(
+            ZStack {
+                PlateLook.image(card.guardian)
+                    .frame(width: size.width, height: size.height)
+                    .colorMultiply(Color(red: 1, green: 0.93, blue: 0.8))
+                    .blur(radius: 14)
+                    .opacity(breath)
+                PlateLook.image(card.guardian)
+                    .frame(width: size.width, height: size.height)
+                Sheen(stage: stage, item: item, t: t, guardian: card.guardian, size: size)
+            }
+            .frame(width: size.width, height: size.height)
+            // The dust's canvas runs past the card, so what falls is seen falling away (the web's is the whole screen).
+            .overlay(alignment: .top) {
+                Canvas { ctx, _ in
+                    if mode == .live { dust.advance(t: t, factor: stage.clock.pace.factor) }
+                    ctx.translateBy(x: 20, y: 0)
+                    dust.draw(&ctx, size: size, art: PlateLook.cgImage(card.guardian))
+                }
+                .frame(width: size.width + 40, height: size.height + 260)
+                .allowsHitTesting(false)
+            }
+            .opacity(shown ? 1 : 0)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: card.guardian.rawValue))
+            .onAppear { dust.lay(level: card.dust, seed: item.id) }
+            .onChange(of: card.dust) { _, lv in dust.lay(level: lv, seed: item.id) }
+        )
+    }
+}
+
+/// fx.js sheen with the card's art: a warm band passes over the engraving only (1.5 s, ease-in-out).
+private struct Sheen: View {
+    let stage: Stage
+    let item: Item
+    let t: StageMS
+    let guardian: GuardianKey
+    let size: CGSize
+
+    var body: some View {
+        if let at = stage.fx.posted.last(where: { if case .sheen(let i) = $0.fx { return i == item.id && $0.at <= t }; return false })?.at {
+            let k = (t - at) / 1500
+            if k >= 0 && k < 1 {
+                let e = k < 0.5 ? 2 * k * k : 1 - pow(-2 * k + 2, 2) / 2
+                let x = -size.width * 0.4 + size.width * 1.8 * e
+                let a = 0.22 * sin(.pi * k)
+                LinearGradient(stops: [.init(color: Palette.warm.opacity(0), location: 0),
+                                       .init(color: Palette.warm.opacity(min(1, 2 * a)), location: 0.5),
+                                       .init(color: Palette.warm.opacity(0), location: 1)],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 120, height: size.height)
+                    .position(x: x, y: size.height / 2)
+                    .frame(width: size.width, height: size.height)
+                    .mask(PlateLook.image(guardian).frame(width: size.width, height: size.height))
+                    .blendMode(.plusLighter)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+// MARK: - Dust
+
+/// dust.js: the specks in card units (0..1 across, 0..1 down, a little below 1 is the ground in front).
+final class CardDust {
+    struct Speck {
+        var u, v, r, a, tone: Double
+        var fluff: Bool
+        var falling = false, gone = false
+        var x = 0.0, y = 0.0, vx = 0.0, vy = 0.0, fade = 1.0
+    }
+
+    private(set) var specks: [Speck] = []
+    private(set) var level = -1
+    private var film0 = 0.0
+    private(set) var film = 0.0
+    private(set) var resting = 0
+    private var tapsLeft = 1
+    private var lastT: StageMS?
+    private var rng = SeededRandom(seed: 1)
+    var reduce = false
+
+    var total: Int { specks.count }
+    /// How much has fallen, 0..1.
+    var fallen: Double { total == 0 ? 1 : 1 - Double(resting) / Double(total) }
+    /// All fallen and out of sight.
+    var clear: Bool { resting == 0 && specks.allSatisfy { $0.gone } }
+
+    private static let COUNT = [0, 22, 120, 340]
+    private static let DEPTH = [0, 0.09, 0.16, 0.26]
+
+    func lay(level lv: Int, seed: Int) {
+        let lv = max(0, min(3, lv))
+        guard lv != level else { return }
+        level = lv
+        rng = SeededRandom(seed: SeededRandom.mix(0xD057_0F_CA4D, seed))
+        let big = lv >= 3 ? 2.6 : 1.9
+        specks = (0..<Self.COUNT[lv]).map { _ in
+            let (u, v) = place(lv)
+            let fluff = rng.unit() < 0.12
+            return Speck(u: u, v: v, r: fluff ? 1.6 + rng.unit() * 2.4 : 0.45 + rng.unit() * big,
+                         a: fluff ? 0.12 + rng.unit() * 0.1 : 0.3 + rng.unit() * 0.45,
+                         tone: Double(136 + Int(rng.unit() * 40)), fluff: fluff)
+        }
+        film0 = lv >= 3 ? 1 : 0
+        film = film0
+        resting = specks.count
+        tapsLeft = max(1, lv)
+    }
+
+    private func place(_ lv: Int) -> (Double, Double) {
+        let D = Self.DEPTH[lv]
+        for _ in 0..<60 {
+            let u = -0.015 + rng.unit() * 1.03
+            let v = -0.015 + rng.unit() * 1.075
+            if pow((u - 0.5) / 0.34, 2) + pow((v - 0.47) / 0.4, 2) < 1 { continue }
+            let edge = min(u, 1 - u, v, 1 - v)
+            let cu = min(u, 1 - u), cv = min(v, 1 - v)
+            let corner = max(0, 1 - cu / 0.3) * max(0, 1 - cv / 0.3)
+            let base = v > 0.86 ? 0.6 : 0
+            let p = max(0, 1 - edge / D) * 0.8 + corner * 0.6 + base
+            if rng.unit() < p * (lv == 1 ? 0.5 : 1) { return (u, v) }
+        }
+        return (rng.unit() < 0.5 ? 0.02 : 0.98, 0.9 + rng.unit() * 0.1)
+    }
+
+    /// A tap (or the drift): a share of what still rests falls, the highest first. Returns whether any fell.
+    @discardableResult func knock(all: Bool = false) -> Bool {
+        guard resting > 0 else { return false }
+        if all { tapsLeft = 1 }
+        var free = specks.indices.filter { !specks[$0].falling }
+        let n = tapsLeft <= 1 ? free.count : Int(ceil(Double(free.count) / Double(tapsLeft)))
+        free.sort { specks[$0].v + (rng.unit() - 0.5) * 0.5 < specks[$1].v }
+        for i in free.prefix(n) {
+            specks[i].falling = true
+            specks[i].fade = 1
+            specks[i].vx = (rng.unit() - 0.5) * 0.05
+            specks[i].vy = -0.02 - rng.unit() * 0.06
+        }
+        resting -= n
+        tapsLeft = max(1, tapsLeft - 1)
+        film = film0 * Double(resting) / Double(max(1, total))
+        return n > 0
+    }
+
+    /// Falling specks move on by the frame's raw time, at most 40 ms.
+    func advance(t: StageMS, factor: Double) {
+        let dt = min(40, max(0, (t - (lastT ?? t)) * factor))
+        lastT = t
+        guard dt > 0 else { return }
+        for i in specks.indices where specks[i].falling && !specks[i].gone {
+            specks[i].vy += 0.0011 * dt
+            specks[i].x += specks[i].vx * dt
+            specks[i].y += specks[i].vy * dt
+            specks[i].fade = max(0, specks[i].fade - dt / (reduce ? 400 : 1400))
+            if specks[i].fade <= 0 || specks[i].y > 900 { specks[i].gone = true }
+        }
+    }
+
+    func draw(_ ctx: inout GraphicsContext, size: CGSize, art: CGImage?) {
+        if film > 0.01 {
+            // A thin film at the edges, the figure clear, on the engraving only (the card has no ground).
+            var layer = ctx
+            layer.drawLayer { l in
+                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                l.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+                    Gradient(stops: [.init(color: Color(red: 150 / 255, green: 146 / 255, blue: 138 / 255).opacity(0), location: 0),
+                                     .init(color: Color(red: 150 / 255, green: 146 / 255, blue: 138 / 255).opacity(0.42 * film), location: 1)]),
+                    center: c, startRadius: size.width * 0.3, endRadius: size.height * 0.72))
+                l.blendMode = .destinationOut
+                var k = l
+                k.translateBy(x: c.x, y: size.height * 0.47)
+                k.scaleBy(x: 1, y: (size.height * 0.4) / (size.width * 0.34))
+                let r = size.width * 0.36
+                k.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)), with: .radialGradient(
+                    Gradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.26 / 0.36),
+                                     .init(color: .black.opacity(0), location: 1)]),
+                    center: .zero, startRadius: 0, endRadius: r))
+                if let art {
+                    l.blendMode = .destinationIn
+                    l.draw(Image(decorative: art, scale: 1), in: CGRect(origin: .zero, size: size))
+                }
+            }
+        }
+        for s in specks where !s.gone {
+            let x = s.falling ? s.u * size.width + s.x : s.u * size.width
+            let y = s.falling ? s.v * size.height + s.y : s.v * size.height
+            var c = ctx
+            c.opacity = s.a * (s.falling ? s.fade : 1)
+            c.fill(Path(ellipseIn: CGRect(x: x - s.r, y: y - s.r, width: 2 * s.r, height: 2 * s.r)),
+                   with: .color(Color(red: s.tone / 255, green: (s.tone - 4) / 255, blue: (s.tone - 10) / 255)))
+        }
+    }
+}
+
+// MARK: - The name, the lamp row, the way in
+
+/// `.card-name`: Cormorant 19, pearl-dim, .02em apart.
+struct CardNameView: View {
+    let item: Item
+    let t: StageMS
+
+    var body: some View {
+        if case .cardName(let name) = item.content {
+            Text(verbatim: name)
+                .font(Faces.cormorant(19))
+                .tracking(19 * 0.02)
+                .foregroundStyle(Palette.pearlDim)
+                .opacity(t >= (item.showAt ?? item.at) ? 1 : 0)
+        }
+    }
+}
+
+/// `.lamp-row`: the lamp's orb at .8, its state in meta, and while it is not due, the matter it is lit for (italic, one
+/// line). Due, the row is a button with a hairline round it, and a tap goes to tend the lamp.
+struct HomeLampView: View {
+    let stage: Stage
+    let item: Item
+    let t: StageMS
+
+    @Environment(\.access) private var access
+
+    var body: some View {
+        if case .homeLamp(let lamp) = item.content {
+            let row = HStack(spacing: 12) {
+                Canvas { ctx, size in
+                    let beat = lamp.orb == .flicker && !access.reduceMotion ? Loop.flicker(ms: t - item.at) : 1
+                    OrbLook.draw(&ctx, at: CGPoint(x: size.width / 2, y: size.height / 2), scale: 0.8 * beat,
+                                 fill: lamp.orb == .out ? .out : .lit, opacity: 1)
+                }
+                .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    RoleText(text: lamp.label, role: .meta, color: Palette.pearlFaint, align: .leading)
+                    if !lamp.due, let line = lamp.forLine {
+                        Text(verbatim: line)
+                            .font(Faces.cormorant(15, italic: true))
+                            .foregroundStyle(Palette.pearlDim)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: 15 * 16, alignment: .leading)
+                    }
+                }
+            }
+            .padding(.vertical, 6)
+            .padding(.leading, 8)
+            .padding(.trailing, 18)
+            Group {
+                if lamp.due, let c = HomeChoice.of(stage, item) {
+                    Button { stage.answer(c.prompt, c.reply) } label: {
+                        row.overlay(Capsule().strokeBorder(Palette.hairline(access), lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(PressFill())
+                } else {
+                    row
+                }
+            }
+            .opacity(t >= (item.showAt ?? item.at) ? 1 : 0)
+        }
+    }
+}
+
+/// `.ask`: the quiet way in, italic, a hairline under it, at the foot of the screen; it fades in (`.fade.on`).
+struct AskEntryView: View {
+    let stage: Stage
+    let item: Item
+    let t: StageMS
+
+    @Environment(\.access) private var access
+
+    var body: some View {
+        if case .ask(let label) = item.content {
+            let on = item.flags[.on]
+            let k = on.map { Ease.css(Since.k(t, from: $0, ms: 600)) } ?? 0
+            Button {
+                if let c = HomeChoice.of(stage, item) { stage.answer(c.prompt, c.reply) }
+            } label: {
+                Text(verbatim: label)
+                    .font(Faces.cormorant(19, italic: true))
+                    .foregroundStyle(Palette.pearlDim)
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 6)
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline(access)).frame(height: 1) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(k)
+            .allowsHitTesting(k > 0.5)
+        }
+    }
+}
+
+/// The prompt a tap on a main-screen control answers: `clicked` with done, a `choose` with the control's place.
+enum HomeChoice {
+    static func of(_ stage: Stage, _ item: Item) -> (prompt: PromptID, reply: Reply)? {
+        guard let p = stage.prompt(for: item) else { return nil }
+        for (k, ref) in p.buttons.enumerated() where ref.item == item.id {
+            if case .clicked = p.ask { return (p.id, .done) }
+            return (p.id, .index(k))
+        }
+        if case .clicked(let i, _) = p.ask, i == item.id { return (p.id, .done) }
+        return nil
+    }
+}
+
+/// `button.lamp-row:active { background: rgba(234, 230, 221, .06) }`.
+private struct PressFill: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Capsule().fill(Color(red: 234 / 255, green: 230 / 255, blue: 221 / 255).opacity(configuration.isPressed ? 0.06 : 0)))
+    }
+}

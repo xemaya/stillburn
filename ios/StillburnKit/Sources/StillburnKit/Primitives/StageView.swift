@@ -80,7 +80,10 @@ struct ItemView: View {
         case .giftWords: GiftWords(stage: stage, item: item, t: t)            // E: Scenes/GiftWords.swift (privacySensitive)
         case .spacer(let h): Color.clear.frame(height: h)
         // The main screen (home.js, 51d7779): shells until the leader draws them (ios-catch-up).
-        case .homeCard, .cardName, .homeLamp, .ask: Placeholder(stage: stage, item: item, t: t)
+        case .homeCard: HomeCardView(stage: stage, item: item, t: t)          // Scenes/Home.swift
+        case .cardName: CardNameView(item: item, t: t)
+        case .homeLamp: HomeLampView(stage: stage, item: item, t: t)
+        case .ask: AskEntryView(stage: stage, item: item, t: t)
         }
     }
 }

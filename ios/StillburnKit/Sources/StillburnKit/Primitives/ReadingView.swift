@@ -126,7 +126,8 @@ struct ReadingView: View {
             }
             .frame(width: 36, height: 36)
         } else if name == "lamp" {
-            GlyphShape(glyph: OBJECT_SVG[.lamp]).frame(width: 36, height: 36)
+            // The lamp is the warm close's picture (asking.js: img /img/objects/lamp.png, 42 x 42).
+            ObjectArt.image(.lamp).frame(width: 42, height: 42)
         } else if name.hasPrefix("seal:") {
             SmallSeal(bija: String(name.dropFirst(5)), size: 42, bijaSize: 15)
         }

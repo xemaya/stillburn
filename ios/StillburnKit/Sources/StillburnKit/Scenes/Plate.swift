@@ -28,13 +28,18 @@ struct PlateView: View, GestureScene {
         let size = PlateLook.size(metrics: metrics, item: item, t: t)
         let zoom = PlateLook.zoom(stage: stage, item: item, t: t)
         let face = EyesModel.face(of: spec.eyes)
-        let awake = Ease.css(Since.k(t, from: item.flags[.awake], ms: 2400))
+        let look = PlateLook.appearing(spec: spec, item: item, t: t)
         let glow = Ease.css(Since.k(t, from: item.flags[.awake], ms: 2000))
         return ZStack {
+            // Its glow (css .plate img.glow): the engraving itself, blurred and warmed, so the light follows the lines.
             PlateLook.image(spec.guardian)
-                .grayscale(0.6 * (1 - awake))
-                .colorMultiply(Color(white: 0.38 + 0.62 * awake))
-                .contrast(0.92 + 0.08 * awake)
+                .frame(width: size.width, height: size.height)
+                .colorMultiply(Color(red: 1, green: 0.93, blue: 0.8))
+                .blur(radius: 14)
+                .opacity(0.3 * glow)
+            PlateLook.image(spec.guardian)
+                .grayscale(look.gray)
+                .colorMultiply(Color(white: look.bright))
                 .frame(width: size.width, height: size.height)
                 .scaleEffect(zoom, anchor: UnitPoint(x: face.x / 100, y: face.y / 100))
             if spec.haze {
@@ -49,13 +54,9 @@ struct PlateView: View, GestureScene {
             }
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 2))
-        .background {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Palette.warm.opacity(0.10 * glow))
-                .padding(-8)
-                .blur(radius: 55)
-        }
+        .opacity(look.opacity)
+        // The light goes out past the card into the dark, so it is drawn over the card, unclipped.
+        .overlay(alignment: .topLeading) { AppearLight(stage: stage, item: item, t: t, guardian: spec.guardian, card: size) }
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -141,6 +142,18 @@ enum PlateLook {
     }
 
     /// The plate's size; `small` shrinks it over 1.2 s (`ease`).
+    /// The card coming up out of the dark as its light goes out (css .plate.unseen / .appearing): unseen it is not
+    /// there; from `appearing` it comes up over 3.6 s, and its engraving goes from grey and dim (grayscale .5,
+    /// brightness .3) to itself over 4.2 s, starting .4 s later. A plate woken without appearing is simply there.
+    static func appearing(spec: PlateSpec, item: Item, t: StageMS) -> (opacity: Double, gray: Double, bright: Double) {
+        guard let at = item.flags[.appearing] else {
+            return item.flags[.awake] == nil ? (0, 0.5, 0.3) : (1, 0, 1)
+        }
+        let show = Ease.css(Since.k(t, from: at, ms: 3600))
+        let clear = Ease.css(Since.k(t, from: at + 400, ms: 4200))
+        return (show, 0.5 * (1 - clear), 0.3 + 0.7 * clear)
+    }
+
     static func size(metrics m: Metrics, item: Item, t: StageMS) -> CGSize {
         let full = m.compact ? min(m.vw(62), 270) : min(m.vw(70), 330)
         let small = min(m.vw(42), 190)

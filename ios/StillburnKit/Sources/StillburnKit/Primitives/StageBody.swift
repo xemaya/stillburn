@@ -42,8 +42,10 @@ struct StageFrame: View {
         .overlayPreferenceValue(ItemBoundsKey.self) { bounds in
             GeometryReader { proxy in
                 ZStack {
-                    Particles(stage: stage, t: t, frames: bounds.mapValues { proxy[$0] })   // E: FX/Particles.swift
+                    let frames = bounds.mapValues { proxy[$0] }
+                    Particles(stage: stage, t: t, frames: frames)   // E: FX/Particles.swift
                         .blendMode(.plusLighter)
+                    Petals(stage: stage, t: t, frames: frames)      // FX/Petals.swift, fx.js flowers
                     Grain(stage: stage, t: t)          // E: FX/Grain.swift
                         .opacity(0.06)
                 }
@@ -122,8 +124,8 @@ struct Family: Equatable {
         case .help: return Family(top: m.top + m.vh(9), bottom: below, gap: 18, centred: false, left: true, scrolls: false)
         case .night: return Family(top: m.top + m.vh(5), bottom: below, gap: 16, centred: false, left: false, scrolls: false)
         case .plate: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: false, left: false, scrolls: false)
-        // home.js: laid out as the plate screen until the leader sets the main screen's look (ios-catch-up).
-        case .home: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: false, left: false, scrolls: false)
+        // `.home`: the screen's own padding above, 34 below, 12 apart, centred; the way in pushes itself to the foot.
+        case .home: return Family(top: m.top + 28, bottom: m.bottom + 34, gap: 12, centred: true, left: false, scrolls: false)
         case .scroll:
             let gap: Double = s.tags.contains(.reading) ? 16 : s.tags.contains(.notice) ? 18 : 26
             return Family(top: m.top + m.vh(7), bottom: below, gap: gap, centred: false, left: s.tags.contains(.notice), scrolls: true)
@@ -225,6 +227,8 @@ struct Bay: Identifiable {
             case .note(_, let plain):
                 if plain, case .item(let p) = prev, case .doors = p.content { m += 22 }
             case .heading: m += 18
+            case .meta where s.kind == .home && prev == nil: m += 26   // the date, one line down, clear of the corner
+            case .cardName: m += 2
             case .readingPart(.byChart): m += 6
             default: break
             }
@@ -317,9 +321,16 @@ struct ScreenView: View {
         }
     }
 
+    static func pushedDown(_ b: Bay) -> Bool {
+        if case .item(let it) = b.kind, case .ask = it.content { return true }
+        return false
+    }
+
     private func column(_ f: Family, _ blocks: [Bay]) -> some View {
         VStack(alignment: f.left ? .leading : .center, spacing: 0) {
             ForEach(blocks) { b in
+                // `.ask { margin-top: auto }`: on the main screen the way in takes the free space above it.
+                if Self.pushedDown(b) { Spacer(minLength: 0) }
                 block(b, f)
                     .padding(.top, b.above)
             }
