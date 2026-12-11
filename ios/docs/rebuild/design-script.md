@@ -582,6 +582,10 @@ public struct Line: Sendable { public let item: Item; public let doneAt: StageMS
 - Every case has `values` or labels for `choose`.
 - Exhaustive `switch` in `ItemView` makes the compiler list any case without a view.
 
+The table is S0's first cut. `Content.swift` is the source of truth, and `SignatureTests` pins each signature as the
+oracle's shim writes it. The signature audit of 2026-12-10 ran the real web code on the shim and changed the rows marked
+(audit).
+
 | Case | JS element | Notes |
 |---|---|---|
 | `.voice(style: Voice, sentences: [String])` | `p.voice[.small/.matter/.dim]` | made by `say` only |
@@ -589,26 +593,28 @@ public struct Line: Sendable { public let item: Item; public let doneAt: StageMS
 | `.note(String, plain: Bool)` | `div.note[.plain]` | |
 | `.hint(String)` | `div.hint` | |
 | `.corner` | `button.corner` | Privacy & help |
-| `.title(String)` | the gate's "Stillburn" | |
+| `.title(String)` | plain `h1` | (audit) keeping.js's view titles and the crisis page's title; the gate's "Stillburn" is `.meta("Stillburn", red: false)`; the web's only `h1.title` is inside `.guardianName` |
 | `.buttons(ButtonGroup)` | `button.btn`, `div.row`, `div.stack`, `div.answers` | `ButtonGroup { layout: .single/.row/.stack/.answers; [ButtonSpec(label, quiet, disabledUntil)] }` |
 | `.anchor(String)` | `div.anchor` | tell |
-| `.matter(String, seal: SealState?)` | `p.matter` | |
+| `.matter(String)` | `p.matter` | (audit) written as its sentences joined by one space, as the shim writes any `p.matter` |
 | `.field(FieldSpec)` | textarea / input | `FieldSpec { kind: .tell/.yourWay/.gift/.code; starter, max, minWords, label, sendLabel, cancelLabel }` |
+| `.giftBox(FieldSpec, note:, buttons:)` | `div.giftbox.fade` | (audit) lamp.js giveToLamp's box as one item: input, `div.note`, `div.row [Give it \| Not tonight]` |
 | `.dates(DateSpec)` | three selects | birth and theirStar; years per JS |
 | `.bigDate(String)` | the big date | |
 | `.doors([DoorButton])`, `.cards([Card])`, `.objects([WarmObject])` | `div.doors`, `div.cards`, the take grid | |
-| `.orb(OrbSpec)` | `.orb` | breath |
-| `.lamp(LampSpec)` | lampView | night dots, lit, gold |
-| `.seal(SealSpec)` | the seal | small, stamped, flying |
+| `.orb(OrbState, vowSeal: SealSpec?)` | `div.orb[.state]` | breath, the lamp, the acts; (audit) returnVow's vow seal inside the orb-hit: `div.orb.gold [div.vow-seal.small "…"]` |
+| `.nights(lit:)` | `div.nights` | lampView's night dots (the lamp is orb + meta + nights) |
+| `.seal(SealSpec)` | `div.seal[.small]`, `div.vow-seal` | (audit) `held`: the seal act's bare holder, `div [div.seal "…"]`; `stamped` is the view's and writes nothing |
 | `.hexagram([Bool])`, `.caption([String])` | lot lines, `Lot n · name` | |
-| `.plan([PlanRow])` | planAhead rows | |
+| `.plan([PlanRow])` | `div.plan` | (audit) put up empty and updated a row at a time; strings are the row texts and the mark row's bija (icon `seal:<bija>`) |
 | `.ring(RingSpec)` | `fx.ring` | natal, small, labels (hidden from VoiceOver) |
 | `.plate(PlateSpec)` | `.plate-screen` | guardian, haze need, eyes, zoom |
-| `.readingPart(ReadingPart)` | showReading parts | |
-| `.paper(String)`, `.knot`, `.lights(Int)` | clearing objects | |
-| `.mark(MarkSpec)` | mark canvas | |
-| `.giftWords([String])` | wrapped at 24, dissolving | |
-| `.packs([PackOffer])`, `.notice(NoticeSpec)`, `.helpLines(HelpSpec)`, `.links([LinkSpec])` | | |
+| `.readingPart(ReadingPart)` | showReading parts | (audit) the chart line is `div.meta`; rd.when and rd.between are staged as `.meta` + `.loosen` (`p.gives`) + `.special` |
+| `.paper(PaperSpec)`, `.knot`, `.lights(count:)` | clearing objects | (audit) the call-back is `div.gather [div.orb]`; an empty paper line is the bare `div.paperline` |
+| `.mark(MarkGlyph, traced:)` | `canvas.mark[.lit]` | (audit) no text: the trace is `set(.lit)` on giveMark's canvas |
+| `.giftWords(lines:, vow:)` | `div.giftwords > div.giftline` | (audit) wrapped at 24 (26 for the vow's line); the vow night's are `.fade` / `.dim` |
+| `.helpLines(HelpBox)` | `div.help.helpbox` | (audit) keeping.js's help view, one item; the crisis page stages `HelpBox.parts` (`.title`, `.para`, `.helpLine`, `.helpMore`) one item each |
+| `.packs([PackOffer])`, `.notice(NoticeSpec)`, `.links([LinkSpec])` | | |
 | `.rule`, `.spacer(CGFloat)` | | |
 
 ### 3.2 ui.js to Swift, primitive by primitive

@@ -4,6 +4,8 @@
 // web's elements: the lamp is three items (orb, meta, nights) as lampView appends them; the poem and the bija mark
 // are parts of their own; the guardian's name has a case; fields carry their starter and word minimum; help lines
 // carry the web's triples; in-place changes go through `Stage.update(_:to:)`.
+// The signature audit of 2026-12-10 checked every case against the oracle's shim (ios/tools/walk/shim.mjs sig() and
+// generic()) on the real web code: SignatureTests pins each line it found.
 
 import Foundation
 import StillburnRules
@@ -24,19 +26,25 @@ nonisolated public enum Content: Equatable, Sendable {
     case hint(String)
     /// The web's own menu entry where the web places it.
     case corner(String)
+    /// A plain h1: keeping.js's view titles (:62, :101, :123) and the crisis page's title (help.js:17). The web's only
+    /// h1.title is the guardian's name, inside .guardianName; the gate's "Stillburn" is a `.meta`.
     case title(String)
     case buttons(ButtonGroup)
     /// The confirmed matter line.
     case anchor(String)
+    /// p.matter built with h() (asking.js:208). The oracle writes any p.matter as its sentences joined by one space.
     case matter(String)
     case field(FieldSpec)
+    /// lamp.js:302-309 giveToLamp's box, one item: the gift's input, the note under it, and Give / Not tonight.
+    case giftBox(FieldSpec, note: String, buttons: ButtonGroup)
     case dates(DateSpec)
     case bigDate(String)
     case doors([DoorButton])
     case cards([Card])
     case objects([ObjectChoice])
-    /// div.orb-hit > div.orb: the breath's light, the lamp, the acts' orbs.
-    case orb(OrbState)
+    /// div.orb-hit > div.orb: the breath's light, the lamp, the acts' orbs. `vowSeal`: lamp.js:195-197 returnVow appends
+    /// div.vow-seal > seal(bija, small) into the orb-hit, and the oracle writes it after the state as the orb's inside.
+    case orb(OrbState, vowSeal: SealSpec? = nil)
     /// div.nights: the lamp's seven night dots, the first `lit` lit (lamp.js lampView). With the orb and a
     /// `.meta`, the three items lampView appends (S0 review B6; LampLook is gone).
     case nights(lit: Int)
@@ -51,18 +59,25 @@ nonisolated public enum Content: Equatable, Sendable {
     case readingPart(ReadingPart)
     case paper(PaperSpec)
     case knot
+    /// clearing.js:157-159, the call-back act: div.gather > div.orb. The count is the view's (its lights), not the web's.
     case lights(count: Int)
+    /// canvas.mark (mark.js:205, giveMark) and canvas.mark.lit (mark.js:314, showMark). A canvas has no text, so the
+    /// glyph is not in the signature; the trace's `lit` on giveMark's canvas is `Stage.set(_:.lit)`, a class line.
     case mark(MarkGlyph, traced: Bool)
-    /// Staged only; never persisted, never sent.
-    case giftWords(String)
+    /// Staged only; never persisted, never sent. lamp.js wraps the words into lines (wrap 24 for the gift, 26 for the
+    /// vow's line) as div.giftline each in div.giftwords; the vow night's are div.giftwords.fade > div.giftline.dim.
+    case giftWords(lines: [String], vow: Bool)
     case packs([PackOffer])
     case notice(NoticeSpec)
     /// consent.js's `div.fade.notice-rest`: the two agreements, the links, Agree / Keep my words here, and the line
     /// under them (B lead request 7). `.notice` stays the notice body.
     case noticeRest(ticks: [String], links: [String], buttons: [String], foot: String)
-    /// help.js helpLines: the lines where she is, in the web's [what, who, href] order, and the emergency numbers
-    /// (none for `other`, which shows CRISIS.dangerElsewhere instead) (S0 review A1).
-    case helpLines(country: HelpCountry, lines: [HelpLine], emergency: [String])
+    /// keeping.js:133-135 helpView: help.js helpLines(box, {body}) filled into div.help.helpbox, one item.
+    case helpLines(HelpBox)
+    /// One help row as its own item, as help.js crisis() appends them to the page: a [what | span who].
+    case helpLine(HelpLine)
+    /// help.js:22's a.more, the public page with every country's lines.
+    case helpMore(String)
     case links([LinkSpec])
     case rule
     case spacer(Double)
@@ -86,21 +101,26 @@ nonisolated public enum Content: Equatable, Sendable {
         case .note(let t, let plain): return "div.note" + (plain ? ".plain" : "") + " " + q(t)
         case .hint(let t): return "div.hint " + q(t)
         case .corner(let t): return "button.corner " + q(t)
-        case .title(let t): return "h1.title " + q(t)
+        case .title(let t): return "h1 " + q(t)
         case .buttons(let g):
             if g.buttons.count == 1, let b = g.buttons.first { return b.signature }
             return "div." + (g.stacked ? "stack" : "row") + " " + list(g.buttons.map(\.label))
         case .anchor(let t): return "div.anchor " + q(t)
-        case .matter(let t): return "p.matter " + q(t)
+        case .matter(let t): return "p.matter " + q(Sentences.split(t).joined(separator: " "))
         case .field(let f): return (f.multiline ? "textarea.tell" : "input") + " max=\(f.maxLength)"
+        case .giftBox(let f, let note, let g):
+            return "div.giftbox.fade " + list([Content.field(f).signature, "div.note " + q(note), Content.buttons(g).signature])
         case .dates(let d): return "div.datebox " + list(d.labels)
         case .bigDate(let t): return "div.date-big " + q(t)
         case .doors(let d): return "div.doors [" + d.map { $0.label + ($0.lit ? "*" : "") }.joined(separator: " ") + "]"
         case .cards(let c): return "div.cards " + list(c.map(\.label))
         case .objects(let o): return "div.objects " + list(o.map(\.name))
-        case .orb(let s): return "div.orb" + (s.rawValue.isEmpty ? "" : "." + s.rawValue)
+        case .orb(let s, let seal):
+            return "div.orb" + (s.rawValue.isEmpty ? "" : "." + s.rawValue) + (seal.map { " " + list([Content.seal($0).signature]) } ?? "")
         case .nights(let lit): return "div.nights lit=\(lit)"
-        case .seal(let s): return (s.vow ? "div.vow-seal" : "div.seal") + (s.small ? ".small" : "") + " " + q(s.bija)
+        case .seal(let s):
+            let seal = (s.vow ? "div.vow-seal" : "div.seal") + (s.small ? ".small" : "") + " " + q(s.bija)
+            return s.held ? "div " + list([seal]) : seal
         case .hexagram(let h):
             return "svg.hexagram [" + h.lines.map(String.init).joined(separator: " ") + "] moving=\(h.moving)" + (h.large ? " large" : "")
         case .caption(let a, let b, let note): return "div.fade [div.meta " + q(a) + " | div." + (note ? "note " : "meta ") + q(b) + "]"
@@ -109,18 +129,23 @@ nonisolated public enum Content: Equatable, Sendable {
         case .plate(let p): return "div.plate " + p.guardian.rawValue + (p.haze ? " haze" : "")
         case .readingPart(let p): return p.signature
         // clearing.js builds the paper with its one line as text (`h('div.paperline', {}, line)`), as .poem and .verdict.
-        case .paper(let p): return "div.paperline " + q(p.lines.joined(separator: " "))
+        // An empty line leaves the paper with no text, and the oracle writes the bare element.
+        case .paper(let p):
+            let t = p.lines.joined(separator: " ")
+            return "div.paperline" + (Sentences.jsTrim(t).isEmpty ? "" : " " + q(t))
         case .knot: return "canvas.knot"
-        case .lights(let n): return "div.lights n=\(n)"
-        case .mark(let m, let traced): return "canvas.mark" + (traced ? ".lit" : "") + " " + q(m.label)
-        case .giftWords(let t): return "div.giftwords " + q(t)
+        case .lights: return "div.gather [div.orb]"
+        case .mark(_, let traced): return "canvas.mark" + (traced ? ".lit" : "")
+        case .giftWords(let lines, let vow):
+            return "div.giftwords" + (vow ? ".fade" : "") + " " + list(lines.map { "div.giftline" + (vow ? ".dim" : "") + " " + q($0) })
         case .packs(let p): return "div.packs " + list(p.map(\.title))
         case .notice(let n): return "div.notice-body " + q(n.version)
         case .noticeRest(let ticks, let links, let buttons, let foot):
             return "div.fade.notice-rest " + list(ticks.map { "button.tick [span.box | span " + q($0) + "]" }
                 + ["div.links " + list(links), "div.row " + list(buttons), "p.notice-foot " + q(foot)])
-        case .helpLines(let c, let lines, let emergency):
-            return "div.help.helpbox " + c.rawValue + " " + list(lines.map(\.what)) + " emergency=" + emergency.joined(separator: ",")
+        case .helpLines(let b): return "div.help.helpbox " + list(b.parts.map(\.signature))
+        case .helpLine(let l): return "a " + list([q(l.what), "span " + q(l.service)])
+        case .helpMore(let t): return "a.more " + q(t)
         case .links(let l): return "div.links " + list(l.map(\.label))
         case .rule: return "div.rule"
         // reading.js:185, the web's only spacer: h('div', { style: { height: '20px' } }) (B lead request 8).
@@ -136,8 +161,10 @@ nonisolated public enum Content: Equatable, Sendable {
         switch self {
         case .voice(_, let s): return s
         case .meta(let t, _), .heading(let t), .note(let t, _), .hint(let t), .corner(let t), .title(let t), .anchor(let t),
-             .matter(let t), .bigDate(let t), .giftWords(let t), .para(let t), .status(let t):
+             .matter(let t), .bigDate(let t), .para(let t), .status(let t), .helpMore(let t):
             return [t]
+        case .giftWords(let lines, _): return lines
+        case .giftBox(let f, let note, let g): return [f.label, f.placeholder, note] + g.buttons.map(\.label)
         case .caption(let a, let b, _): return [a, b]
         case .buttons(let g): return g.buttons.map(\.label)
         case .field(let f): return [f.label, f.placeholder] + (f.initial.isEmpty ? [] : [f.initial])
@@ -146,18 +173,22 @@ nonisolated public enum Content: Equatable, Sendable {
         case .cards(let c): return c.map(\.label)
         case .objects(let o): return o.map(\.name)
         case .seal(let s): return [s.bija]
-        case .plan(let rows): return rows.flatMap { [$0.icon, $0.text] }
+        case .orb(_, let seal): return seal.map { [$0.bija] } ?? []
+        // The row pictures are aria-hidden, except the mark row's seal, which shows its bija (asking.js:267-269).
+        case .plan(let rows): return rows.flatMap { row in (row.sealBija.map { [$0] } ?? []) + [row.text] }
         case .ring(let r): return r.labels
         case .readingPart(let p): return p.strings
         case .paper(let p): return p.lines
-        case .mark(let m, _): return [m.bija, m.label, m.stamp]
+        // What drawMark puts on the canvas: the bija and the mansion's name in capitals (mark.js:107, :134).
+        case .mark(let m, _): return [m.bija, Rules.mansionName(m.natal).uppercased()]
         case .packs(let p): return p.flatMap { [$0.title, $0.line] + ($0.displayPrice.map { [$0] } ?? []) }
         case .notice(let n): return [n.provider] + n.paragraphs + n.ticks
         case .noticeRest(let ticks, let links, let buttons, let foot): return ticks + links + buttons + [foot]
-        case .helpLines(_, let lines, _): return lines.flatMap { [$0.what, $0.service] }
+        case .helpLines(let b): return b.parts.flatMap(\.strings)
+        case .helpLine(let l): return [l.what, l.service]
         case .guardianName(let name, let deva): return [name, deva]
         case .links(let l): return l.map(\.label)
-        case .orb, .nights, .hexagram, .plate, .knot, .lights, .rule, .spacer: return []
+        case .nights, .hexagram, .plate, .knot, .lights, .rule, .spacer: return []
         }
     }
 
@@ -166,6 +197,8 @@ nonisolated public enum Content: Equatable, Sendable {
     public var allowsDevanagari: Bool {
         switch self {
         case .seal, .guardianName, .mark: return true
+        case .orb(_, let seal): return seal != nil
+        case .plan(let rows): return rows.contains { $0.sealBija != nil }
         case .readingPart(let p): if case .bijaMark = p { return true } else { return false }
         default: return false
         }
@@ -175,7 +208,7 @@ nonisolated public enum Content: Equatable, Sendable {
     public func buttonLabel(_ i: Int) -> String? {
         func at<T>(_ xs: [T], _ f: (T) -> String) -> String? { xs.indices.contains(i) ? f(xs[i]) : nil }
         switch self {
-        case .buttons(let g): return at(g.buttons) { $0.label }
+        case .buttons(let g), .giftBox(_, _, let g): return at(g.buttons) { $0.label }
         case .doors(let d): return at(d) { $0.label }
         case .cards(let c): return at(c) { $0.label }
         case .objects(let o): return at(o) { $0.name }
@@ -272,7 +305,14 @@ nonisolated public struct SealSpec: Equatable, Sendable {
     /// lamp.js's vow seal (div.vow-seal); glyphs.js seal() is div.seal (the opening, the matter's stamp)
     /// (B lead request 4).
     public var vow: Bool
-    public init(bija: String, small: Bool = false, vow: Bool = false) { self.bija = bija; self.small = small; self.vow = vow }
+    /// clearing.js:67-69's seal act puts the seal in a bare holder, `h('div', {}, s)`: the item is the holder.
+    public var held: Bool
+    /// The seal is stamped (glyphs.js's `stamped`): the view's state only. The oracle never writes it, so it is not in
+    /// the signature, and turning it on with `Stage.update` writes nothing.
+    public var stamped: Bool
+    public init(bija: String, small: Bool = false, vow: Bool = false, held: Bool = false, stamped: Bool = false) {
+        self.bija = bija; self.small = small; self.vow = vow; self.held = held; self.stamped = stamped
+    }
 }
 
 nonisolated public struct HexagramSpec: Equatable, Sendable {
@@ -283,9 +323,12 @@ nonisolated public struct HexagramSpec: Equatable, Sendable {
 }
 
 nonisolated public struct PlanRow: Equatable, Sendable {
+    /// "lot", "stars", "lamp", or "seal:" + the bija for the mark row (asking.js:267-269).
     public var icon: String
     public var text: String
     public init(icon: String, text: String) { self.icon = icon; self.text = text }
+    /// The mark row's bija, the one picture that shows text.
+    public var sealBija: String? { icon.hasPrefix("seal:") ? String(icon.dropFirst(5)) : nil }
 }
 
 nonisolated public struct RingSpec: Equatable, Sendable {
@@ -308,8 +351,10 @@ nonisolated public struct PlateSpec: Equatable, Sendable {
 /// as on the web (S0 review B6).
 nonisolated public enum ReadingPart: Equatable, Sendable {
     case date(String), lot(number: Int, name: String, gradeName: String, clause: String, lines: [Int], moving: Int), poem([String])
-    case block(String), verdict([String]), loosen(String), when(meta: String, lines: [String]), between([String])
+    case block(String), verdict([String]), loosen(String)
     case foretold(String), bijaMark(String), guardian(String), byChart(String), special(String)
+    // reading.js:172-177 stages rd.when and rd.between as three items each: .meta(part.meta), .loosen(lines[0]), and
+    // .special(lines[1]) when there is one (signature audit, 2026-12-10).
 
     var strings: [String] {
         switch self {
@@ -317,8 +362,7 @@ nonisolated public enum ReadingPart: Equatable, Sendable {
              .guardian(let t):
             return [t]
         case .lot(let number, let name, let gradeName, let clause, _, _): return ["Lot \(number) · " + name, gradeName, clause]
-        case .poem(let lines), .verdict(let lines), .between(let lines): return lines
-        case .when(let meta, let lines): return [meta] + lines
+        case .poem(let lines), .verdict(let lines): return lines
         }
     }
 
@@ -336,12 +380,11 @@ nonisolated public enum ReadingPart: Equatable, Sendable {
         case .verdict(let lines): return "p.verdict " + q(lines.joined(separator: " "))
         // reading.js writes the loosening as p.gives (B lead request 5).
         case .loosen(let t): return "p.gives " + q(t)
-        case .when(let meta, let lines): return "div.when " + q(meta) + " " + list(lines)
-        case .between(let lines): return "div.between " + list(lines)
         case .foretold(let t): return "p.foretold " + q(t)
         case .bijaMark(let t): return "div.bija-mark " + q(t)
         case .guardian(let t): return "p.guardian " + q(t)
-        case .byChart(let t): return "p.bychart " + q(t)
+        // reading.js:184 builds the chart line as a div.meta (with a smaller inline style the oracle does not write).
+        case .byChart(let t): return "div.meta " + q(t)
         case .special(let t): return "p.special " + q(t)
         }
     }
@@ -350,6 +393,38 @@ nonisolated public enum ReadingPart: Equatable, Sendable {
 nonisolated public struct PaperSpec: Equatable, Sendable {
     public var lines: [String]
     public init(lines: [String]) { self.lines = lines }
+}
+
+/// help.js helpLines(el, {body}): a title, a word, the lines where she is, what to do in danger, and the page with every
+/// country's lines. `danger` is CRISIS.danger with `call` (the "Call 911" row and CRISIS.emergencyName) when the country
+/// has a number, CRISIS.dangerElsewhere and no `call` when it has none.
+nonisolated public struct HelpBox: Equatable, Sendable {
+    public var title: String
+    public var body: String
+    public var lines: [HelpLine]
+    public var danger: String
+    public var call: HelpLine?
+    public var more: String
+    public init(title: String, body: String, lines: [HelpLine], danger: String, call: HelpLine?, more: String) {
+        self.title = title; self.body = body; self.lines = lines; self.danger = danger; self.call = call; self.more = more
+    }
+    /// help.js:15-23 for these lines and emergency numbers: CRISIS.danger and the call row (`Call 112 or 999`, dialling
+    /// the first) when there is a number; CRISIS.dangerElsewhere and no call row when there is none. The crisis page
+    /// passes CRISIS.body, the keeping sheet's help view KEEPING.helpBody (keeping.js:133-135).
+    public static func lines(_ lines: [HelpLine], emergency sos: [String], body: String = CRISIS.body) -> HelpBox {
+        HelpBox(title: CRISIS.title, body: body, lines: lines, danger: sos.isEmpty ? CRISIS.dangerElsewhere : CRISIS.danger,
+                call: sos.first.map { HelpLine(what: "Call " + sos.joined(separator: " or "), service: CRISIS.emergencyName, href: "tel:" + $0) },
+                more: CRISIS.everywhere)
+    }
+    /// The box for country `c`, as the web builds it from countryOf().
+    public static func at(_ c: HelpCountry, body: String = CRISIS.body) -> HelpBox {
+        lines(Where.lines(for: c), emergency: Where.emergency(for: c), body: body)
+    }
+    /// The elements in the web's order, each as the item it is on the crisis page.
+    public var parts: [Content] {
+        [.title(title), .para(body)] + lines.map(Content.helpLine) + [.para(danger)] + (call.map { [.helpLine($0)] } ?? [])
+            + [.helpMore(more)]
+    }
 }
 
 nonisolated public struct PackOffer: Equatable, Sendable {

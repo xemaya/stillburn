@@ -56,7 +56,7 @@ struct ItemView: View {
         case .hint: HintView(stage: stage, item: item, t: t)                  // D: Primitives/HintView.swift
         case .corner: CornerView(stage: stage, item: item, t: t)              // D: App/Chrome.swift (menu-everywhere)
         case .buttons: ButtonsView(stage: stage, item: item, t: t)            // D: Primitives/Buttons.swift
-        case .field: FieldsView(stage: stage, item: item, t: t)               // D: Primitives/Fields.swift
+        case .field, .giftBox: FieldsView(stage: stage, item: item, t: t)     // D: Primitives/Fields.swift
         case .dates: DateWheels(stage: stage, item: item, t: t)               // D: Primitives/DateWheels.swift
         case .doors: DoorsView(stage: stage, item: item, t: t)                // D: Primitives/Doors.swift
         case .cards: CardsView(stage: stage, item: item, t: t)                // D: Primitives/Cards.swift
@@ -64,7 +64,7 @@ struct ItemView: View {
         case .plan, .readingPart: ReadingView(stage: stage, item: item, t: t) // D: Primitives/ReadingView.swift
         case .packs: PacksView(stage: stage, item: item, t: t)                // D: Primitives/Packs.swift
         case .notice, .noticeRest: NoticeView(stage: stage, item: item, t: t) // D: Primitives/NoticeView.swift
-        case .helpLines: HelpView(stage: stage, item: item, t: t)             // D: Primitives/HelpView.swift
+        case .helpLines, .helpLine, .helpMore: HelpView(stage: stage, item: item, t: t) // D: Primitives/HelpView.swift
         case .links: LinksView(stage: stage, item: item, t: t)                // D: Primitives/Links.swift
         case .para, .status: KeepingSheet(stage: stage, item: item, t: t)     // D: Primitives/KeepingSheet.swift
         case .orb: OrbView(stage: stage, item: item, t: t)                    // E: Scenes/Orb.swift

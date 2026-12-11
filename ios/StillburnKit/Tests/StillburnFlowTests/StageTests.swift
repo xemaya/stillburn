@@ -224,7 +224,7 @@ import StillburnTestSupport
     let h = Harness()
     await h.run {
         let s = try await h.stage.screen()
-        let words = h.stage.add(s.main, .giftWords("for you"))
+        let words = h.stage.add(s.main, .giftWords(lines: ["for you"], vow: false))
         let lamp = h.stage.add(s.main, .orb(.idle))
         h.stage.fx.post(.flare(item: lamp.id, use: .stampSeal))
         h.stage.fx.post(.flare(item: lamp.id, use: .star, star: 4, at: Point2(x: 0.5, y: 0.34)))

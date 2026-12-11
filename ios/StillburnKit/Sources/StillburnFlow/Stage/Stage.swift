@@ -118,12 +118,15 @@ import StillburnRules
 
     /// An element changed in place: the gate's message, the take label, a meta's text, the night dots, the orb's parts,
     /// Save becoming Saved, the erase status (S0 review B6). Same item, same number; logged `update #<n> <signature>`
-    /// (a 5.4 line S0 added). Setting the content it already has changes nothing.
+    /// (a 5.4 line S0 added). Setting the content it already has changes nothing. As the oracle's contentChanged, the
+    /// line is written only when the signature changes and the item is not vanishing: a button turned off and on, or a
+    /// seal stamped, changes the view and writes nothing (signature audit, 2026-12-10).
     public func update(_ i: Item, to c: Content) {
         guard i.content != c else { return }
+        let was = i.content.signature
         i.content = c
         if transcript != nil { staged.append(c) }
-        if isLive(i) { log("update " + ref(i.id) + " " + c.signature) }
+        if isLive(i), i.fade == nil, c.signature != was { log("update " + ref(i.id) + " " + c.signature) }
     }
 
     /// el.classList.add(flag). Adding a flag the item already has changes nothing, as on the web.
