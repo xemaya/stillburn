@@ -23,6 +23,10 @@ import StillburnRules
     /// Buttons set to display: none.
     public internal(set) var hidden: Set<Int> = []
     public internal(set) var fade: Fade?
+    /// Created with `.fade` and shown by `.on`: buttons, notes and metas are `.fade` on some screens and not on
+    /// others, so the content alone cannot say (D lead request 1). Not written in transcripts: the oracle does not
+    /// write the class either (`+ button.btn "Take it"`).
+    public internal(set) var fades = false
     public internal(set) var motion: [MotionRun] = []
     /// Holds, wipes, rings, traces: value + when. Unlogged: written by `Stage.press(_:_:)` (.progress events) and
     /// `Stage.setProgress(_:_:)`, from the live views or the walk policy, and set to 1 when a hold completes.

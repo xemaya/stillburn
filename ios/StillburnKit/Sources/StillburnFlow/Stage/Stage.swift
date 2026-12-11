@@ -96,8 +96,10 @@ import StillburnRules
     }
 
     /// el.append(h(...)), or parent.insertBefore(el, before).
-    @discardableResult public func add(_ r: Region, _ c: Content, before: Item? = nil) -> Item {
+    /// `fades`: the web made the element with `.fade`, and an `.on` shows it (D lead request 1).
+    @discardableResult public func add(_ r: Region, _ c: Content, before: Item? = nil, fades: Bool = false) -> Item {
         let item = place(r, c, before: before, attach: true)
+        item.fades = fades
         if isLive(item) { log("+ " + c.signature) }
         return item
     }

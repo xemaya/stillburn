@@ -45,7 +45,7 @@ the lead merges, in the order of architecture §9.7, with B last.
    - Lead-owned files change only through the lead. They are, from §9.8: `Package.swift`, `Keys.swift`,
      `Contract.swift`, `StillburnAPI.swift`, `Stage/*`, `Flow.swift`, `Services.swift`, `PhoneState.swift`,
      `PhoneStore.swift`, `StageView.swift`, `StageTime.swift`, `WalkRunner`, `Walk`, `WalkPolicy`, `WalkDayClock`,
-     `MemoryStores`, `Nulls`, `DEVIATIONS.json`, `ios/test.sh`, `ios/tools/sync.mjs` and
+     `MemoryStores`, `Nulls`, `DEVIATIONS.json`, `SignatureTests.swift`, `ios/test.sh`, `ios/tools/sync.mjs` and
      `ios/tools/lint/{index,rules-core}.mjs`.
    - To change one, write the exact change (file, diff, reason) under "LEAD REQUESTS" in your report, and carry on
      with other work. The lead commits it on `ios-rebuild` and tells you to rebase.

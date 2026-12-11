@@ -74,6 +74,14 @@ const REGISTRY = [
     update: ['--all'],
     slow: true,
   },
+  {
+    id: 'vectors',
+    owner: 'E',
+    about: "the gesture models' and the mark's test vectors, from the web's own code under node (ring, hold, trace, mark, haze, eyes)",
+    tool: 'vectors/make-vectors.mjs',
+    check: ['--check'],
+    update: [],
+  },
 ];
 
 function checkDeviations() {

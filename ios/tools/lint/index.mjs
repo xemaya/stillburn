@@ -149,7 +149,7 @@ for (const rel of all) {
   const bare = swift ? stripComments(text, { strings: true }) : text;
   const codeLines = code.split('\n');
   const file = { rel, text, lines, code, bare, codeLines, debug: swift ? debugLines(codeLines) : lines.map(() => false) };
-  if (swift) pending += (text.match(/COPY-PENDING/g) ?? []).length;
+  if (swift || rel.endsWith('.pbxproj')) pending += (text.match(/COPY-PENDING/g) ?? []).length;
   for (const r of rules) {
     if (!r.applies(rel)) continue;
     for (const f of r.check(file, { release, root })) findings.push({ rel, rule: r.id, ...f });

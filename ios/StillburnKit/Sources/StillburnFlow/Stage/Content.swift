@@ -17,6 +17,8 @@ nonisolated public enum Content: Equatable, Sendable {
     case voice(Voice, sentences: [String])
     /// div.meta[.red]
     case meta(String, red: Bool)
+    /// keeping.js's section headings in a sheet: h2 (D lead request 2).
+    case heading(String)
     /// div.note[.plain]
     case note(String, plain: Bool)
     case hint(String)
@@ -40,7 +42,9 @@ nonisolated public enum Content: Equatable, Sendable {
     case nights(lit: Int)
     case seal(SealSpec)
     case hexagram(HexagramSpec)
-    case caption(String)
+    /// reading.js turnSky's captions: div.fade > div.meta + div.note (her star) or + div.meta (the lot cast)
+    /// (B lead request 6).
+    case caption(String, String, note: Bool)
     case plan([PlanRow])
     case ring(RingSpec)
     case plate(PlateSpec)
@@ -53,6 +57,9 @@ nonisolated public enum Content: Equatable, Sendable {
     case giftWords(String)
     case packs([PackOffer])
     case notice(NoticeSpec)
+    /// consent.js's `div.fade.notice-rest`: the two agreements, the links, Agree / Keep my words here, and the line
+    /// under them (B lead request 7). `.notice` stays the notice body.
+    case noticeRest(ticks: [String], links: [String], buttons: [String], foot: String)
     /// help.js helpLines: the lines where she is, in the web's [what, who, href] order, and the emergency numbers
     /// (none for `other`, which shows CRISIS.dangerElsewhere instead) (S0 review A1).
     case helpLines(country: HelpCountry, lines: [HelpLine], emergency: [String])
@@ -75,6 +82,7 @@ nonisolated public enum Content: Equatable, Sendable {
             let tag = v == .voice ? "p.voice" : v == .matter ? "p.matter" : "p.voice." + v.rawValue
             return tag + " " + q(s.joined(separator: " "))
         case .meta(let t, let red): return "div.meta" + (red ? ".red" : "") + " " + q(t)
+        case .heading(let t): return "h2 " + q(t)
         case .note(let t, let plain): return "div.note" + (plain ? ".plain" : "") + " " + q(t)
         case .hint(let t): return "div.hint " + q(t)
         case .corner(let t): return "button.corner " + q(t)
@@ -90,14 +98,14 @@ nonisolated public enum Content: Equatable, Sendable {
         case .doors(let d): return "div.doors [" + d.map { $0.label + ($0.lit ? "*" : "") }.joined(separator: " ") + "]"
         case .cards(let c): return "div.cards " + list(c.map(\.label))
         case .objects(let o): return "div.objects " + list(o.map(\.name))
-        case .orb(let s): return "div.orb." + s.rawValue
+        case .orb(let s): return "div.orb" + (s.rawValue.isEmpty ? "" : "." + s.rawValue)
         case .nights(let lit): return "div.nights lit=\(lit)"
-        case .seal(let s): return "div.vow-seal" + (s.small ? ".small" : "") + " " + q(s.bija)
+        case .seal(let s): return (s.vow ? "div.vow-seal" : "div.seal") + (s.small ? ".small" : "") + " " + q(s.bija)
         case .hexagram(let h):
             return "svg.hexagram [" + h.lines.map(String.init).joined(separator: " ") + "] moving=\(h.moving)" + (h.large ? " large" : "")
-        case .caption(let t): return "div.lotline " + q(t)
+        case .caption(let a, let b, let note): return "div.fade [div.meta " + q(a) + " | div." + (note ? "note " : "meta ") + q(b) + "]"
         case .plan(let rows): return "div.plan " + list(rows.map(\.text))
-        case .ring(let r): return "svg.ring natal=\(r.natal) tonight=\(r.tonight)"
+        case .ring(let r): return "svg.ring natal=\(r.natal)" + (r.tonight.map { " tonight=\($0)" } ?? "")
         case .plate(let p): return "div.plate " + p.guardian.rawValue + (p.haze ? " haze" : "")
         case .readingPart(let p): return p.signature
         case .paper(let p): return "div.paperline " + list(p.lines)
@@ -107,11 +115,15 @@ nonisolated public enum Content: Equatable, Sendable {
         case .giftWords(let t): return "div.giftwords " + q(t)
         case .packs(let p): return "div.packs " + list(p.map(\.title))
         case .notice(let n): return "div.notice-body " + q(n.version)
+        case .noticeRest(let ticks, let links, let buttons, let foot):
+            return "div.fade.notice-rest " + list(ticks.map { "button.tick [span.box | span " + q($0) + "]" }
+                + ["div.links " + list(links), "div.row " + list(buttons), "p.notice-foot " + q(foot)])
         case .helpLines(let c, let lines, let emergency):
             return "div.help.helpbox " + c.rawValue + " " + list(lines.map(\.what)) + " emergency=" + emergency.joined(separator: ",")
         case .links(let l): return "div.links " + list(l.map(\.label))
         case .rule: return "div.rule"
-        case .spacer: return "div.spacer"
+        // reading.js:185, the web's only spacer: h('div', { style: { height: '20px' } }) (B lead request 8).
+        case .spacer: return "div"
         case .para(let t): return "p " + q(t)
         case .status(let t): return "p.forget-status " + q(t)
         case .guardianName(let name, let deva): return "div.fade " + list(["h1.title " + q(name), "div.deva " + q(deva)])
@@ -122,9 +134,10 @@ nonisolated public enum Content: Equatable, Sendable {
     public var strings: [String] {
         switch self {
         case .voice(_, let s): return s
-        case .meta(let t, _), .note(let t, _), .hint(let t), .corner(let t), .title(let t), .anchor(let t), .matter(let t),
-             .bigDate(let t), .caption(let t), .giftWords(let t), .para(let t), .status(let t):
+        case .meta(let t, _), .heading(let t), .note(let t, _), .hint(let t), .corner(let t), .title(let t), .anchor(let t),
+             .matter(let t), .bigDate(let t), .giftWords(let t), .para(let t), .status(let t):
             return [t]
+        case .caption(let a, let b, _): return [a, b]
         case .buttons(let g): return g.buttons.map(\.label)
         case .field(let f): return [f.label, f.placeholder] + (f.initial.isEmpty ? [] : [f.initial])
         case .dates(let d): return d.months + d.labels
@@ -139,6 +152,7 @@ nonisolated public enum Content: Equatable, Sendable {
         case .mark(let m, _): return [m.bija, m.label, m.stamp]
         case .packs(let p): return p.flatMap { [$0.title, $0.line] + ($0.displayPrice.map { [$0] } ?? []) }
         case .notice(let n): return [n.provider] + n.paragraphs + n.ticks
+        case .noticeRest(let ticks, let links, let buttons, let foot): return ticks + links + buttons + [foot]
         case .helpLines(_, let lines, _): return lines.flatMap { [$0.what, $0.service] }
         case .guardianName(let name, let deva): return [name, deva]
         case .links(let l): return l.map(\.label)
@@ -221,6 +235,10 @@ nonisolated public struct ObjectChoice: Equatable, Sendable {
 }
 
 nonisolated public struct FieldSpec: Equatable, Sendable {
+    /// design-script's field kinds: the telling box, the line said her own way, a gift's line, the gate's code
+    /// (D lead request 6). asking.js's sayItYourWay is a `textarea.tell` too.
+    public enum Kind: String, Sendable { case tell, yourWay, gift, code }
+    public var kind: Kind
     public var label: String
     public var placeholder: String
     public var maxLength: Int
@@ -229,9 +247,10 @@ nonisolated public struct FieldSpec: Equatable, Sendable {
     public var initial: String
     /// Give is enabled only from this many words (tell: words(starter) + 2); 0: any text (S0 review B6).
     public var minWords: Int
-    public init(label: String, placeholder: String, maxLength: Int, multiline: Bool, initial: String = "", minWords: Int = 0) {
+    public init(label: String, placeholder: String, maxLength: Int, multiline: Bool, initial: String = "", minWords: Int = 0,
+                kind: Kind = .gift) {
         self.label = label; self.placeholder = placeholder; self.maxLength = maxLength; self.multiline = multiline
-        self.initial = initial; self.minWords = minWords
+        self.initial = initial; self.minWords = minWords; self.kind = kind
     }
 }
 
@@ -242,12 +261,17 @@ nonisolated public struct DateSpec: Equatable, Sendable {
     public init(years: [Int], months: [String], labels: [String]) { self.years = years; self.months = months; self.labels = labels }
 }
 
-nonisolated public enum OrbState: String, Sendable { case idle, flicker, out, gold }
+/// `held`: opening.js's breath takes `idle` off at the press, so the orb has no state class (`div.orb`)
+/// (B lead request 3).
+nonisolated public enum OrbState: String, Sendable { case idle, flicker, out, gold, held = "" }
 
 nonisolated public struct SealSpec: Equatable, Sendable {
     public var bija: String
     public var small: Bool
-    public init(bija: String, small: Bool = false) { self.bija = bija; self.small = small }
+    /// lamp.js's vow seal (div.vow-seal); glyphs.js seal() is div.seal (the opening, the matter's stamp)
+    /// (B lead request 4).
+    public var vow: Bool
+    public init(bija: String, small: Bool = false, vow: Bool = false) { self.bija = bija; self.small = small; self.vow = vow }
 }
 
 nonisolated public struct HexagramSpec: Equatable, Sendable {
@@ -265,9 +289,11 @@ nonisolated public struct PlanRow: Equatable, Sendable {
 
 nonisolated public struct RingSpec: Equatable, Sendable {
     public var natal: Int
-    public var tonight: Int
+    /// nil until the turn: reading.js turnSky puts the ring up with only her star, and lights tonight's after the
+    /// turn (B lead request 2).
+    public var tonight: Int?
     public var labels: [String]
-    public init(natal: Int, tonight: Int, labels: [String]) { self.natal = natal; self.tonight = tonight; self.labels = labels }
+    public init(natal: Int, tonight: Int?, labels: [String]) { self.natal = natal; self.tonight = tonight; self.labels = labels }
 }
 
 nonisolated public struct PlateSpec: Equatable, Sendable {
@@ -289,7 +315,7 @@ nonisolated public enum ReadingPart: Equatable, Sendable {
         case .date(let t), .block(let t), .loosen(let t), .foretold(let t), .byChart(let t), .special(let t), .bijaMark(let t),
              .guardian(let t):
             return [t]
-        case .lot(let number, let name, let gradeName, let clause, _, _): return ["Lot \(number) " + name, gradeName, clause]
+        case .lot(let number, let name, let gradeName, let clause, _, _): return ["Lot \(number) · " + name, gradeName, clause]
         case .poem(let lines), .verdict(let lines), .between(let lines): return lines
         case .when(let meta, let lines): return [meta] + lines
         }
@@ -300,11 +326,15 @@ nonisolated public enum ReadingPart: Equatable, Sendable {
         func list(_ xs: [String]) -> String { "[" + xs.joined(separator: " | ") + "]" }
         switch self {
         case .date(let t): return "div.meta " + q(t)
-        case .lot(let number, let name, _, _, _, _): return "div.lotline " + q("Lot \(number) " + name)
+        // The web's composite lot line: the small lot, then its name, grade and clause (B lead request 5).
+        case .lot(let number, let name, let gradeName, let clause, let lines, let moving):
+            return "div.lotline [svg.hexagram [" + lines.map(String.init).joined(separator: " ") + "] moving=\(moving) | div ["
+                + "div.meta " + q("Lot \(number) · " + name) + " | div.meta.red " + q(gradeName) + " | div.note " + q(clause) + "]]"
         case .poem(let lines): return "p.poem " + q(lines.joined(separator: " "))
         case .block(let t): return "h1.blockname " + q(t)
         case .verdict(let lines): return "p.verdict " + q(lines.joined(separator: " "))
-        case .loosen(let t): return "p.loosen " + q(t)
+        // reading.js writes the loosening as p.gives (B lead request 5).
+        case .loosen(let t): return "p.gives " + q(t)
         case .when(let meta, let lines): return "div.when " + q(meta) + " " + list(lines)
         case .between(let lines): return "div.between " + list(lines)
         case .foretold(let t): return "p.foretold " + q(t)

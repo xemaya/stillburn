@@ -83,7 +83,10 @@ public final class WalkRunner {
                                 purchases: purchases, haptics: SilentHaptics(), links: RecordingLinks(),
                                 storefront: FixedStorefront(walk.storefront), languages: walk.languages,
                                 session: walk.server.session == "open" ? .open : .invite)
-        let host = FlowHost(services: services, clock: clock, flags: FlowFlags(), record: true)
+        // The web joins an invite walk with `?i=<code>` (the gate's auto-join), and the oracle's tape writes the code
+        // as `<invite>` (B lead request 1).
+        let host = FlowHost(services: services, clock: clock,
+                            flags: FlowFlags(invite: walk.server.session == "invite" ? "<invite>" : nil), record: true)
         self.host = host
         logged.stage = host.stage
         if (try? walk.stagePace) == nil || (try? walk.timeZone) == nil || (try? walk.startDate) == nil {

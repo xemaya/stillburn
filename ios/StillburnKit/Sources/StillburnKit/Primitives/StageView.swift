@@ -51,7 +51,7 @@ struct ItemView: View {
     @ViewBuilder private var drawn: some View {
         switch item.content {
         case .voice: SayView(stage: stage, item: item, t: t)                  // D: Primitives/SayView.swift
-        case .meta, .note, .title, .anchor, .matter, .bigDate, .caption, .rule, .guardianName:
+        case .meta, .heading, .note, .title, .anchor, .matter, .bigDate, .caption, .rule, .guardianName:
             MetaView(stage: stage, item: item, t: t)                          // D: Primitives/Meta.swift
         case .hint: HintView(stage: stage, item: item, t: t)                  // D: Primitives/HintView.swift
         case .corner: CornerView(stage: stage, item: item, t: t)              // D: App/Chrome.swift (menu-everywhere)
@@ -63,7 +63,7 @@ struct ItemView: View {
         case .objects: ObjectsView(stage: stage, item: item, t: t)            // D: Primitives/Objects.swift
         case .plan, .readingPart: ReadingView(stage: stage, item: item, t: t) // D: Primitives/ReadingView.swift
         case .packs: PacksView(stage: stage, item: item, t: t)                // D: Primitives/Packs.swift
-        case .notice: NoticeView(stage: stage, item: item, t: t)              // D: Primitives/NoticeView.swift
+        case .notice, .noticeRest: NoticeView(stage: stage, item: item, t: t) // D: Primitives/NoticeView.swift
         case .helpLines: HelpView(stage: stage, item: item, t: t)             // D: Primitives/HelpView.swift
         case .links: LinksView(stage: stage, item: item, t: t)                // D: Primitives/Links.swift
         case .para, .status: KeepingSheet(stage: stage, item: item, t: t)     // D: Primitives/KeepingSheet.swift

@@ -199,8 +199,8 @@ export const rules = [
   },
   {
     id: 'copy-pending',
-    about: '--release: no COPY-PENDING copy left (G9)',
-    applies: swift,
+    about: '--release: no COPY-PENDING copy left (G9), in Swift and in the project file (its Info.plist keys)',
+    applies: (rel) => swift(rel) || rel.endsWith('.pbxproj'),
     check(file, ctx) {
       if (!ctx.release) return [];
       return matches(/COPY-PENDING/, file.text).map((m) => ({ line: m.line, message: 'copy not approved yet' }));

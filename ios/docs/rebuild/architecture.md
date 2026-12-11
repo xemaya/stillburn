@@ -2244,7 +2244,9 @@ If B lags, it can be split at the file boundary without moving any other ownersh
   - `Stage/*`, `Flow.swift`, `Services.swift`, `PhoneState.swift`, `PhoneStore.swift`;
   - `StageView.swift` (StageView and ItemView), `StageTime.swift`;
   - `WalkRunner`, `Walk`, `WalkPolicy`, `MemoryStores`, `Nulls`;
-  - `DEVIATIONS.json`.
+  - `DEVIATIONS.json`;
+  - `Tests/StillburnFlowTests/SignatureTests.swift`, the signatures of the Content cases changed on the streams'
+    requests (added with the first round of lead requests, 2026-12-10).
 
   The stub files S0 creates inside a stream's folders belong to that stream from the moment S0 merges.
 
