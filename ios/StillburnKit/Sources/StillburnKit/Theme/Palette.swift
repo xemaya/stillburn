@@ -116,3 +116,32 @@ extension Palette {
     /// The privacy cover's ground: the night, opaque.
     public static let cover = rgb(0x0B0C0E)
 }
+
+// D: the palette outside SwiftUI and between two names. What is drawn into a bitmap (the kept mark's picture) takes
+// its colours through `cg`, and a colour on its way from one name to another (an ember cooling to ash) through `mix`,
+// so every colour literal stays in this file (rules-look.mjs).
+extension Palette {
+    private static let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    /// A palette colour as a Core Graphics colour in sRGB, at its own alpha or at `opacity`.
+    public static func cg(_ color: Color, opacity: Double? = nil) -> CGColor {
+        let resolved = color.resolve(in: EnvironmentValues()).cgColor
+        let c = resolved.converted(to: srgb, intent: .defaultIntent, options: nil) ?? resolved
+        guard let opacity else { return c }
+        return c.copy(alpha: opacity) ?? c
+    }
+
+    /// The colour `k` (0...1) of the way from `a` to `b`, mixed in sRGB as the web's CSS and canvas mix (Color.mix is
+    /// iOS 18). The alpha is mixed too, unless `opacity` is given.
+    public static func mix(_ a: Color, _ b: Color, _ k: Double, opacity: Double? = nil) -> Color {
+        let x = components(a), y = components(b), k = min(1, max(0, k))
+        func at(_ i: Int) -> Double { x[i] + (y[i] - x[i]) * k }
+        return Color(.sRGB, red: at(0), green: at(1), blue: at(2), opacity: opacity ?? at(3))
+    }
+
+    /// Red, green, blue and alpha in sRGB, 0...1.
+    public static func components(_ color: Color) -> [Double] {
+        let c = (cg(color).components ?? []).map(Double.init)
+        return c.count >= 4 ? Array(c.prefix(4)) : [0, 0, 0, 1]
+    }
+}
