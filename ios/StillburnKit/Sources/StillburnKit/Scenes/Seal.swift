@@ -3,11 +3,12 @@
 // placed by its ink (CentredGlyph). Held, it fills its ring with the hold's progress; stamped, the disc fills in
 // (.12 s), the syllable turns to paper (.2 s) and the seal lands: 1.18 -> .94 -> 1 over .55 s.
 //
-// What it reads: the content (bija, small, vow), the item's progress (the hold), `stamped` and its time. In the
-// clearing's seal act it flies onto the paper above it (SealAct): the flights layer (or, on a stage without one,
-// PaperView) draws it on its way and where it lands, and it hides here. The vow's seal (`vow`, lamp.js div.vow-seal)
-// is drawn over the lamp by OrbView and takes no room here; every other seal is glyphs.js seal(), drawn in its place.
-// Answers `hold`.
+// What it reads: the content (bija, small, vow, held, stamped) and the item's progress (the hold). `stamped` is the
+// view's state and carries no time: the stamp is the stamp flare the flow posts with it (SealLook.stamp). `held` is
+// clearing.js's bare holder, drawn as the seal itself; in the clearing's seal act the seal flies onto the paper above
+// it (SealAct): the flights layer (or, on a stage without one, PaperView) draws it on its way and where it lands, and
+// it hides here. The vow's seal is the orb's (`.orb(_, vowSeal:)`, drawn by OrbView); a vow seal staged as an item of
+// its own is drawn in its place, unseen until stamped. Every other seal is glyphs.js seal(). Answers `hold`.
 
 import SwiftUI
 import StillburnFlow
@@ -21,16 +22,14 @@ struct SealView: View, GestureScene {
 
     var body: some View {
         let spec = SealLook.spec(item)
-        if spec.vow {
-            EmptyView()
-        } else {
-            let box = spec.small ? SealLook.smallBox : SealLook.box
-            SealFace(spec: spec, box: box, progress: item.progress?.value ?? 0, stampedAt: item.flags[.stamped], t: t)
-                .frame(width: box, height: box)
-                .opacity(SealAct.flightStart(seal: item, stage: stage, t: t) == nil ? 1 : 0)
-                .holdGesture(stage: stage, item: item)
-                .gestureAccess(stage: stage, item: item, t: t)
-        }
+        let box = spec.small ? SealLook.smallBox : SealLook.box
+        let stamp = SealLook.stamp(of: item, stage: stage)
+        let shown = spec.vow ? SealLook.vowOpacity(stamp, t: t) : SealAct.flightStart(seal: item, stage: stage, t: t) == nil ? 1 : 0
+        SealFace(spec: spec, box: box, progress: item.progress?.value ?? 0, stamp: stamp, t: t)
+            .frame(width: box, height: box)
+            .opacity(shown)
+            .holdGesture(stage: stage, item: item)
+            .gestureAccess(stage: stage, item: item, t: t)
     }
 }
 
@@ -39,17 +38,18 @@ struct SealFace: View {
     let spec: SealSpec
     let box: Double
     let progress: Double
-    let stampedAt: StageMS?
+    /// When it was stamped (SealLook.stamp); nil while it is not.
+    let stamp: SealLook.Stamp?
     let t: StageMS
     @Environment(\.displayScale) private var scale
 
     var body: some View {
-        let stamped = stampedAt.map { t >= $0 } ?? false
+        let stamped = stamp?.done(t) ?? false
         let unit = box / 120
         ZStack {
             if let disc = Art.image("seal-disc", scale: scale) {
                 disc.resizable().frame(width: box, height: box)
-                    .opacity(0.94 * Ease.css(Since.k(t, from: stampedAt, ms: 120)))
+                    .opacity(0.94 * SealLook.turned(stamp, t: t, ms: 120))
             }
             if let rings = Art.image("seal-rings", scale: scale) {
                 rings.resizable().frame(width: box, height: box)
@@ -61,10 +61,10 @@ struct SealFace: View {
                     .rotationEffect(.degrees(-90))
                     .frame(width: 126 * unit, height: 126 * unit)
             }
-            CentredGlyph(text: spec.bija, size: SealLook.glyphSize(box), color: SealLook.glyphColor(t: t, stampedAt: stampedAt))
+            CentredGlyph(text: spec.bija, size: SealLook.glyphSize(box), color: SealLook.glyphColor(stamp, t: t))
                 .frame(width: box, height: box)
         }
-        .scaleEffect(SealLook.stampScale(t: t, from: stampedAt))
+        .scaleEffect(SealLook.stampScale(t: t, from: stamp?.land))
     }
 }
 
@@ -76,6 +76,53 @@ enum SealLook {
         if case .seal(let s) = item.content { return s }
         return SealSpec(bija: "")
     }
+
+    /// When a seal was stamped. `at`: the disc fills in and the syllable turns to paper (CSS transitions) from here;
+    /// nil when it was stamped before it was put up, or so long ago that only its rest is left. `land`: the stamp's
+    /// landing (app.css `stamp`, a CSS animation, which also runs as a stamped seal is put up) runs from here.
+    struct Stamp: Equatable {
+        var at: StageMS?
+        var land: StageMS
+
+        /// Stamped by `t`.
+        func done(_ t: StageMS) -> Bool { at.map { t >= $0 } ?? true }
+    }
+
+    /// The flares the web lights as it stamps a seal.
+    static let stampFlares: Set<FlareUse> = [.stampSeal, .stampMatter, .stampVow]
+
+    /// When the seal `spec` was stamped, nil while it is not. `stamped` carries no time (the oracle never writes it),
+    /// but the web flares as it stamps at every call site (opening.js:335-337, asking.js:212-214, clearing.js:79-80,
+    /// lamp.js:201-202), so the stamp is the latest stamp flare on `on` (the seal's item, the orb it sits in, the paper
+    /// it stamps). With none in the queue it was made stamped (asking.js:268, lamp.js:240), and lands as it is put up
+    /// at `made`; or it was stamped long enough ago that its flare, which outlives the stamp, has gone.
+    static func stamp(_ spec: SealSpec, stage: Stage, on items: [Int], made: StageMS) -> Stamp? {
+        guard spec.stamped else { return nil }
+        var flare: StageMS?
+        for post in stage.fx.posted {
+            guard case .flare(let i, let use, _, _) = post.fx, items.contains(i), stampFlares.contains(use) else { continue }
+            flare = max(flare ?? post.at, post.at)
+        }
+        if let flare { return Stamp(at: flare, land: flare) }
+        return Stamp(at: nil, land: made)
+    }
+
+    /// The stamp of the seal on `seal`: its flare is on the seal, or on the paper it stamps in the seal act.
+    static func stamp(of seal: Item, stage: Stage) -> Stamp? {
+        let paper = SealAct.paper(before: seal, stage: stage)
+        return stamp(spec(seal), stage: stage, on: [seal.id] + (paper.map { [$0.id] } ?? []), made: seal.at)
+    }
+
+    /// How far a stamped seal's transition of `ms` has gone at `t`: 0 before the stamp, 1 for one stamped before it
+    /// was put up (a transition does not run as an element is put up).
+    static func turned(_ stamp: Stamp?, t: StageMS, ms: StageMS) -> Double {
+        guard let stamp else { return 0 }
+        guard let at = stamp.at else { return 1 }
+        return Ease.css(Since.k(t, from: at, ms: ms))
+    }
+
+    /// lamp.js's vow seal: unseen until stamped, then shown over .4 s (`.vow-seal .seal`, `transition: opacity .4s`).
+    static func vowOpacity(_ stamp: Stamp?, t: StageMS) -> Double { turned(stamp, t: t, ms: 400) }
 
     /// The syllable's size in a seal of `box` points: 46, 22 small, 15 in a plan row.
     static func glyphSize(_ box: Double) -> Double { box >= 100 ? 46 : box >= 60 ? 22 : 15 }
@@ -90,7 +137,7 @@ enum SealLook {
     }
 
     /// Cinnabar, turning to paper over .2 s once stamped.
-    static func glyphColor(t: StageMS, stampedAt: StageMS?) -> Color {
-        Mix.color(0xC8372D, 0xF3EFE6, Ease.css(Since.k(t, from: stampedAt, ms: 200)))
+    static func glyphColor(_ stamp: Stamp?, t: StageMS) -> Color {
+        Mix.color(0xC8372D, 0xF3EFE6, turned(stamp, t: t, ms: 200))
     }
 }

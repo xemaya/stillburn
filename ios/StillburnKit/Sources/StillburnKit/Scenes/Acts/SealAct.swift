@@ -1,13 +1,15 @@
 // The seal act (E; clearing.js seal, map-look 3.15): her line on the paper, the seal under it. She holds the seal
-// .9 s (its ring fills); it flies onto the paper (.5 s, cubic-bezier(.4, 0, .2, 1), to .8 of its size); 480 ms later
-// it stamps, with a cinnabar flare (r 70, 900 ms) at the paper's centre; 1.2 s after that the paper fades to .35.
+// .9 s (its ring fills); it flies onto the paper (.5 s, cubic-bezier(.4, 0, .2, 1), to .8 of its size); 480 ms after
+// it leaves it stamps, with a cinnabar flare (r 70, 900 ms) at the paper's centre; 1.2 s after that the paper fades
+// to .35.
 //
-// What the views read: the seal is the item right after the paper (the web's holder); the flight starts with a `fly`
-// motion on the seal, or else as its hold completes (progress 1, prompt closed), as the web flies it at once. It runs
-// from the seal's own frame to the paper's centre, both read from ItemBoundsKey by the flights layer (FX/Flights); on a
-// stage without that layer PaperView draws it, starting `fallbackGap` plus half the seal's box below the paper's bottom
-// edge. SealView hides. Its progress ring stays full until it stamps. The flow sets `stamped` on the seal, posts the
-// flare on the paper and fades the paper with `fadeTo(0.35)`.
+// What the views read: the seal is the item right after the paper (the web's bare holder, `SealSpec.held`); the
+// flight starts with a `fly` motion on the seal, or else as its hold completes (progress 1, prompt closed), as the web
+// flies it at once. It runs from the seal's own frame to the paper's centre, both read from ItemBoundsKey by the
+// flights layer (FX/Flights); on a stage without that layer PaperView draws it, starting `fallbackGap` plus half the
+// seal's box below the paper's bottom edge. SealView hides. Its progress ring stays full until it stamps. The flow
+// stamps it with `Stage.update` (`stamped`, which writes nothing), posts the `stampSeal` flare on the paper with it
+// (the stamp's time: SealLook.stamp) and fades the paper with `fadeTo(0.35)`.
 
 import Foundation
 import StillburnFlow

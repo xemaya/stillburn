@@ -46,7 +46,7 @@ struct Flights: View {
         ZStack(alignment: .topLeading) {
             ForEach(SealFlight.all(stage: stage, t: t, frames: frames), id: \.seal.id) { f in
                 SealFace(spec: SealLook.spec(f.seal), box: SealLook.box, progress: f.seal.progress?.value ?? 0,
-                         stampedAt: f.seal.flags[.stamped], t: t)
+                         stamp: SealLook.stamp(of: f.seal, stage: stage), t: t)
                     .frame(width: SealLook.box, height: SealLook.box)
                     .scaleEffect(f.scale)
                     .position(f.centre)

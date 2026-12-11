@@ -54,7 +54,7 @@ nonisolated public enum A11yReplies {
     /// What VoiceOver calls the thing itself (the web's aria-labels); nil where the web gives none.
     public static func label(for content: Content, ask: Ask? = nil) -> String? {
         switch content {
-        case .orb(let state):
+        case .orb(let state, _):
             if case .breath? = ask { return "The light" }           // opening.js:73
             if state == .held { return "The light" }                // the breath's orb, once pressed
             return "The lamp"                                       // lamp.js:20, clearing.js:103

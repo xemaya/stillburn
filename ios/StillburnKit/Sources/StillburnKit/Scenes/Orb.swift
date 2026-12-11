@@ -9,7 +9,9 @@
 //   1 - e^(-t/3.4)) and eases to 1.5 once answered; a lamp (the night screen, or a screen with the night dots) is 1.7
 //   plus the hold's progress (x .8 for the vow, gold); any other orb is the lamp act's, 1.4;
 // - `away` (the vow: up 46, to .6 of its size, gone, over 1.6 s);
-// - the vow's seal on its screen (`SealSpec.vow`, lamp.js div.vow-seal): drawn over it, unseen until stamped (.4 s).
+// - the vow's seal in its content (`vowSeal`: lamp.js:195-197 returnVow puts div.vow-seal > seal(bija, small) in the
+//   orb-hit): drawn over the hit's centre, where the orb stood, unseen until stamped (.4 s), and stamped at the
+//   `stampVow` flare on the orb (SealLook.stamp).
 // The idle orb pulses and the lit one flickers, unless Reduce Motion is on. Answers `breath` and `hold`.
 
 import SwiftUI
@@ -47,10 +49,11 @@ struct OrbView: View, GestureScene {
             .allowsHitTesting(false)
         }
         .overlay {
-            if let seal = OrbLook.vowSeal(stage: stage, orb: item) {
-                SealFace(spec: SealLook.spec(seal), box: SealLook.smallBox, progress: 0, stampedAt: seal.flags[.stamped], t: t)
+            if let seal = OrbLook.vowSeal(item) {
+                let stamp = SealLook.stamp(seal, stage: stage, on: [item.id], made: item.at)
+                SealFace(spec: seal, box: SealLook.smallBox, progress: 0, stamp: stamp, t: t)
                     .frame(width: SealLook.smallBox, height: SealLook.smallBox)
-                    .opacity(Ease.css(Since.k(t, from: seal.flags[.stamped], ms: 400)))
+                    .opacity(SealLook.vowOpacity(stamp, t: t))
                     .allowsHitTesting(false)
             }
         }
@@ -123,7 +126,7 @@ enum OrbLook {
             if let at = item.flags[f], at <= t, at >= (best?.1 ?? -.infinity) { best = (f, at) }
         }
         var s: OrbState = .idle
-        if case .orb(let c) = item.content { s = c }
+        if case .orb(let c, _) = item.content { s = c }
         switch best?.0 {
         case .gold?: s = .gold
         case .flicker?, .lit?: s = .flicker
@@ -208,7 +211,7 @@ enum OrbLook {
 
     /// The breath's orb: idle until pressed, then held.
     static func breathState(_ item: Item) -> OrbState? {
-        guard case .orb(let s) = item.content, s == .idle || s == .held else { return nil }
+        guard case .orb(let s, _) = item.content, s == .idle || s == .held else { return nil }
         return s
     }
 
@@ -217,9 +220,10 @@ enum OrbLook {
         [Flag.idle, .out, .lit, .flicker, .gold].compactMap { item.flags[$0] }.max()
     }
 
-    /// The vow's seal (lamp.js div.vow-seal) on the lamp's screen.
-    static func vowSeal(stage: Stage, orb: Item) -> Item? {
-        SceneScreen.other(stage, orb) { if case .seal(let s) = $0 { return s.vow } else { return false } }
+    /// The vow's seal in the orb-hit (lamp.js:195-197), as the orb's content carries it.
+    static func vowSeal(_ orb: Item) -> SealSpec? {
+        if case .orb(_, let seal) = orb.content { return seal }
+        return nil
     }
 
     /// A canvas large enough for the widest glow at `scale` (90 pt blur, 24 pt spread).

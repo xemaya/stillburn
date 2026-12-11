@@ -26,14 +26,22 @@ enum CallbackAct {
         }
     }
 
-    /// The orb's scale: .6 + 2.2 x the share home (clearing.js, every 120 ms, .3 s ease), 2.8 once done.
-    static func coreScale(stage: Stage, item: Item, t: StageMS, share: Double) -> Double {
-        let s = 0.6 + 2.2 * min(1, max(0, share))
+    /// When the orb went to 2.8: the `callBack` flare posted on it, which the web lights as it sets the orb to 2.8 (a
+    /// style, so the oracle writes no class for it), or `done`; the earlier of the two.
+    static func ended(stage: Stage, item: Item) -> StageMS? {
         var end = item.flags[.done]
-        for post in stage.fx.posted where post.at <= t {
+        for post in stage.fx.posted {
             if case .flare(let i, .callBack, _, _) = post.fx, i == item.id { end = min(end ?? post.at, post.at) }
         }
-        guard let end, end <= t else { return s }
+        return end
+    }
+
+    /// The orb's scale: .6 + 2.2 x the share home (clearing.js, every 120 ms, .3 s ease), 2.8 once it has ended.
+    /// `remembered`: when the view saw it end, for once the queue has let the flare go (it lives 1.1 s; the act runs
+    /// 1.2 s after it).
+    static func coreScale(stage: Stage, item: Item, t: StageMS, share: Double, remembered: StageMS? = nil) -> Double {
+        let s = 0.6 + 2.2 * min(1, max(0, share))
+        guard let end = ended(stage: stage, item: item) ?? remembered, end <= t else { return s }
         return s + (2.8 - s) * Ease.css(Since.k(t, from: end, ms: 300))
     }
 }

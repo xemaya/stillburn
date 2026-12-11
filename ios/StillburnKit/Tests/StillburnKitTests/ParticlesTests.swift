@@ -131,7 +131,7 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     let sc = ActRig()
     try await sc.open()
     let paper = sc.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
-    let gift = sc.add(.giftWords("what the day left"))
+    let gift = sc.add(.giftWords(lines: ["what the day left"], vow: false))
     let frames = [paper.id: CGRect(x: 36, y: 420, width: 330, height: 78), gift.id: CGRect(x: 60, y: 540, width: 282, height: 29)]
     let size = CGSize(width: 402, height: 874)
     for t in stride(from: 1000.0, through: 1400, by: 45) {
@@ -266,36 +266,44 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     #expect(A11yReplies.label(for: orb.content) == "The light")
 }
 
-@Test func theVowsSealSitsOverTheLampAndAnyOtherSealInItsPlace() async throws {
+@Test func theVowsSealIsTheOrbsAndShowsOnlyOnceStamped() async throws {
     let bija = try MarkFixture.bija()
+    let spec = SealSpec(bija: bija, small: true, vow: true)
+    // lamp.js:195-197: the vow's seal goes into the orb-hit, over where the lamp stood, unseen until stamped.
     let alone = ActRig()
     try await alone.open()
-    alone.add(.orb(.out))
-    // lamp.js: div.vow-seal, over the lamp, unseen until stamped; it takes no room in the column.
+    alone.add(.orb(.gold))
     let vow = ActRig()
     try await vow.open()
-    let vowOrb = vow.add(.orb(.out))
-    let vowSeal = vow.add(.seal(SealSpec(bija: bija, small: true, vow: true)))
+    let orb = vow.add(.orb(.gold, vowSeal: spec))
     // glyphs.js: div.seal.small, the matter's stamp, in its place under whatever is above it.
     let plain = ActRig()
     try await plain.open()
-    let plainOrb = plain.add(.orb(.out))
+    plain.add(.orb(.gold))
     plain.add(.seal(SealSpec(bija: bija, small: true)))
     for r in [alone, vow, plain] { r.at(1000) }
-    #expect(OrbLook.vowSeal(stage: vow.stage, orb: vowOrb) === vowSeal)
-    #expect(OrbLook.vowSeal(stage: plain.stage, orb: plainOrb) == nil)
+    #expect(OrbLook.vowSeal(orb) == spec)
 
     let a = try #require(alone.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
     let v = try #require(vow.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
     let s = try #require(plain.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
-    #expect(v.sha256 == a.sha256, "the vow's seal is unseen until stamped, and takes no room")
+    #expect(v.sha256 == a.sha256, "the vow's seal is unseen until stamped")
     #expect(s.differing(from: a) > 1000, "glyphs.js's seal is drawn in its place")
-    // Stamped, it shows over the lamp in .4 s.
-    vow.stage.set(vowSeal, .stamped)
-    vow.at(1500)
-    alone.at(1500)
-    let stamped = try #require(vow.render(at: 1500, reduce: true).flatMap(PixelGrid.init))
-    let lamp = try #require(alone.render(at: 1500, reduce: true).flatMap(PixelGrid.init))
+
+    // Stamped: the view's state (the content's `stamped`), timed by the stampVow flare the flow lights on the orb with
+    // it (lamp.js:201-202). It shows over .4 s.
+    vow.stage.update(orb, to: .orb(.gold, vowSeal: SealSpec(bija: bija, small: true, vow: true, stamped: true)))
+    vow.stage.fx.post(.flare(item: orb.id, use: .stampVow))
+    let stamp = try #require(OrbLook.vowSeal(orb).flatMap { SealLook.stamp($0, stage: vow.stage, on: [orb.id], made: orb.at) })
+    #expect(stamp == SealLook.Stamp(at: 1000, land: 1000))
+    #expect(SealLook.vowOpacity(stamp, t: 999) == 0)
+    #expect(SealLook.vowOpacity(stamp, t: 1200) > 0 && SealLook.vowOpacity(stamp, t: 1200) < 1)
+    #expect(SealLook.vowOpacity(stamp, t: 1400) == 1)
+    // Once its flare is over, it rests over the lamp.
+    vow.at(2000)
+    alone.at(2000)
+    let stamped = try #require(vow.render(at: 2000, reduce: true).flatMap(PixelGrid.init))
+    let lamp = try #require(alone.render(at: 2000, reduce: true).flatMap(PixelGrid.init))
     #expect(stamped.differing(from: lamp) > 1000)
 
     // The seal act's seal is glyphs.js's large one only.
@@ -304,6 +312,58 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     let paper = act.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
     act.add(.seal(SealSpec(bija: bija, vow: true)))
     #expect(SealAct.seal(after: paper, stage: act.stage) == nil)
+}
+
+@Test func aSealsStampIsTheFlareLitWithIt() async throws {
+    let bija = try MarkFixture.bija()
+    let sc = ActRig()
+    try await sc.open()
+    sc.at(500)
+    let open = sc.add(.seal(SealSpec(bija: bija)))
+    #expect(SealLook.stamp(of: open, stage: sc.stage) == nil, "not stamped")
+    // Stamped with its flare (opening.js:335-337): disc, syllable and landing all run from the flare.
+    sc.at(1000)
+    sc.stage.update(open, to: .seal(SealSpec(bija: bija, stamped: true)))
+    sc.stage.fx.post(.flare(item: open.id, use: .stampSeal))
+    let stamp = try #require(SealLook.stamp(of: open, stage: sc.stage))
+    #expect(stamp == SealLook.Stamp(at: 1000, land: 1000))
+    #expect(!stamp.done(999) && stamp.done(1000))
+    #expect(SealLook.turned(stamp, t: 1060, ms: 120) > 0 && SealLook.turned(stamp, t: 1060, ms: 120) < 1)
+    #expect(abs(SealLook.stampScale(t: 1000, from: stamp.land) - 1.18) < 1e-9)
+    #expect(SealLook.stampScale(t: 1550, from: stamp.land) == 1)
+    // Another item's flare, or a flare that is not a stamp's, is not this seal's.
+    let other = sc.add(.seal(SealSpec(bija: bija, small: true, stamped: true)))
+    sc.stage.fx.post(.flare(item: other.id, use: .gift))
+    let made = try #require(SealLook.stamp(of: other, stage: sc.stage))
+    // Made stamped (lamp.js:240): disc and syllable stamped from the start; the landing runs as it is put up.
+    #expect(made == SealLook.Stamp(at: nil, land: other.at))
+    #expect(made.done(0) && SealLook.turned(made, t: other.at, ms: 120) == 1)
+    #expect(abs(SealLook.stampScale(t: other.at, from: made.land) - 1.18) < 1e-9)
+}
+
+@Test func theGiftsLinesAreTheContentsAndTheVowsAreDim() async throws {
+    // lamp.js wraps the words (24 for a gift, 26 for the vow's line); the view draws the content's lines as they come,
+    // the vow night's (div.giftline.dim) in pearl-dim.
+    func drawn(_ lines: [String], vow: Bool) async throws -> PixelGrid {
+        let sc = ActRig()
+        try await sc.open()
+        sc.add(.giftWords(lines: lines, vow: vow))
+        sc.at(1000)
+        return try #require(sc.render(at: 1000, reduce: true).flatMap(PixelGrid.init))
+    }
+    let lines = ["They keep me waiting at", "the door"]
+    let ground = try #require(ActRig().render(at: 1000, reduce: true).flatMap(PixelGrid.init))
+    let one = try await drawn([lines.joined(separator: " ")], vow: false)
+    let gift = try await drawn(lines, vow: false)
+    let vow = try await drawn(lines, vow: true)
+    #expect(gift.differing(from: one) > 1000, "two lines are drawn as two, not wrapped again")
+    // Where the words are, the vow's are dimmer than the gift's.
+    var bright = 0, dim = 0
+    for i in stride(from: 0, to: gift.bytes.count, by: 4) where abs(Int(gift.bytes[i]) - Int(ground.bytes[i])) > 48 {
+        bright += Int(gift.bytes[i])
+        dim += Int(vow.bytes[i])
+    }
+    #expect(bright > 0 && dim < bright)
 }
 
 @Test func theSealLeavesFromWhereItStandsAndLandsOnThePapersCentre() async throws {
@@ -315,7 +375,7 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
         let sc = ActRig()
         try await sc.open()
         sc.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
-        let seal = sc.add(.seal(SealSpec(bija: try MarkFixture.bija())))
+        let seal = sc.add(.seal(SealSpec(bija: try MarkFixture.bija(), held: true)))
         sc.at(1000)
         let hold = Task { try await sc.stage.hold(seal, ms: SealAct.hold) }
         let p = try await sc.prompt(on: seal)
@@ -372,8 +432,10 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
 @Test func theSealAct() async throws {
     let sc = ActRig()
     try await sc.open()
+    let bija = try MarkFixture.bija()
     let paper = sc.add(.paper(PaperSpec(lines: ["The thing I keep going over"])))
-    let seal = sc.add(.seal(SealSpec(bija: try MarkFixture.bija())))
+    // clearing.js:67-69: the seal in its bare holder, right after the paper.
+    let seal = sc.add(.seal(SealSpec(bija: bija, held: true)))
     sc.at(1000)
     let hold = Task { try await sc.stage.hold(seal, ms: SealAct.hold) }
     let p = try await sc.prompt(on: seal)
@@ -385,9 +447,11 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     sc.stage.answer(p.id, .held([SealAct.hold]))
     try await hold.value
     #expect(SealAct.flightStart(seal: seal, stage: sc.stage, t: 1900) == 1900)
+    // 480 ms after it leaves, the web stamps it inside its holder (no line) and flares at the paper's centre.
     sc.at(1900 + 480)
-    sc.stage.set(seal, .stamped)
+    sc.stage.update(seal, to: .seal(SealSpec(bija: bija, held: true, stamped: true)))
     sc.stage.fx.post(.flare(item: paper.id, use: .stampSeal))
+    #expect(SealLook.stamp(of: seal, stage: sc.stage) == SealLook.Stamp(at: 1900 + 480, land: 1900 + 480))
     sc.at(1900 + 480 + 300)
     frames.append(try sc.frame("seal-100"))
     expectProgress(frames, "seal")
@@ -410,11 +474,15 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     sc.at(3400)
     sc.stage.answer(p.id, .held([UntieAct.hold]))
     try await hold.value
-    sc.stage.fx.post(.knot(item: knot.id, ms: UntieAct.fadeMs))
+    // The oracle writes nothing for the knot: it fades (1.2 s) from the moment the hold let go, with no fx posted.
+    #expect(sc.stage.fx.posted.isEmpty)
+    #expect(UntieAct.untied(knot, stage: sc.stage, t: 3400) == 3400)
+    #expect(UntieAct.opacity(stage: sc.stage, item: knot, t: 3399) == 1)
     sc.at(3700)
     frames.append(try sc.frame("untie-100"))
     expectProgress(frames, "untie")
     #expect(UntieAct.loosened(knot, t: 3700) == 1)
+    #expect(UntieAct.opacity(stage: sc.stage, item: knot, t: 3700) < 1)
     #expect(UntieAct.opacity(stage: sc.stage, item: knot, t: 3400 + UntieAct.fadeMs) == 0)
 }
 
@@ -478,11 +546,17 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     sc.stage.press(p.id, .progress(1))
     sc.stage.answer(p.id, .done)
     _ = try await gather.value
-    sc.stage.set(lights, .done)
+    // The web sets the orb to 2.8 (a style: no line) and lights the flare; nothing else marks the end.
     sc.stage.fx.post(.flare(item: lights.id, use: .callBack))
     sc.at(5900)
     frames.append(try sc.frame("callback-100"))
     expectProgress(frames, "callback")
+    #expect(CallbackAct.ended(stage: sc.stage, item: lights) == 5600)
     #expect(CallbackAct.coreScale(stage: sc.stage, item: lights, t: 5900, share: 1) == 2.8)
     #expect(abs(CallbackAct.coreScale(stage: sc.stage, item: lights, t: 3500, share: 0.5) - 1.7) < 1e-9)
+    // The flare lives 1.1 s, the act 1.2 s after it: once the queue lets it go, the view's memory of it holds the orb.
+    sc.at(5600 + 1150)
+    sc.stage.fx.post(.dust(true))
+    #expect(CallbackAct.ended(stage: sc.stage, item: lights) == nil)
+    #expect(CallbackAct.coreScale(stage: sc.stage, item: lights, t: 5600 + 1150, share: 0.6, remembered: 5600) == 2.8)
 }

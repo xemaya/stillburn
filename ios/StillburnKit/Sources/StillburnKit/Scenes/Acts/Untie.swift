@@ -3,8 +3,9 @@
 // waving line from 4 % to 96 % of the width; the heart fades with it and the line dims to 40 % over the last 15 %.
 // Then the knot fades (1.2 s) and is gone.
 //
-// What the views read: the knot's progress (the hold's); its fade from a `.knot(item:ms:)` post (the web's 1.2 s
-// opacity transition) or `fadeTo` motions.
+// What the views read: the `.knot` item alone (the oracle writes nothing for the knot, so the flow posts no fx for
+// it): its progress (the hold's), and its fade, the web's 1.2 s opacity transition, from a `fadeTo` motion the flow
+// ran on it, else from the moment the hold let go (progress 1, the prompt closed), when clearing.js starts it.
 
 import SwiftUI
 import StillburnFlow
@@ -21,11 +22,17 @@ enum UntieAct {
     }
 
     static func opacity(stage: Stage, item: Item, t: StageMS) -> Double {
-        var o = MotionLook.opacity(item, t: t)
-        for post in stage.fx.posted where post.at <= t {
-            if case .knot(let i, let ms) = post.fx, i == item.id { o *= 1 - Ease.css(Since.k(t, from: post.at, ms: ms)) }
+        if item.motion.contains(where: { if case .fadeTo = $0.motion { return true } else { return false } }) {
+            return MotionLook.opacity(item, t: t)
         }
-        return o
+        guard let at = untied(item, stage: stage, t: t) else { return 1 }
+        return 1 - Ease.css(Since.k(t, from: at, ms: fadeMs))
+    }
+
+    /// When the knot came loose: its hold done (progress 1) and the prompt closed.
+    static func untied(_ item: Item, stage: Stage, t: StageMS) -> StageMS? {
+        guard let p = item.progress, p.value >= 1, p.at <= t, stage.prompt(for: item) == nil else { return nil }
+        return p.at
     }
 
     /// The knot's line `t` of the way loose (fx.js knot draw).

@@ -58,7 +58,7 @@ struct PaperView: View, GestureScene {
             GeometryReader { g in
                 let f = SealAct.flight(t: t, from: from, paperHeight: g.size.height)
                 SealFace(spec: SealLook.spec(seal), box: SealLook.box, progress: seal.progress?.value ?? 0,
-                         stampedAt: seal.flags[.stamped], t: t)
+                         stamp: SealLook.stamp(of: seal, stage: stage), t: t)
                     .frame(width: SealLook.box, height: SealLook.box)
                     .scaleEffect(f.scale)
                     .position(x: g.size.width / 2, y: g.size.height / 2 + f.below)
