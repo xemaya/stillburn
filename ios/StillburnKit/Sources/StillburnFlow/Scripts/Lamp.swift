@@ -244,11 +244,15 @@ extension Flow {
         event(.vow(yes: gave))
         var kept = lamp
         kept.vow = gave ? "yes" : "no"
-        // The web keeps `{...lamp, vow}`: here only what that changes, the vow, on this lamp only, so an id the outbox
-        // filled in since the night read the lamp stays (the review of 2026-12-10).
+        // The web keeps `{...lamp, vow}`: here only what that changes, on this lamp only, so an id the outbox filled in
+        // since the night read the lamp stays (the review of 2026-12-10). That is the vow and the night it was given:
+        // asked on a night after the seventh, nightly hands over tonight's lastDay and lastAt, so the lamp is lit until
+        // tomorrow night and its vow is returned then (walk N10).
         s.phone.set { [kept] st in
             guard st.lamp?.local == kept.local else { return }
             st.lamp?.vow = kept.vow
+            st.lamp?.lastDay = kept.lastDay
+            st.lamp?.lastAt = kept.lastAt
         }
         if !gave { closeLamp(kept, .tied, today) }
         try await speak(room, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo)
