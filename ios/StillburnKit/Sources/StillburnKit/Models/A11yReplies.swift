@@ -22,7 +22,7 @@ nonisolated public enum A11yReplies {
         case .tap: return .tap
         case .hold(_, let ms, _): return .held([ms])
         case .breath: return .breath(ms: breathMs)
-        case .wipe, .eyes, .trace, .swipe, .gather: return .done
+        case .wipe, .eyes, .trace, .swipe, .gather, .dust: return .done
         case .ring: return .velocity(degPerMs: stillRing, releaseDeg: releaseDeg)
         case .choose, .clicked, .take, .dates, .field, .notice, .buy, .keep, .parked: return nil
         }
@@ -47,6 +47,7 @@ nonisolated public enum A11yReplies {
         case .trace: return "Trace the light, top to bottom"        // MARK.hint
         case .swipe: return "Swipe it up and away"                  // REMEDIES.sendoff.hint
         case .gather: return "Call it back"                         // clearing.js:158 aria-label
+        case .dust: return "Tap lightly"                            // HOME.dustHint
         case .choose, .clicked, .take, .dates, .field, .notice, .buy, .keep, .parked: return nil
         }
     }
