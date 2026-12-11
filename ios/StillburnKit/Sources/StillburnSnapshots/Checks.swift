@@ -100,7 +100,9 @@ final class Checks {
     /// check could not see a platform control that lost its snapshot face. And Vision must read a Han glyph, or the
     /// OCR check could not see one; with a drawing's mask over the half without it, still; over its own half, not (the
     /// mask lands where it is told, the right way up); and a mask on paper is paper (it takes the colour round it, and
-    /// leaves no dark box to be read). Run before every render.
+    /// leaves no dark box to be read). A Han glyph drawn in a frame, in a seal's ring or inside a line of Latin, must
+    /// hold up when the frame is read again larger (OCR.read), or that second read would let a real one by. Run before
+    /// every render.
     static func selfTest(ocr: Bool) -> [String] {
         var failures: [String] = []
         let field = TextField(text: .constant("")) { Text(verbatim: "field") }.frame(width: 120, height: 40)
@@ -131,6 +133,30 @@ final class Checks {
                 }
                 if !OCR.han(in: img, masking: [CGRect(x: 0, y: 0, width: 200, height: 50)], scale: 2).isEmpty {
                     failures.append("a drawing's mask over a Han glyph leaves it read: the mask does not land")
+                }
+            }
+            // A real glyph drawn in a frame, as art would draw it by mistake: in a seal's ring where its bija should be,
+            // and inside a line of Latin where a Sanskrit mark should be, with the screen's text round it.
+            let pearl = Color(red: 0xC9 / 255, green: 0xE7 / 255, blue: 0xE2 / 255)
+            let cinnabar = Color(red: 0xC8 / 255, green: 0x37 / 255, blue: 0x2D / 255)
+            func screen(_ art: some View) -> some View {
+                VStack(spacing: 28) {
+                    Text(verbatim: "TONIGHT").font(.system(size: 11, design: .monospaced)).tracking(3).foregroundStyle(pearl.opacity(0.6))
+                    Text(verbatim: "Bring me what weighs on you.").font(.system(size: 22, design: .serif)).foregroundStyle(pearl)
+                    art
+                    Text(verbatim: "Hold to keep the vow").font(.system(size: 15, weight: .light)).foregroundStyle(pearl.opacity(0.6))
+                }
+                .frame(width: 402, height: 874)
+                .background(Color(red: 0x0B / 255, green: 0x0C / 255, blue: 0x0E / 255))
+            }
+            let seal = Text(verbatim: han).font(.system(size: 20)).foregroundStyle(cinnabar)
+                .frame(width: 40, height: 40).overlay(Circle().stroke(cinnabar, lineWidth: 2))
+            let line = Text(verbatim: "NIGHT " + han + " OF 7").font(.system(size: 12, design: .monospaced)).tracking(3)
+                .foregroundStyle(pearl.opacity(0.6))
+            for (name, frame) in [("in a seal's ring", AnyView(screen(seal))), ("inside a line of Latin", AnyView(screen(line)))] {
+                if let img = Renderer.image(frame, width: 402, height: 874, scale: 2), !reads(img) {
+                    failures.append("a Han glyph drawn in a frame, \(name), is not read or not read again larger: the OCR check "
+                                    + "would let it by" + vision())
                 }
             }
             let paper = Text(verbatim: han).font(.system(size: 40)).foregroundStyle(.black)
