@@ -57,8 +57,10 @@ extension Flow {
         let reply = try await ask(.notice(item: body.id))
         guard case .notice(let ai, let health) = reply else { throw StageError.unexpected(reply) }
         let yes = ai && health
-        let version = account.map { $0.ai.version.isEmpty ? AI_NOTICE.version : $0.ai.version } ?? AI_NOTICE.version
-        guard try await answerNotice(version: version, yes: yes) != nil else { return false }
+        // native: notice-version. The version of the text she was shown, the app's, never the server's: the web's text
+        // ships with its server, the app's may be older. If they differ, the server refuses it (409 version) and
+        // nothing is recorded (the review of 2026-12-10).
+        guard try await answerNotice(version: AI_NOTICE.version, yes: yes) != nil else { return false }
         return yes
     }
 
