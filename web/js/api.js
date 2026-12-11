@@ -20,10 +20,19 @@ async function post(path, body) {
 let me = null;
 
 export const api = {
-  /** The account: its notice and her answer, its lamps. Kept for account.get() too. */
+  /**
+   * The account: its notice and her answer, its lamps. Kept for account.get() too. Null only when the server says
+   * there is none (401); a server that can't be reached, or answers otherwise, throws.
+   */
   async me() {
     const res = await fetch('/api/me', { credentials: 'same-origin' });
-    me = res.ok ? await res.json() : null;
+    if (res.status === 401) return (me = null);
+    if (!res.ok) {
+      const err = new Error(`http ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    me = await res.json();
     return me;
   },
   session: (invite) => post('/api/session', { invite }),

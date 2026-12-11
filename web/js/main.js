@@ -67,12 +67,23 @@ async function askAndRead(chart, warm) {
   return {};
 }
 
+/**
+ * Her account, or null when the server says there is none. A server restarting or a connection dropping is not
+ * the same as no account: ask again a few times before giving up, so she is not sent back to the invitation.
+ */
+async function accountOrNone() {
+  for (const wait of [1000, 2000, 4000, 8000]) {
+    try { return await api.me(); } catch { await new Promise((r) => setTimeout(r, wait)); }
+  }
+  return api.me();
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
   if (params.has('reset')) local.clear();
   startDust();
 
-  let me = await api.me().catch(() => null);
+  let me = await accountOrNone();
   if (!me) {
     await gate(params.get('i'));
     me = await api.me();
