@@ -1,7 +1,7 @@
 // The effect layers and the acts (E; architecture.md 3.12, map-look 1.7, 3.15, 4.4, 4.5): particles are the same for
 // the same seed; a slow frame moves them on 48 ms at most; Reduce Motion holds the dust, the grain and the orbs still
 // and spins the ring in 600 ms; and every act is rendered at its start, halfway and its end into the ignored
-// ios/.snapshots/e/ (<act>-0.png, -50.png, -100.png) for the lead to review.
+// ios/.snapshots/latest/acts/ (<act>-0.png, -50.png, -100.png), which the snapshot gallery lists and checks.
 
 import Testing
 import SwiftUI
@@ -13,9 +13,11 @@ import StillburnFlow
 
 // MARK: Helpers
 
-/// Where E's frames go: ios/.snapshots/e/ (git-ignored).
+/// Where E's frames go: ios/.snapshots/latest/acts/ (git-ignored). `swift test` runs before the snapshots in test.sh,
+/// and StillburnSnapshots lists and checks what it finds there beside the catalogue (it never clears the folder).
 enum FrameFiles {
-    static let folder = Vectors.folder.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".snapshots/e")
+    static let folder = Vectors.folder.deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent(".snapshots/latest/acts")
 
     static func write(_ png: Data, _ name: String) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

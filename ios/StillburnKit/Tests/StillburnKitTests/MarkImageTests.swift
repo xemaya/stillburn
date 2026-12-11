@@ -2,7 +2,7 @@
 // sealed 2026-12-10, plan "for tomorrow". The glyph is A's: Compose.markOf over Compose.reading, with the inputs
 // tools/vectors/make-vectors.mjs gives the web, and it must equal the web's own (tools/vectors/mark.json), so the
 // syllable is never typed by hand. The star's name is A's Rules.mansionName. The golden is E's own render, reviewed by
-// the lead: ios/.snapshots/e/mark.png. It is a hash of the decoded pixels, so a different PNG encoder does not move
+// the lead: ios/.snapshots/latest/acts/mark.png, which the snapshot gallery lists. It is a hash of the decoded pixels, so a different PNG encoder does not move
 // it; a different drawing does.
 
 import Testing
