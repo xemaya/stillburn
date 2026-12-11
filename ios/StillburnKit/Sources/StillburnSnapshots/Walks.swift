@@ -1,7 +1,8 @@
-// Walk frames (D; architecture.md 6 States): each walk runs on WalkRunner, and its checkpoint hook renders the stage
+// Walk frames (D; architecture.md 6 States): each walk runs in its world (WalkWorld: a web walk on its tape, an ios
+// walk on FakeServer, the App Store from the walk's `buy` answers), and the runner's checkpoint hook renders the stage
 // at every prompt at rest (arm + 400 ms), at the moment of answering, and at the walk file's named checkpoints, at
-// each size and variant asked for. S0's services (NullAPI, the walk's phone, no App Store) are what every walk has
-// until B and C land theirs; a walk that needs more is reported, not drawn.
+// each size and variant asked for. A walk that stops short (its scripts not ported yet) is drawn as far as it gets,
+// and its outcome reported.
 
 import Foundation
 import StillburnRules
@@ -31,8 +32,7 @@ enum WalkShots {
     }
 
     static func run(_ walk: Walk, sizes: [PhoneSize], variants: [Variant], scale: Double) async -> (frames: [WalkFrame], outcome: WalkOutcome) {
-        let runner = WalkRunner(walk: walk, api: NullAPI(), phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-                                purchases: NoPurchases(), tokens: MemoryTokenStore())
+        let runner = WalkWorld.runner(for: walk)
         var out: [WalkFrame] = []
         runner.checkpoint = { prompt, stage, moment in
             let t = runner.clock.now

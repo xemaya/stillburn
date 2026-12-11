@@ -165,8 +165,8 @@ struct ReplayView: View {
             status = "no walk \(id)"
             return
         }
-        let runner = WalkRunner(walk: walk, api: NullAPI(), phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-                                purchases: NoPurchases(), tokens: MemoryTokenStore())
+        // The walk's own world (WalkWorld): F02 on its tape, an ios walk on FakeServer with its invitation.
+        let runner = WalkWorld.runner(for: walk)
         var shots: [(String, CGImage)] = []
         let m = Desk.size.metrics
         runner.checkpoint = { prompt, stage, moment in
