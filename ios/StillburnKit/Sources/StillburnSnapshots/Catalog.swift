@@ -143,6 +143,7 @@ final class CatalogBuilder {
         if s.has("reading") { tags.append(.reading) }
         if s.has("notice") { tags.append(.notice) }
         if s.has("help") { return (.help, tags) }
+        if s.has("home") { return (.home, tags) }
         if s.has("night") { return (.night, tags) }
         if s.has("plate-screen") { return (.plate, tags) }
         if s.has("top") { return (.top, tags) }
@@ -153,30 +154,17 @@ final class CatalogBuilder {
     // MARK: Elements -> content
 
     private func fill(_ nodes: [DOMNode], screen s: Screen, region r: Region) async throws {
-        var i = 0
-        while i < nodes.count {
-            let n = nodes[i]
-            if n.tag == "button" && n.has("btn") {
-                // Buttons side by side in the DOM with nothing between: one group (the notice's and the sheet's).
-                var group = [n]
-                while i + 1 < nodes.count, nodes[i + 1].tag == "button", nodes[i + 1].has("btn") {
-                    i += 1
-                    group.append(nodes[i])
-                }
-                let it = stage.add(r, .buttons(ButtonGroup(buttons: group.map(Self.button))), fades: group[0].has("fade"))
-                on(it, group[0])
-                match(it, "button.btn", union(group.map(\.box)), x: true, key: true)
-            } else {
-                try await element(n, screen: s, region: r)
-            }
-            i += 1
-        }
+        for n in nodes { try await element(n, screen: s, region: r) }
     }
 
     private func element(_ n: DOMNode, screen s: Screen, region r: Region) async throws {
         let reading = s.tags.contains(.reading)
         let sheet = stage.sheet?.screen === s
         switch n.tag {
+        case "button" where n.has("btn"):
+            // A button on its own in the column, one item as the scripts add it, even beside another (tell's give and
+            // "Not tonight", the sheet's): the web lays each out by itself. Rows and stacks are `div.row` and `div.stack`.
+            add(n, r, .buttons(ButtonGroup(buttons: [Self.button(n)])))
         case "button" where n.has("corner"):
             let it = stage.add(s.corner, .corner(n.own))
             match(it, n.e, n.box, x: true, key: true)
@@ -200,8 +188,9 @@ final class CatalogBuilder {
                 if let el { match(it, el.e, el.box, x: true, key: true, part: part) }
             }
         case "p" where n.has("voice") || (n.has("matter") && !n.kids.isEmpty):
+            // `p.voice.small.line` is the main screen's line (home.js), drawn as its own style.
             let style: Voice = n.has("matter") ? .matter : n.has("dim") ? .dim : n.has("big") ? .big : n.has("quiet") ? .quiet
-                : n.has("small") ? .small : .voice
+                : n.has("line") ? .line : n.has("small") ? .small : .voice
             let line = stage.say(r, n.kidTexts.isEmpty ? n.text : n.kidTexts.joined(separator: " "), style: style)
             match(line.item, n.e, n.box, x: true, key: true)
         case "p" where n.has("matter"):
@@ -333,9 +322,28 @@ final class CatalogBuilder {
             let it = add(n, r, .seal(SealSpec(bija: n.text, small: seal.has("small"), vow: n.has("vow-seal"), held: n.classes.isEmpty,
                                               stamped: seal.has("stamped"))), key: false)
             if seal.has("stamped") { stage.set(it, .stamped) }
+        // home.js, the main screen (51d7779): the card and its name, tonight's words (the screen's slot, as the flow
+        // keeps them), the lamp row and the way in. The card is drawn for its footprint, as the plate is.
+        case "div" where n.has("home-card"):
+            add(n, r, .homeCard(HomeCard(guardian: .akasagarbha, dust: 0)), key: false)
+        case "div" where n.has("card-name"):
+            add(n, r, .cardName(n.text))
+        case "div" where n.has("home-words"):
+            try await fill(n.kids, screen: s, region: s.slot)
+        case _ where n.has("lamp-row"):
+            // span.lamp-orb > div.orb, then span.lamp-text > span.meta (LAMP.meta "Night 1 of 7", or what is due) and,
+            // when not due, span.lamp-for.
+            let label = n.first { $0.tag == "span" && $0.has("meta") }?.text ?? ""
+            let night = Int(label.split(separator: " ").dropFirst().first ?? "") ?? 0
+            let orb: OrbState = n.first { $0.has("orb") }?.has("out") == true ? .out : .flicker
+            add(n, r, .homeLamp(HomeLamp(night: night, due: n.has("due"), label: label, forLine: n.first { $0.has("lamp-for") }?.text,
+                                         orb: orb)))
+        case "button" where n.has("ask"):
+            add(n, r, .ask(n.text))
         case "div" where n.has("plate"):
+            // opening.js inviteGuardian's card: `.unseen` until `.appearing`, then `.awake`, then `.small` under the name.
             let it = add(n, r, .plate(PlateSpec(guardian: .akasagarbha)), key: false)
-            for f in [Flag.small, .awake] where n.has(f.rawValue) { stage.set(it, f) }
+            for f in [Flag.small, .awake, .appearing] where n.has(f.rawValue) { stage.set(it, f) }
         case "div" where n.has("ring-wrap"):
             // The mansions' names in index order; her star is `text.natal`, tonight's `text.tonight` (none before the turn).
             let names = n.all { $0.tag == "text" }
@@ -414,10 +422,6 @@ final class CatalogBuilder {
 
     private func afterButton(_ n: DOMNode, in s: Screen) -> Bool {
         s.items.contains { if case .buttons = $0.content { return true } else { return false } }
-    }
-
-    private func union(_ boxes: [CGRect]) -> CGRect {
-        boxes.dropFirst().reduce(boxes.first ?? .zero) { $0.union($1) }
     }
 
     /// help.js helpLines, from the web's elements in its order: the title, the word, the country's lines, the danger
