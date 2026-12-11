@@ -142,18 +142,22 @@ enum LiveWalks {
         let runner = WalkRunner(walk: live, api: api, phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
                                 purchases: purchases, tokens: tokens, requestLog: log, invite: info.invite)
         let result = await runner.run()
-        let mine = LiveTranscript.comparable(result.transcript.render(), invite: info.invite)
         let golden: String
-        do { golden = LiveTranscript.comparable(try walk.golden(), invite: info.invite) } catch {
+        do { golden = try walk.golden() } catch {
             say("StillburnWalk: \(walk.id) live: no golden: \(error)")
             return false
         }
-        if mine == golden {
-            say("StillburnWalk: \(walk.id) live matches its golden (\(result.outcome))")
+        // What the model and the server choose is set aside on both sides (LiveTranscript), then the two are read through
+        // the deviations the walk shows, as offline (GoldenRules: pending-lamp, storekit-shop).
+        let read = GoldenRules.read(golden: LiveTranscript.comparable(golden, invite: info.invite),
+                                    mine: LiveTranscript.comparable(result.transcript.render(), invite: info.invite),
+                                    oracle: walk.oracle)
+        let rules = read.applied.isEmpty ? "" : "; read through " + read.applied.joined(separator: ", ")
+        if read.matches {
+            say("StillburnWalk: \(walk.id) live matches its golden (\(result.outcome)\(rules))")
             return true
         }
-        let a = golden.split(separator: "\n", omittingEmptySubsequences: false)
-        let b = mine.split(separator: "\n", omittingEmptySubsequences: false)
+        let a = read.golden, b = read.mine
         let k = (0..<max(a.count, b.count)).first { $0 >= a.count || $0 >= b.count || a[$0] != b[$0] } ?? 0
         say("StillburnWalk: \(walk.id) live differs at line \(k + 1):\n- \(k < a.count ? String(a[k]) : "")\n+ \(k < b.count ? String(b[k]) : "")")
         return false

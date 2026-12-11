@@ -47,3 +47,14 @@ import StillburnTestSupport
     let result = await WalkWorld.runner(for: walk).run()
     #expect(result.outcome == .failed("sheet mark: the lamp gave no mark"))
 }
+
+/// Lead request 3 (B): a web walk that matches its golden only through a deviation (F02, pending-lamp) writes it as
+/// WalkTests read it, so the live walks run it; one whose run is not compared at all would not.
+@Test func aWebWalkMatchesItsGoldenThroughTheDeviationsItShows() async throws {
+    let walk = try Walk.load("F02")
+    let mine = await WalkWorld.runner(for: walk).run().transcript.render()
+    let golden = try walk.golden()
+    #expect(mine != golden)
+    #expect(GoldenRules.read(golden: golden, mine: mine, oracle: walk.oracle).applied == ["pending-lamp"])
+    #expect(await WalkWorld.matchesGolden(walk))
+}

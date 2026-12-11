@@ -51,11 +51,12 @@ public enum WalkWorld {
                           purchases: purchases(for: walk), tokens: tokens, requestLog: log, invite: invite(for: walk))
     }
 
-    /// Whether the walk, run here, writes its golden exactly (`StillburnWalk <id> --diff` finds no difference).
-    /// The live walks run only the walks that do: until the scripts a walk needs are ported, a live run has nothing
-    /// to compare, and the walk tests already say what is missing.
+    /// Whether the walk, run here, writes its golden as WalkTests read it: through the deviations it shows (GoldenRules),
+    /// so `StillburnWalk <id> --diff` finds no difference. The live walks run only the walks that do: until the scripts a
+    /// walk needs are ported, a live run has nothing to compare, and the walk tests already say what is missing.
     public static func matchesGolden(_ walk: Walk) async -> Bool {
         guard let golden = try? walk.golden() else { return false }
-        return await runner(for: walk).run().transcript.render() == golden
+        let mine = await runner(for: walk).run().transcript.render()
+        return GoldenRules.read(golden: golden, mine: mine, oracle: walk.oracle).matches
     }
 }
