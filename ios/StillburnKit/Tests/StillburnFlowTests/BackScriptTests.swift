@@ -19,12 +19,27 @@ private let f02Told = "SENTINEL-TOLD the matter in her words"
 /// F02 from the sky to the lamp at rest: the reading, the send-off, the first lamp kept (pending-lamp) and resting,
 /// on F02's own tape from its restate on.
 @Test func theSkyTheReadingTheSendOffAndTheFirstLampWriteF02sLines() async throws {
-    let walk = try Walk.load("F02")
     let h = Harness()
-    // The restate hands out the matter's id (<id:2>), so the reading and the lamp send it as the web did. The asking
-    // screens' requests between them are not this test's.
-    let world = try await BackWorld.make(h, walk, keep: { i, _ in i == 16 || i >= 21 }) { api in
-        _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: DayKey("2026-12-10")))
+    let (world, read) = try await f02FirstNight(h, "F02")
+    let rd = try #require(read)
+    #expect(rd.remedy == .sendoff && rd.source == "model" && rd.lot.number == 54)
+    #expect(world.api.failures.isEmpty, "\(world.api.failures)")
+    #expect(world.phone.get().lamp?.id == TapeAPI.uuid(3))
+
+    let want = try goldenLines("F02", from: "109696  screen centred", through: "157247  park", api: true)
+    let got = pendingLamp(Array(h.lines.drop { $0 != "109696  screen centred" })).map(asTheWebSigns)
+    #expect(want.count == 93)
+    #expect(got == want, "\(firstDifference(got, want))")
+}
+
+/// F02's first night from the sky to the lamp at rest, on walk `id`'s tape (F02, or a walk whose first launch is
+/// F02's): the world it ran in, and the reading. The restate hands out the matter's id (<id:2>), so the reading and the
+/// lamp send it as the web did; the asking screens' requests between them are not the back's.
+func f02FirstNight(_ h: Harness, _ id: String) async throws -> (BackWorld, StoredReading?) {
+    let walk = try Walk.load(id)
+    let sealed = try #require(DayKey(String(walk.start.prefix(10))))
+    let world = try await BackWorld.make(h, walk, keep: { i, _ in i == 16 || (21...26).contains(i) }) { api in
+        _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: sealed))
     }
     let birth = try #require(DayKey("1994-03-02"))
     let (natal, guardian) = Rules.chartOf(birth: birth)
@@ -40,22 +55,136 @@ private let f02Told = "SENTINEL-TOLD the matter in her words"
         try await h.stage.wait(109136)
         let warm = Warm(bucket: .long, ms: 4200, object: .lamp, first: nil, switched: false)
         let out = try await world.flow.turnAndRead(chart: chart, warm: warm, door: .love, shadow: .left, text: f02Told, line: f02Line,
-                                                   plan: .plain, matter: TapeAPI.uuid(2), sealed: try #require(DayKey("2026-12-10")),
-                                                   ai: true)
+                                                   plan: .plain, matter: TapeAPI.uuid(2), sealed: sealed, ai: true)
         guard case .reading(let rd) = out else { return }
         read.value = rd
         try await world.flow.clearing(rd.remedy, line: f02Line, guardian: chart.guardian)
         try await world.flow.firstLamp(reading: rd, warm: warm)
     }
-    let rd = try #require(read.value)
-    #expect(rd.remedy == .sendoff && rd.source == "model" && rd.lot.number == 54)
-    #expect(world.api.failures.isEmpty, "\(world.api.failures)")
-    #expect(world.phone.get().lamp?.id == TapeAPI.uuid(3))
+    return (world, read.value)
+}
 
-    let want = try goldenLines("F02", from: "109696  screen centred", through: "157247  park", api: true)
-    let got = pendingLamp(Array(h.lines.drop { $0 != "109696  screen centred" })).map(asTheWebSigns)
-    #expect(want.count == 93)
+/// N02, the second night: worse, so the send-off again, a few words given to the lamp, the lamp tended, and rest. The
+/// phone is as the first night left it; the second launch's boot (B's) is primed, then nightly runs on N02's tape.
+@Test func theSecondNightWritesN02sLines() async throws {
+    let first = Harness()
+    let (night1, _) = try await f02FirstNight(first, "N02")
+    let state = night1.phone.get()
+    let lamp = try #require(state.lamp)
+    // Where the first launch parked, to the fraction of a ms the web's clock carries into the second.
+    let parked = first.clock.now
+
+    let h = Harness()
+    let world = try await BackWorld.make(h, try Walk.load("N02"), keep: { i, _ in i == 16 || i >= 27 }, phone: state) { api in
+        _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: DayKey("2026-12-10")))
+        _ = try await api.me()
+    }
+    let gift = "SENTINEL-GIFT the meeting ran long and I said nothing again"
+    answer(h, [.choose("worse"), .tap, .swipe, .text(gift), .hold(nil), .tap])
+    await h.run { () async throws in
+        // The second launch: the next evening at 21:45, as the walk's `advance` (stage time runs on).
+        try await h.stage.wait(parked)
+        world.day.advance(days: 1, at: DateComponents(hour: 21, minute: 45))
+        try await world.flow.nightly(lamp)
+    }
+    #expect(world.api.failures.isEmpty, "\(world.api.failures)")
+    #expect(world.phone.get().lamp?.night == 2)
+
+    let want = renumbered(try goldenLines("N02", from: "157247  screen night", through: "194223  park", api: true))
+    let got = renumbered(Array(h.lines.drop { $0 != "157247  screen night" }).map(asTheWebSigns))
+    #expect(want.count == 71)
     #expect(got == want, "\(firstDifference(got, want))")
+}
+
+/// The nights walks whose first launch is F02's: every later launch, the back's part of it (nightly), on a fresh
+/// harness from the phone and the moment the launch before it left, its boot (B's) primed, must write that launch's
+/// golden lines. A launch that stops at a prompt is compared up to its last line.
+@Test(arguments: ["N01", "N03", "N04", "N07", "N08", "N09", "N10", "N12", "N13", "N15"])
+func everyLaterNightWritesItsWalksLines(_ id: String) async throws {
+    let walk = try Walk.load(id)
+    let first = Harness()
+    let (night1, _) = try await f02FirstNight(first, id)
+    var state = night1.phone.get()
+    var start = first.clock.now
+    let tape = try Tape.load(id)
+    let sealed = try #require(DayKey(String(walk.start.prefix(10))))
+    let golden = try walk.golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+    let relaunches = golden.indices.filter { golden[$0].hasSuffix("  relaunch") }
+    #expect(relaunches.count == walk.launches.count - 1)
+    // Each launch's calls, in tape order: as many as the golden has `api` lines between its relaunch and the next.
+    let bounds = [0] + relaunches + [golden.count]
+    let counts = zip(bounds, bounds.dropFirst()).map { a, b in golden[a..<b].filter { $0.contains("  api ") }.count }
+    let firsts = counts.indices.map { counts[..<$0].reduce(0, +) }
+    #expect(counts.reduce(0, +) == tape.calls.count)
+
+    for (k, launch) in walk.launches.enumerated().dropFirst() {
+        let calls = firsts[k]..<(firsts[k] + counts[k])
+        let h = Harness()
+        let world = try await BackWorld.make(h, walk, keep: { i, _ in i == 16 || calls.contains(i) }, phone: state) { api in
+            _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: sealed))
+            _ = try await api.me()
+        }
+        answer(h, launch.answers)
+        let lamp = try #require(state.lamp, "\(id) launch \(k + 1): no lamp")
+        let advances = walk.launches[1...k].compactMap(\.advance)
+        await h.run { () async throws in
+            try await h.stage.wait(start)
+            for a in advances { world.day.advance(days: a.days, at: a.at.flatMap(WalkDayClock.time)) }
+            try await world.flow.nightly(lamp)
+        }
+        #expect(world.api.failures.isEmpty, "\(id) launch \(k + 1): \(world.api.failures)")
+
+        // The launch's lines in the golden, after its boot's own (relaunch, the dust, GET /api/me).
+        let end = k < relaunches.count ? relaunches[k] : golden.count
+        let launchLines = Array(golden[relaunches[k - 1]..<end])
+        let boot = try #require(launchLines.firstIndex { $0.contains("  api GET /api/me ") })
+        var want = renumbered(withoutThePreviewNote(Array(launchLines[(boot + 1)...]).filter { !$0.isEmpty }))
+        let bija = state.chart.map { GUARDIANS[$0.guardian].bija } ?? ""
+        var got = renumbered(asTheWebSigns(h.lines, bija: bija))
+        if launch.until != "park" {
+            // Stopped at a prompt: the web's lines end there, and the doors after a closed lamp are B's.
+            let n = min(got.count, want.count)
+            got = Array(got.prefix(n))
+            want = Array(want.prefix(n))
+        }
+        #expect(!want.isEmpty && got == want, "\(id) launch \(k + 1): \(firstDifference(got, want))")
+        state = world.phone.get()
+        start = h.clock.now
+    }
+}
+
+/// Replies by the walk policy to a walk's answers, in order: the ui primitives by WalkPolicy, the back's gestures by
+/// policyReply (B's gesture policies are not ported yet).
+func answer(_ h: Harness, _ answers: [WalkAnswer]) {
+    let queue = Box<[WalkAnswer]>()
+    queue.value = answers
+    let stage = h.stage
+    h.replies = { p in
+        guard var left = queue.value, !left.isEmpty else { return nil }
+        let a = left.removeFirst()
+        queue.value = left
+        switch a {
+        case .swipe, .hold, .gather, .trace: return policyReply(p)
+        default: return try? WalkPolicy.plan(p, answer: a, stage: stage)
+        }
+    }
+    h.events = { p in policyEvents(p) }
+}
+
+/// Ids numbered again by their first appearance in these lines alone: a golden numbers them over the whole walk.
+func renumbered(_ lines: [String]) -> [String] {
+    var seen: [String: Int] = [:]
+    let re = try! NSRegularExpression(pattern: "<id:[0-9]+>")
+    return lines.map { line in
+        let ns = line as NSString
+        let found = re.matches(in: line, range: NSRange(location: 0, length: ns.length))
+        for m in found where seen[ns.substring(with: m.range)] == nil { seen[ns.substring(with: m.range)] = seen.count + 1 }
+        var out = line
+        for m in found.reversed() {
+            out = (out as NSString).replacingCharacters(in: m.range, with: "<id:\(seen[ns.substring(with: m.range)]!)>")
+        }
+        return out
+    }
 }
 
 /// Without consent nothing is asked and the phone reads alone (`local`); the line is the rules' only.
@@ -140,8 +269,9 @@ nonisolated final class BackAPI: StillburnAPI, @unchecked Sendable {
 }
 
 /// A Flow on the harness's stage, its day clock at the walk's start and zone.
-func backFlow(_ h: Harness, _ walk: Walk, _ api: StillburnAPI, phone: PhoneStore = MemoryPhoneStore()) throws -> Flow {
-    let day = WalkDayClock(start: try walk.startDate, zone: try walk.timeZone, clock: h.clock)
+func backFlow(_ h: Harness, _ walk: Walk, _ api: StillburnAPI, phone: PhoneStore = MemoryPhoneStore(),
+              day given: WalkDayClock? = nil) throws -> Flow {
+    let day = try given ?? WalkDayClock(start: walk.startDate, zone: walk.timeZone, clock: h.clock)
     let services = Services(api: api, tokens: MemoryTokenStore(), phone: phone,
                             outbox: Outbox(store: MemoryOutboxStore(), api: api, day: day), day: day, purchases: NoPurchases(),
                             haptics: SilentHaptics(), links: RecordingLinks(), storefront: FixedStorefront(walk.storefront),
@@ -223,9 +353,10 @@ final class BackWorld {
     let flow: Flow
     let api: TapeAPI
     let phone: PhoneStore
+    let day: WalkDayClock
 
-    private init(flow: Flow, api: TapeAPI, phone: PhoneStore) {
-        self.flow = flow; self.api = api; self.phone = phone
+    private init(flow: Flow, api: TapeAPI, phone: PhoneStore, day: WalkDayClock) {
+        self.flow = flow; self.api = api; self.phone = phone; self.day = day
     }
 
     static func make(_ h: Harness, _ walk: Walk, keep: (Int, Tape.Call) -> Bool, phone state: PhoneState = PhoneState(),
@@ -242,18 +373,76 @@ final class BackWorld {
             let line = "api \(e.method) \(e.path)" + (e.body.map { " " + $0 } ?? "") + " -> \(e.status)"
             MainActor.assumeIsolated { stage?.log(line) }
         }
-        return BackWorld(flow: try backFlow(h, walk, api, phone: logged), api: api, phone: logged)
+        let day = WalkDayClock(start: try walk.startDate, zone: try walk.timeZone, clock: h.clock)
+        return BackWorld(flow: try backFlow(h, walk, api, phone: logged, day: day), api: api, phone: logged, day: day)
     }
 }
 
-/// The lines Content still signs its own way, as the web does (LEAD REQUESTS C-1 and C-9): the paper is
-/// `div.paperline "…"`, the reading's chart line `div.meta "…"`. A no-op once the lead's change lands.
+/// The lines Content still signs its own way, as the web does (LEAD REQUESTS C-1, C-9, C-12, C-19): the paper is
+/// `div.paperline "…"`, the reading's chart line `div.meta "…"`, the gift box one item with its note and buttons, the
+/// gift's words a `div.giftline` each. A no-op once the lead's changes land.
 func asTheWebSigns(_ line: String) -> String {
     var s = line.replacingOccurrences(of: "  + p.bychart ", with: "  + div.meta ")
+    // C-19: the gift box is one item on the web, the field with its note and its two buttons.
+    if s.hasSuffix("  + input max=90") {
+        s = s.replacingOccurrences(of: "  + input max=90",
+                                   with: "  + div.giftbox.fade [input max=90 | div.note \"\(GIFT.note)\" | div.row [\(GIFT.give) | \(GIFT.skip)]]")
+    }
+    // C-12: the gift's words, a line each.
+    if let r = s.range(of: "  + div.giftwords \""), s.hasSuffix("\"") {
+        let t = String(s[r.upperBound..<s.index(before: s.endIndex)])
+        s = String(s[..<r.lowerBound]) + "  + div.giftwords [" + Flow.wrap(t, 24).map { "div.giftline \"\($0)\"" }.joined(separator: " | ") + "]"
+    }
     if let r = s.range(of: "  + div.paperline ["), s.hasSuffix("]") {
         s = String(s[..<r.lowerBound]) + "  + div.paperline \"" + String(s[r.upperBound..<s.index(before: s.endIndex)]) + "\""
     }
     return s
+}
+
+/// asTheWebSigns over a transcript, with what one line cannot show: the vow's words when the vow is returned (C-12)
+/// fade in (an `on` line follows them), dimmed, `div.giftwords.fade [div.giftline.dim "…" | …]`; and the vow's seal,
+/// set into the lamp as the words reach it (C-5), is inside the orb on the web, which writes the orb once with it
+/// and once more as it turns gold, where Content writes the gold alone.
+func asTheWebSigns(_ lines: [String], bija: String = "") -> [String] {
+    var out: [String] = []
+    let signed = lines.map(asTheWebSigns)
+    for (i, line) in signed.enumerated() {
+        var l = line
+        if l.contains("  + div.giftwords ["), i + 1 < signed.count, signed[i + 1].contains("  on #") {
+            l = l.replacingOccurrences(of: "  + div.giftwords [", with: "  + div.giftwords.fade [")
+                .replacingOccurrences(of: "div.giftline \"", with: "div.giftline.dim \"")
+        }
+        if let r = l.range(of: "  update #1 div.orb.gold"), r.upperBound == l.endIndex, i > 0, signed[i - 1].contains("  remove #") {
+            let seal = " [div.vow-seal.small \"\(bija)\"]"
+            out.append(String(l[..<r.lowerBound]) + "  update #1 div.orb.flicker" + seal)
+            l += seal
+        }
+        out.append(l)
+    }
+    return out
+}
+
+/// Deviation storekit-shop: the app's shop has no preview note (VOW.preview, the web's stand-in for the App Store). Its
+/// line goes from the web's, with its `on`, and the items after it on that screen are numbered one lower.
+func withoutThePreviewNote(_ lines: [String]) -> [String] {
+    guard let i = lines.firstIndex(where: { $0.hasSuffix("  + div.note \"\(VOW.preview)\"") }) else { return lines }
+    let screenAt = lines[..<i].lastIndex { $0.contains("  screen ") } ?? -1
+    let k = lines[(screenAt + 1)...i].filter { $0.contains("  + ") }.count
+    let end = lines[(i + 1)...].firstIndex { $0.contains("  screen ") } ?? lines.count
+    let re = try! NSRegularExpression(pattern: "#([0-9]+)")
+    var out = Array(lines[..<i])
+    for line in lines[(i + 1)..<end] {
+        let ns = line as NSString
+        let refs = re.matches(in: line, range: NSRange(location: 0, length: ns.length))
+        if refs.contains(where: { Int(ns.substring(with: $0.range(at: 1))) == k }) { continue }
+        var l = line
+        for m in refs.reversed() {
+            let n = Int(ns.substring(with: m.range(at: 1)))!
+            if n > k { l = (l as NSString).replacingCharacters(in: m.range, with: "#\(n - 1)") }
+        }
+        out.append(l)
+    }
+    return out + lines[end...]
 }
 
 /// The first lines where two transcripts part, for the failure message.
