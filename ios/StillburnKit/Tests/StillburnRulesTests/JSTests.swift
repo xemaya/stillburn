@@ -32,6 +32,19 @@ private let jsSpace: Set<UInt32> = Set([0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0
     // Dotted capital I lowers to i and a combining dot, whatever the locale.
     #expect(JS.lower("\u{130}stanbul").unicodeScalars.map(\.value) == [0x69, 0x307] + "stanbul".unicodeScalars.map(\.value))
     #expect(JS.upper("stra\u{DF}e") == "STRASSE")
+    // Final_Sigma as ICU reads it (StillburnParity found these): nothing cased before it, or a cased letter after it,
+    // keeps the plain sigma; case-ignorable scalars are passed over both ways, even those that are also cased.
+    func same(_ a: String, _ b: String) -> Bool { a.unicodeScalars.elementsEqual(b.unicodeScalars) }
+    #expect(same(JS.lower("\u{328}\u{3A3}"), "\u{328}\u{3C3}") && same(JS.lower("\u{2019}\u{3A3}"), "\u{2019}\u{3C3}"))
+    #expect(same(JS.lower("eK\u{3A3}\u{2018}\u{1F3FB}\u{180E}\u{FE0F}\u{C9}"), "ek\u{3C3}\u{2018}\u{1F3FB}\u{180E}\u{FE0F}\u{E9}"))
+    #expect(same(JS.lower("o\u{1E933}\u{30C}.\u{200D}\u{3A3}"), "o\u{1E933}\u{30C}.\u{200D}\u{3C2}"))
+    #expect(same(JS.lower("\u{345}\u{3A3}"), "\u{345}\u{3C3}") && same(JS.lower("A\u{3A3}\u{345}"), "a\u{3C2}\u{345}"))
+    #expect(same(JS.lower("A\u{2B0}\u{3A3}"), "a\u{2B0}\u{3C2}") && same(JS.lower("A\u{3A3}\u{2B0}B"), "a\u{3C3}\u{2B0}b"))
+    #expect(same(JS.lower("A" + String(repeating: "\u{301}", count: 300) + "\u{3A3}"), "a" + String(repeating: "\u{301}", count: 300) + "\u{3C2}"))
+    // A leading U+FEFF stays, as in JS (NSString(string:) would drop it; StillburnParity found it).
+    #expect(JS.lower("\u{FEFF}").unicodeScalars.map(\.value) == [0xFEFF])
+    #expect(JS.lower("\u{FEFF}A").unicodeScalars.map(\.value) == [0xFEFF, 0x61])
+    #expect(JS.upper("\u{FEFF}\u{275B}").unicodeScalars.map(\.value) == [0xFEFF, 0x275B])
     #expect(JS.capitalised("say it") == "Say it" && JS.capitalised("") == "")
 }
 

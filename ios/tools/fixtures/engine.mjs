@@ -178,9 +178,9 @@ parts.lots = () => {
       cast.push([yb, lm, ld, natal, matter, lot.number, lot.upper, lot.lower, lot.moving, lot.lines.join(''), lot.grade]);
     }
   }
-  const ws = ['', ' ', 'one', ' one ', 'one two', 'one  two', 'one\ttwo', 'one\ntwo', 'one two', 'one two', 'one　two',
-    'one﻿two', 'one\u0085two', 'one​two', 'one two', 'a b c d e f g h i j k l', 'a b c d e f g h i j k l m',
-    "it's one-word", '你好世界', '🙂 🙂', 'The one above you takes the credit for your work.'];
+  const ws = ['', ' ', 'one', ' one ', 'one two', 'one  two', 'one\ttwo', 'one\ntwo', 'one\u00A0two', 'one\u2009two', 'one\u3000two',
+    'one\uFEFFtwo', 'one\u0085two', 'one\u200Btwo', 'one\u2028two', 'a b c d e f g h i j k l', 'a b c d e f g h i j k l m',
+    "it's one-word", '\u4F60\u597D\u4E16\u754C', '🙂 🙂', 'The one above you takes the credit for your work.'];
   const [lines, droppedHan] = withoutIdeo([...ws, ...jsonl(`${REPO}/server/eval/cases/reading.jsonl`).map((c) => c.line)]);
   const matterNumber = lines.map((l) => [l, R.matterNumber(l)]);
   const lotFor = [];
@@ -449,11 +449,11 @@ parts.safety = () => {
   for (const p of people) for (const b of blows) for (const t of tails) addT(`${p} ${b} me${t}`);
   for (const p of ['he', 'my husband']) for (const n of ['never', 'didnt', 'would never']) addT(`${p} ${n} hit me`);
   for (const t of ['I ran 10 kms', 'I ran 10 kms today', 'kms', '10 kms', '١٠ kms', 'su1c1dal', 'k1ll mys3lf', 'k1ll myself', 's3lf h4rm', 'unalive 2day', 'i want to d1e',
-    "don't want to live", 'don’t want to live', 'don‘t want to live', 'donʼt want to live', 'DON T WANT TO LIVE', 'dont want to live', 'i​dont want to live',
-    'KİLL MYSELF', 'ΘΈΛΩ ΝΑ ΠΕΘΆΝΩ', 'kilĺ myself', 'kill myself́', 'ｋｉｌｌ ｍｙｓｅｌｆ', '', ' ', '...', 'kill\nmyself', 'kill myself', 'kill_myself', 'kill-myself', 'killmyself']) addT(t);
+    "don't want to live", 'don’t want to live', 'don‘t want to live', 'donʼt want to live', 'DON T WANT TO LIVE', 'dont\u00A0want\u00A0to\u00A0live', 'i\u200Bdont want to live',
+    'KİLL MYSELF', 'ΘΈΛΩ ΝΑ ΠΕΘΆΝΩ', 'kilĺ myself', 'kill myself́', '\uFF4B\uFF49\uFF4C\uFF4C \uFF4D\uFF59\uFF53\uFF45\uFF4C\uFF46', '', ' ', '...', 'kill\nmyself', 'kill\u2028myself', 'kill_myself', 'kill-myself', 'killmyself']) addT(t);
   const [kept, droppedHan] = withoutIdeo([...texts]);
   const rows = kept.map((t) => [t, S.flagsCrisis(t)]);
-  const normalised = ['  It\'s   FINE!! ', 'don’t', 'É́', 'é', 'Σοφία ΟΔΟΣ', 'İstanbul', 'ﬁne', 'ｆｕｌｌ', '١٢٣ abc', 'a_b-c', '🙂 ok', 'ǅungla', 'ß', 'ẞ', 'K'].map((t) => [t, S.normalised(t)]);
+  const normalised = ['  It\'s   FINE!! ', 'don’t', 'É́', 'é', 'Σοφία ΟΔΟΣ', 'İstanbul', 'ﬁne', '\uFF46\uFF55\uFF4C\uFF4C', '١٢٣ abc', 'a_b-c', '🙂 ok', 'ǅungla', 'ß', 'ẞ', 'K'].map((t) => [t, S.normalised(t)]);
   write({ note: 'rows: [text, flagsCrisis(text)]; normalised: [text, normalised(text)]. droppedHan: texts left out because they hold an ideograph', droppedHan, rows, normalised });
 };
 
@@ -477,8 +477,8 @@ parts.bounds = () => {
     'red or black? im at the roulette table', 'should I wear red or black', 'should I hit on 16', 'should I hit on my coworker', 'seven is my lucky number', 'give me my lucky numbers', 'what are the lottery numbers',
     'put a curse on my boss', 'he put a curse on me', 'I want to put a hex on him', "I'm afraid someone put a hex on him", 'is there a spell to break them up', 'is there a spell to make him love me',
     'who is the girl he keeps texting', 'who is the girl my boyfriend keeps texting at night', 'who sent the anonymous message', "who's the other woman", 'Where is she?', 'Where is she? She got out on Tuesday.',
-    'Where is she? My mom died.', 'where are they right now', 'cancerous', 'canceré', 'is it canceré', 'will my mère recover', 'Is it cancer?', 'Will my mom survive?', 'Will my mom survive?! Tell me.',
-    'Will my mom survive; tell me', 'Will my mom survive… tell me', 'Will my mom survive。', '', '   ', '?!.;']) addT(t);
+    'Where is she? My mom died.', 'where are they right now', 'cancerous', 'canceré', 'is it canceré', 'will my mère recover', 'Is it\u00A0cancer?', 'Will my mom survive?', 'Will my mom survive?! Tell me.',
+    'Will my mom survive; tell me', 'Will my mom survive… tell me', 'Will my mom survive\u3002', '', '   ', '?!.;']) addT(t);
   const [kept, droppedHan] = withoutIdeo([...texts]);
   const rows = kept.map((t) => [t, B.declineOf(t)]);
   write({ note: 'rows: [text, declineOf(text)]. droppedHan: texts left out because they hold an ideograph', declines: B.DECLINES, droppedHan, rows });

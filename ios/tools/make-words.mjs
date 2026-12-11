@@ -1124,7 +1124,7 @@ const INLINE_ARRAYS = {
 /** Literals that are code: selectors, classes, CSS, colours, events, paths, DOM names. Anything else must be listed. */
 const CODE = [
   /^[a-z0-9#._:/\-%?=&]*$/, /^#[0-9A-Fa-f]{3,8}$/, /^rgba?\(/, /^\d+ \d+ \d+ \d+$/, /^(?:opacity|transform) /, /cubic-bezier/,
-  /^\d+ \d+px "/, /^\(prefers-/, /^ (?:natal|small)$/, /^voice small$/, /^ $/, /^ $/,
+  /^\d+ \d+px "/, /^\(prefers-/, /^ (?:natal|small)$/, /^voice small$/, /^ $/, /^\u00A0$/,
 ];
 const CODE_EXACT = new Set(['DIV', 'POST', 'Escape', 'Enter', 'AbortError', 'markAgain', 'letterSpacing', '?fast',
   'button, a, input, textarea, select', '{block}', lineAttrOf()]);
