@@ -45,11 +45,12 @@ nonisolated public enum Ask: Equatable, Sendable {
     case gather(item: Int, ms: Double)
     case buy(packs: Int)
     case keep(mark: Int)
-    /// home.js dustOn on the main screen's card (dust.js, 51d7779). Each fall comes first as `.progress(p)`, p the
-    /// share of the specks fallen so far (a tap knocks off the loosest 1/tapsLeft of those still resting, max(1, level)
-    /// taps in all; a few specks, level 1, all drift off by themselves 5 s after the card is up); the reply is `.done`
-    /// once every speck has fallen out of sight (the field's `done`). Thick dust (level 2 and up) holds tonight's line
-    /// back until then; level 1 does not. The tap's flare is posted by whoever saw the tap (C, catch-up).
+    /// home.js dustOn on the main screen's card when the dust is thick (dust.js level 2 and up, 51d7779), which holds
+    /// tonight's line back until it is cleared. Each tap's fall comes first as `.progress(p)`, p the share of the specks
+    /// fallen so far (a tap knocks off the loosest 1/tapsLeft of those still resting, max(1, level) taps in all), and
+    /// the main screen posts that tap's flare on the card; the reply is `.done` once every speck has fallen (the field's
+    /// `done`), written "dust". A few specks (level 1) ask nothing: they fall by themselves 5 s after the card is up
+    /// (C, catch-up).
     case dust(card: Int, level: Int)
     case parked
 

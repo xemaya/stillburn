@@ -1,7 +1,7 @@
 // home.js (C, 51d7779): the main screen. Her guardian's card, tonight's line, the lamp if one is lit, and, when none
 // is, a quiet way in for when something is on her mind (one lamp burns at a time). Dust settles on the card's edges
 // while she is away. Privacy & help is in the top corner; the mark given with the lamp is here too.
-// lines.js lineFor and dust.js dustLevel are A's: until A lands, the stand-ins at the end of this file (STUB(A)).
+// lines.js lineFor and dust.js dustLevel are A's (Compose, LinesDust.swift).
 
 import Foundation
 import StillburnRules
@@ -20,12 +20,10 @@ struct LampState: Equatable {
     var letGo = false
 }
 
-/// One visit to the main screen: whether she has left it, the card's dust, and the run of what comes once the screen
-/// is up (the web's async block), which stopping the thick dust ends.
+/// One visit to the main screen: whether she has left it, and the card's dust.
 final class HomeVisit {
     var left = false
     var field: DustField?
-    var after: Spawned<Void>?
 }
 
 /// dust.js dustOn's handle, as the flow keeps it: how much still rests on the card, and stop().
@@ -34,12 +32,15 @@ final class DustField {
     var left: Double = 1
     /// Every speck has fallen (dust.js `done`).
     var done = false
-    /// What waits for it: the main screen's run, under the thick dust's prompt, or the few specks' own run.
-    var waiter: Spawned<Void>?
+    /// stop() was called (dust.js `stopped`): a drift that wakes after it does nothing.
+    var stopped = false
+    /// A few specks' drift, which stop() ends.
+    var drift: Spawned<Void>?
 
     /// dust.js stop(): the dust is taken away, and its `done` never comes.
     func stop() {
-        if !done { waiter?.cancel() }
+        stopped = true
+        if !done { drift?.cancel() }
     }
 }
 
@@ -78,12 +79,14 @@ extension Flow {
     nonisolated static func dustTonight(_ saved: PhoneState, _ today: DayKey) -> Int {
         if saved.seen == today { return saved.dust ?? 0 }
         guard let last = saved.seen ?? saved.lamp?.lastDay else { return 0 }
-        return dustLevel(Rules.daysBetween(last, today))
+        return Compose.dustLevel(Rules.daysBetween(last, today))
     }
 
     // js: home.js#home f7137117
-    /// Shows the main screen and returns what she chose. With a lamp lit until tomorrow night there is nothing to
-    /// choose: the web's promise never settles, and the flow parks here (FlowHost starts the next night).
+    /// Shows the main screen and returns what she chose. Her one control, the way in or the lamp row when it is due, is
+    /// asked for once tonight's line is said, as the other screens ask after their words and as the oracle records it.
+    /// With a lamp lit until tomorrow night there is nothing to choose: the web's promise never settles, and the flow
+    /// parks here (FlowHost starts the next night) while the rest of the screen goes on.
     public func home() async throws -> HomePick {
         let saved = s.phone.get()
         guard let chart = saved.chart else { throw HomeError.noChart }
@@ -131,18 +134,24 @@ extension Flow {
         // One lamp burns at a time: something new is brought once this one has closed.
         let ask = lamp == nil ? add(el.main, .ask(HOME.ask), fades: true) : nil
 
-        var options: [(ButtonRef, HomePick)] = []
-        if let ask { options.append((ask.button(0), .ask)) }
-        if let lampRow, lamp?.due == true { options.append((lampRow.button(0), .tend)) }
         event(.home(dust: level, lamp: lamp.map { $0.due ? .due : .lit } ?? .none))
 
         let visit = HomeVisit()
         let scene = HomeScene(card: card, words: words, ask: ask, key: key, today: today, level: level, first: first,
                               moonFlowers: moonFlowers, learned: saved.dustLearned == true)
-        visit.after = spawn { [weak self] in try await self?.homeAfter(scene, visit) }
-
-        guard !options.isEmpty else { try await park() }
-        let pick = try await choose(options)
+        try await homeLine(scene, visit)
+        // The rest of home.js's block goes on beside her choice: the first note, then the flowers.
+        _ = spawn { [weak self] in try await self?.homeAfterLine(scene, visit) }
+        let pick: HomePick
+        if let ask {
+            try await clicked(ask.button(0))
+            pick = .ask
+        } else if let lampRow, lamp?.due == true {
+            try await clicked(lampRow.button(0))
+            pick = .tend
+        } else {
+            try await park()
+        }
         visit.left = true
         // Leaving before it has all fallen: what she knocked off stays off.
         if let field = visit.field {
@@ -153,27 +162,19 @@ extension Flow {
         return pick
     }
 
-    /// home.js's async block: once the card is up, the way in shows, the dust is cleared or drifts off, then tonight's
-    /// line, the notes and the flowers. Once she has left, only what the web still does follows (the first note).
-    private func homeAfter(_ v: HomeScene, _ visit: HomeVisit) async throws {
+    /// home.js's async block up to tonight's line: once the card is up the way in shows, thick dust is cleared or a
+    /// few specks are left to drift, "There you are." after a long absence, then the line.
+    private func homeLine(_ v: HomeScene, _ visit: HomeVisit) async throws {
         try await wait(700)
-        if visit.left { return }
         set(v.ask, .on)
         let card = v.card
         if v.level >= 2 {
             // Thicker dust: the line waits under it, and its place says how, until she has learned it. Once she has
-            // cleared it before, the hint is never shown.
-            let hl = add(v.words, .hint(HOME.dustHint))
-            let shown: Spawned<Void>? = v.learned ? nil : spawn { [weak self] in
-                guard let self else { return }
-                try await self.wait(self.stage.clock.pace.stage(raw: 1800))
-                self.set(hl, .on)
-            }
+            // cleared it before, there is no hint at all.
+            let hl = v.learned ? nil : hint(v.words, HOME.dustHint, delay: 1800)
             let field = DustField()
-            field.waiter = visit.after
             visit.field = field
             try await dustField(field, card: card, level: v.level)
-            shown?.cancel()
             remove(hl)
             s.phone.set {
                 $0.dust = 0
@@ -183,85 +184,58 @@ extension Flow {
             stage.fx.post(.sheen(item: card.id))
             try await wait(700)
         } else if v.level == 1 {
-            // A few specks after a night or two: the line is there at once, and the specks fall at a touch or drift off
-            // by themselves (dust.js drift 5000). Their ask is open beside the line, never waited for.
+            // A few specks after a night or two: the line is there at once, and the specks fall on their own.
             let field = DustField()
             visit.field = field
-            field.waiter = spawn { [weak self] in
-                guard let self else { return }
-                try await self.dustField(field, card: card, level: v.level)
-                self.s.phone.set { $0.dust = 0 }
-                if !visit.left { self.stage.fx.post(.sheen(item: card.id)) }
-            }
+            field.drift = spawn { [weak self] in try await self?.drift(field, card: card, visit: visit) }
         }
-        if visit.left { return }
-        if v.level >= 3 {
-            let note = add(v.words, .note(HOME.away, plain: false), fades: true)
-            set(note, .on, logged: false)
-        }
-        try await say(v.words, Self.lineFor(v.key, v.today), style: .line, stagger: 1100).done
+        if v.level >= 3 { add(v.words, .note(HOME.away, plain: false)) }
+        try await say(v.words, Compose.lineFor(v.key, v.today), style: .line, stagger: 1100).done
+    }
+
+    /// The end of home.js's block, beside her choice: the first note, then the flowers after a long absence or on a
+    /// full moon's day (once that day). Once she has left, the first note goes onto a screen that is gone.
+    private func homeAfterLine(_ v: HomeScene, _ visit: HomeVisit) async throws {
         if v.first {
             let note = add(v.words, .note(HOME.first, plain: false), fades: true)
             try await wait(60)
             set(note, .on)
         }
-        // Flowers fall after a long absence and at the full moon.
         if !visit.left, v.level >= 3 || v.moonFlowers {
-            stage.fx.post(.flowers(avoid: [card.id], count: 44))
+            stage.fx.post(.flowers(avoid: [v.card.id], count: 44))
             if v.moonFlowers { s.phone.set { [today = v.today] in $0.flowersDay = today } }
         }
     }
 
-    /// dust.js dustOn on the card: waits until every speck has fallen. The views (live) and the walk policy (headless)
-    /// knock the specks off at her taps and post each tap's flare where she touched (FlareUse .dust, or .dustDrift for
-    /// a few specks), drift a few specks off by themselves 5 s after the card is up, and report each fall as the share
-    /// fallen.
+    /// dust.js dustOn on the card, thick: waits until every speck has fallen. Each tap's fall comes as the share fallen
+    /// (from the views at her taps, or the walk policy), and with it the tap's flare on the card (FlareUse .dust).
     private func dustField(_ field: DustField, card: Item, level: Int) async throws {
+        let fx = stage.fx
         _ = try await ask(.dust(card: card.id, level: level)) { e in
-            if case .progress(let p) = e { field.left = max(0, 1 - p) }
+            guard case .progress(let p) = e else { return }
+            field.left = max(0, 1 - p)
+            fx.post(.flare(item: card.id, use: .dust))
         }
         field.done = true
         field.left = 0
     }
 
-    nonisolated static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    nonisolated static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
-                                     "October", "November", "December"]
+    /// dust.js dustOn with `drift: 5000`, a few specks that nothing asks her to touch: 5 s after the card is up they
+    /// fall by themselves and the field is done (its `left()` 1 until then, 0 after); a sheen passes over the clean card
+    /// if she is still there.
+    private func drift(_ field: DustField, card: Item, visit: HomeVisit) async throws {
+        try await wait(5000)
+        // dust.js clearTimeout(drifting): stopped while the timer ran, it never fires.
+        guard !field.stopped else { return }
+        field.left = 0
+        field.done = true
+        s.phone.set { $0.dust = 0 }
+        if !visit.left { stage.fx.post(.sheen(item: card.id)) }
+    }
 
     /// The main screen's meta: the civil day's weekday, its month and day, and "Full moon" when it is.
     nonisolated static func homeMeta(_ today: DayKey, full: Bool) -> String {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "UTC") ?? cal.timeZone
-        let date = cal.date(from: DateComponents(year: today.y, month: today.m, day: today.d)) ?? Date(timeIntervalSince1970: 0)
-        let weekday = weekdays[(cal.component(.weekday, from: date) + 6) % 7]
-        return ([weekday, "\(months[today.m - 1]) \(today.d)"] + (full ? [HOME.fullMoon] : [])).joined(separator: " · ")
+        ([INLINE.weekdays[Rules.weekdayOf(today)], "\(INLINE.months[today.m - 1]) \(today.d)"] + (full ? [HOME.fullMoon] : []))
+            .joined(separator: INLINE.metaJoin)
     }
-
-    // STUB(A): dust.js dustLevel is A's (StillburnRules). This stands in, as dust.js has it, until A lands.
-    nonisolated static func dustLevel(_ daysAway: Int) -> Int {
-        if daysAway <= 0 { return 0 }
-        if daysAway <= 2 { return 1 }
-        if daysAway <= 6 { return 2 }
-        return 3
-    }
-
-    // STUB(A): lines.js lineFor is A's (StillburnRules, with the lines). Until A lands, the guardian's own line: what
-    // lineFor gives for a guardian with no lines.
-    nonisolated static func lineFor(_ guardian: GuardianKey, _ civil: DayKey) -> String {
-        GUARDIANS[guardian].own
-    }
-}
-
-// STUB(A): copy.js HOME (51d7779), word for word, until make-words generates it into Words.generated.swift. Private to
-// this file, so the generated HOME takes over once this is deleted.
-nonisolated private enum HOME {
-    static let ask = "I have something on my mind"
-    static let dustHint = "Tap lightly"
-    static let away = "There you are."
-    static let first = "I'm here every night. Come when you like."
-    static let tend = "Tend the lamp"
-    static let lit = "Lit until tomorrow night"
-    static let returnVow = "Return the vow"
-    static let seventh = "The seventh night"
-    static let fullMoon = "Full moon"
 }

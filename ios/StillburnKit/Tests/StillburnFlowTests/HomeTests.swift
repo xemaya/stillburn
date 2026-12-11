@@ -1,6 +1,7 @@
-// The main screen (home.js, 51d7779; C) and the lamp's new ends (lamp.js 51d7779): where the lamp stands, how thick the
-// dust is, what the screen offers and what it keeps, the dust prompt, and nightly and the shop going back home or on to
-// the asking. lines.js lineFor and dust.js dustLevel are A's stand-ins here until A lands.
+// The main screen (home.js, 51d7779; C): where the lamp stands, how thick the dust is, what the screen offers and when,
+// what it keeps, and the dust, in the order and at the times the oracle records them (B's goldens N04, N12, N13). Then
+// the lamp's new ends (lamp.js 51d7779): nightly and the shop going back home or on to the asking.
+// lines.js lineFor and dust.js dustLevel are A's, proved by lines.json and dust.json.
 
 import Foundation
 import Testing
@@ -9,7 +10,7 @@ import StillburnRules
 import StillburnWire
 import StillburnTestSupport
 
-private let tonight = DayKey("2026-12-10")!
+nonisolated private let tonight = DayKey("2026-12-10")!
 
 private extension DayKey {
     func plus(_ n: Int) -> DayKey { Rules.addDays(self, n) }
@@ -60,16 +61,31 @@ private func phone(seen: DayKey? = tonight, dust: Int? = 0, learned: Bool? = nil
     return (Flow(stage: h.stage, services: services, flags: FlowFlags()), store, api, outbox)
 }
 
-/// The walk policy's click on the main screen's one control, `after` ms into its prompt.
+/// The walk policy's click on the main screen's one control, `after` ms after it is asked for; thick dust's ask is
+/// answered by `dust`.
 private func pick(_ h: Harness, after: StageMS = 1200, dust: ((Prompt) -> (Reply, StageMS)?)? = nil) {
     h.replies = { p in
-        if case .choose = p.ask { return (.index(0), p.at + after) }
+        if case .clicked = p.ask { return (.done, p.at + after) }
         if case .dust = p.ask { return dust?(p) }
         return nil
     }
 }
 
+/// The walk policy's taps on thick dust: one fall each, the first 900 after the ask and then every 600 (B's policy).
+private func taps(_ h: Harness, _ falls: [Double]) {
+    h.events = { p in
+        guard case .dust = p.ask else { return [] }
+        return falls.enumerated().map { (.progress($0.element), p.at + 900 + 600 * StageMS($0.offset)) }
+    }
+}
+
 private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex { $0.contains(part) } }
+/// The line whose words, after its time, are `words`.
+private func index(_ lines: [String], said words: String) -> Int? {
+    lines.firstIndex { $0.split(separator: " ").dropFirst().joined(separator: " ") == words }
+}
+/// The stage time a transcript line was written at.
+private func time(_ line: String) -> StageMS? { line.split(separator: " ").first.flatMap { StageMS(String($0)) } }
 
 // MARK: - lampState, dustTonight, the meta
 
@@ -98,7 +114,6 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     #expect(Flow.dustTonight(phone(seen: tonight.plus(-7)), tonight) == 3)
     #expect(Flow.dustTonight(phone(seen: nil, lamp: lamp(sealed: tonight.plus(-2))), tonight) == 1)
     #expect(Flow.dustTonight(phone(seen: nil), tonight) == 0)
-    #expect([0, 1, 2, 3, 6, 7, 30].map(Flow.dustLevel) == [0, 1, 1, 2, 2, 3, 3])
 }
 
 @Test func theMetaNamesTheCivilDay() {
@@ -108,36 +123,61 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
 
 // MARK: - The screen
 
-@MainActor @Test func withNoLampTheWayInIsOffered() async throws {
+@MainActor @Test func withNoLampTheWayInIsAskedForOnceTonightsLineIsSaid() async throws {
     let h = Harness()
-    let (flow, store, api, _) = homeFlow(h, phone())
+    let (flow, store, api, _) = homeFlow(h, phone(homeSeen: nil))
     pick(h)
     let got = try #require(await h.run { try await flow.home() })
     #expect(try got.get() == .ask)
     let lines = h.lines
-    #expect(index(lines, "screen home") != nil)
-    #expect(index(lines, "+ button.ask \"I have something on my mind\"") != nil)
-    #expect(index(lines, "event home dust=0 lamp=none") != nil)
+    // The lines N04 shows, in order.
+    let order = [index(lines, said: "screen home"), index(lines, said: "+ button.corner \"Privacy & help\""),
+                 index(lines, said: "+ div.meta \"Thursday · December 10\""), index(lines, "+ div.plate "),
+                 index(lines, "+ div.card-name "), index(lines, said: "+ button.ask \"I have something on my mind\""),
+                 index(lines, said: "event home dust=0 lamp=none"), index(lines, said: "on #5"), index(lines, "+ p.voice.small "),
+                 index(lines, said: "+ div.note \"I'm here every night. Come when you like.\""), index(lines, said: "on #7"),
+                 index(lines, said: "clicked I have something on my mind")]
+    let at = order.compactMap { $0 }
+    #expect(at.count == order.count && at == at.sorted(), "\(order)")
     #expect(api.events.contains(.home(dust: 0, lamp: .none)))
-    let choose = try #require(h.posted.first { $0.ask.kind == "choose" })
-    #expect(choose.values == ["ask"])
+    // Asked for when the line's words are all said, which is when the first note comes.
+    let asked = try #require(h.posted.first { $0.ask.kind == "clicked" })
+    let first = try #require(index(lines, said: "+ div.note \"I'm here every night. Come when you like.\""))
+    #expect(time(lines[first]) == asked.at)
     #expect(store.get().seen == tonight && store.get().dust == 0 && store.get().homeSeen == true)
     // Her matter is never on this screen, and no lamp row.
     #expect(index(lines, "lamp-row") == nil && index(lines, "Her line.") == nil)
 }
 
-@MainActor @Test func aLampLitTonightLeavesNothingToChooseAndTheFlowRests() async throws {
+@MainActor @Test func aLampLitTonightLeavesNothingToChooseAndTheFlowParksOnceTheLineIsSaid() async throws {
     let h = Harness()
     let (flow, _, api, _) = homeFlow(h, phone(lamp: lamp(sealed: tonight)))
     pick(h)
     let got = await h.run { try await flow.home() }
     #expect(got == nil, "parked")
     #expect(h.stage.prompts.contains { if case .parked = $0.ask { return true } else { return false } })
-    #expect(!h.posted.contains { $0.ask.kind == "choose" })
+    #expect(!h.posted.contains { $0.ask.kind == "clicked" })
     let lines = h.lines
-    #expect(index(lines, "div.lamp-row [span.lamp-orb [div.orb.flicker] | span.lamp-text [span.meta \"\(LAMP.meta(1))\" | span.lamp-for \"Lit until tomorrow night\"]]") != nil)
+    let row = try #require(index(lines, said: "+ div.lamp-row [span.lamp-orb [div.orb.flicker] | span.lamp-text [span.meta \"\(LAMP.meta(1))\" | span.lamp-for \"Lit until tomorrow night\"]]"))
+    let line = try #require(index(lines, "+ p.voice.small "))
+    let park = try #require(index(lines, said: "park"))
+    #expect(row < line && line < park)
     #expect(index(lines, "button.ask") == nil, "one lamp burns at a time")
     #expect(api.events.contains(.home(dust: 0, lamp: .lit)))
+}
+
+@MainActor @Test func parkedTheScreenGoesOnAndAFewSpecksFallAfterThePark() async throws {
+    let h = Harness()
+    // Back the same night, the lamp lit, a speck or two left from earlier (N12's last visit).
+    let (flow, store, _, _) = homeFlow(h, phone(seen: tonight, dust: 1, lamp: lamp(sealed: tonight)))
+    pick(h)
+    _ = await h.run { try await flow.home() }
+    let lines = h.lines
+    let screenAt = try #require(h.stage.screens.last?.enteredAt)
+    let park = try #require(index(lines, said: "park"))
+    let sheen = try #require(index(lines, said: "fx sheen #3"))
+    #expect(park < sheen && time(lines[sheen]) == screenAt + 700 + 5000)
+    #expect(store.get().dust == 0)
 }
 
 @MainActor @Test func aDueLampIsTendedFromItsRow() async throws {
@@ -146,8 +186,8 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     pick(h)
     let got = try #require(await h.run { try await flow.home() })
     #expect(try got.get() == .tend)
-    #expect(index(h.lines, "button.lamp-row.due [span.lamp-orb [div.orb.out] | span.lamp-text [span.meta \"Tend the lamp\"]]") != nil)
-    #expect(h.posted.first { $0.ask.kind == "choose" }?.values == ["tend"])
+    #expect(index(h.lines, said: "+ button.lamp-row.due [span.lamp-orb [div.orb.out] | span.lamp-text [span.meta \"Tend the lamp\"]]") != nil)
+    #expect(index(h.lines, said: "clicked Tend the lamp") != nil)
     #expect(api.events.contains(.home(dust: 0, lamp: .due)))
 }
 
@@ -157,8 +197,10 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
         let h = Harness()
         let (flow, _, _, _) = homeFlow(h, phone(lamp: stored))
         pick(h)
-        _ = await h.run { try await flow.home() }
-        #expect(index(h.lines, "button.lamp-row.due [span.lamp-orb [div.orb.\(orb)] | span.lamp-text [span.meta \"\(label)\"]]") != nil, "\(label)")
+        let got = try #require(await h.run { try await flow.home() })
+        #expect(try got.get() == .tend)
+        #expect(index(h.lines, said: "+ button.lamp-row.due [span.lamp-orb [div.orb.\(orb)] | span.lamp-text [span.meta \"\(label)\"]]") != nil, "\(label)")
+        #expect(index(h.lines, said: "clicked \(label)") != nil)
     }
 }
 
@@ -173,7 +215,7 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     #expect(store.get().past == [PastLamp(day: tonight.plus(-8), outcome: .tied)])
     // Its close goes out (queued: the NullAPI is offline), tied on its last night.
     #expect(outbox.records.map(\.kind) == [OutboxRecord.Kind.close])
-    #expect(index(h.lines, "event home dust=0 lamp=none") != nil)
+    #expect(index(h.lines, said: "event home dust=0 lamp=none") != nil)
 }
 
 // MARK: - The dust
@@ -181,11 +223,8 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
 @MainActor @Test func thickDustHoldsTheLineBackUntilSheHasClearedIt() async throws {
     let h = Harness()
     let (flow, store, api, _) = homeFlow(h, phone(seen: tonight.plus(-4), dust: nil))
-    h.events = { p in
-        guard case .dust = p.ask else { return [] }
-        return [(.progress(0.5), p.at + 600), (.progress(1), p.at + 1200)]
-    }
-    pick(h, after: 9000) { p in (.done, p.at + 2600) }
+    taps(h, [0.5, 1])
+    pick(h) { p in (.done, p.at + 2100) }
     let got = try #require(await h.run { try await flow.home() })
     #expect(try got.get() == .ask)
     let screenAt = try #require(h.stage.screens.last?.enteredAt)
@@ -193,77 +232,76 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     guard case .dust(_, let level) = dust.ask else { Issue.record("not the dust"); return }
     #expect(level == 2 && dust.at == screenAt + 700)
     let lines = h.lines
-    let hint = try #require(index(lines, "\"Tap lightly\""))
-    let sheen = try #require(index(lines, "fx sheen"))
-    let line = try #require(index(lines, "+ p.voice.small"))
-    #expect(hint < sheen && sheen < line, "the line comes once the card is clean")
-    #expect(index(lines, "event dust level=2") != nil && api.events.contains(.dust(level: 2)))
+    // The lines N04 shows: the hint, a flare on the card at each tap, the answer, the hint gone, the event, the sheen,
+    // and the line 700 later.
+    let hint = try #require(index(lines, said: "hint \"Tap lightly\" @\(JSNumber.format(dust.at + 1800))"))
+    let flares = lines.indices.filter { lines[$0].hasSuffix("  fx flare #3 dust") }
+    let answered = try #require(index(lines, said: "dust"))
+    let gone = try #require(index(lines, said: "remove #6"))
+    let event = try #require(index(lines, said: "event dust level=2"))
+    let sheen = try #require(index(lines, said: "fx sheen #3"))
+    let line = try #require(index(lines, "+ p.voice.small "))
+    #expect(flares.count == 2 && hint < flares[0] && flares[1] < answered)
+    #expect(flares.map { time(lines[$0]) } == [dust.at + 900, dust.at + 1500])
+    #expect(answered < gone && gone < event && event < sheen && sheen < line)
+    #expect(time(lines[line]) == dust.at + 2100 + 700)
+    // The way in is asked for only once the line is said, so she never leaves with thick dust on the card.
+    let asked = try #require(h.posted.first { $0.ask.kind == "clicked" })
+    #expect(asked.at > dust.at + 2100 + 700)
+    #expect(api.events.contains(.dust(level: 2)))
     #expect(store.get().dust == 0 && store.get().dustLearned == true)
     // Level 2: no "There you are." and no flowers.
     #expect(index(lines, "There you are.") == nil && index(lines, "fx flowers") == nil)
 }
 
-@MainActor @Test func leavingBeforeTheDustHasFallenKeepsWhatIsLeft() async throws {
-    let h = Harness()
-    let (flow, store, _, _) = homeFlow(h, phone(seen: tonight.plus(-9), dust: nil))
-    h.events = { p in
-        guard case .dust = p.ask else { return [] }
-        return [(.progress(1.0 / 3), p.at + 600)]
-    }
-    pick(h, after: 2000) { _ in nil }
-    let got = try #require(await h.run { try await flow.home() })
-    #expect(try got.get() == .ask)
-    await h.settle()
-    // Two thirds still rest on the card: round(3 x 2/3) = 2. The dust's prompt is taken away with it.
-    #expect(store.get().dust == 2 && store.get().dustLearned == nil)
-    #expect(!h.stage.prompts.contains { $0.ask.kind == "dust" })
-}
-
-@MainActor @Test func aFewSpecksDoNotHoldTheLineBack() async throws {
+@MainActor @Test func aFewSpecksFallByThemselvesAndHoldNothingBack() async throws {
     let h = Harness()
     let (flow, store, _, _) = homeFlow(h, phone(seen: tonight.plus(-1), dust: nil))
-    // Untouched, they drift off 5 s after the card is up and are gone 1.4 s later: then the ask is answered.
-    pick(h, after: 9000) { p in (.done, p.at + 6400) }
+    pick(h, after: 9000)
     let got = try #require(await h.run { try await flow.home() })
     #expect(try got.get() == .ask)
+    #expect(!h.posted.contains { $0.ask.kind == "dust" }, "nothing is asked of her for a few specks")
     let screenAt = try #require(h.stage.screens.last?.enteredAt)
-    let dust = try #require(h.posted.first { $0.ask.kind == "dust" })
-    guard case .dust(_, let level) = dust.ask else { Issue.record("not the dust"); return }
-    #expect(level == 1 && dust.at == screenAt + 700)
     let lines = h.lines
-    let line = try #require(index(lines, "+ p.voice.small"))
-    let sheen = try #require(index(lines, "fx sheen"))
-    #expect(line < sheen, "the line is there at once")
-    #expect(index(lines, "\"Tap lightly\"") == nil && index(lines, "event dust") == nil)
+    let line = try #require(index(lines, "+ p.voice.small "))
+    let sheen = try #require(index(lines, said: "fx sheen #3"))
+    // The line at once; the specks gone 5 s after the card is up (N12).
+    #expect(line < sheen && time(lines[line]) == screenAt + 700 && time(lines[sheen]) == screenAt + 700 + 5000)
+    #expect(index(lines, "Tap lightly") == nil && index(lines, "event dust") == nil && index(lines, "fx flare") == nil)
     #expect(store.get().dust == 0 && store.get().dustLearned == nil)
 }
 
 @MainActor @Test func leavingBeforeAFewSpecksHaveFallenLeavesThemThere() async throws {
     let h = Harness()
     let (flow, store, _, _) = homeFlow(h, phone(seen: tonight.plus(-1), dust: nil))
-    pick(h, after: 3000) { _ in nil }
+    pick(h, after: 100)
     _ = await h.run { try await flow.home() }
     await h.settle()
-    // Nothing fell: the dust she found stays, its ask is taken away, and no sheen passes.
+    let screenAt = try #require(h.stage.screens.last?.enteredAt)
+    let left = try #require(h.lines.first { $0.hasSuffix("clicked I have something on my mind") }.flatMap(time))
+    try #require(left < screenAt + 700 + 5000)
+    // Nothing fell: the dust she found stays, and no sheen passes.
     #expect(store.get().dust == 1 && !h.lines.contains { $0.contains("fx sheen") })
-    #expect(!h.stage.prompts.contains { $0.ask.kind == "dust" })
 }
 
 @MainActor @Test func afterALongAbsenceSheIsGreetedAndTheFlowersFall() async throws {
     let h = Harness()
     let (flow, _, _, _) = homeFlow(h, phone(seen: tonight.plus(-12), dust: nil, learned: true))
-    pick(h, after: 9000) { p in (.done, p.at + 2000) }
+    taps(h, [1.0 / 3, 2.0 / 3, 1])
+    pick(h, after: 9000) { p in (.done, p.at + 2700) }
     _ = await h.run { try await flow.home() }
     let lines = h.lines
-    // Learned: the hint is there but never shown. Items are numbered in order of appearance on their screen.
-    let screen = try #require(lines.lastIndex { $0.hasSuffix("screen home") })
-    let hint = try #require(index(lines, "\"Tap lightly\""))
-    let n = lines[screen...hint].filter { $0.contains("  + ") }.count
-    #expect(n > 0 && !lines.contains { $0.hasSuffix("  on #\(n)") })
-    let away = try #require(index(lines, "\"There you are.\""))
-    let line = try #require(index(lines, "+ p.voice.small"))
-    let flowers = try #require(index(lines, "fx flowers n=44 avoid="))
-    #expect(away < line && line < flowers)
+    // Learned: no hint at all, and nothing to remove (N13).
+    #expect(index(lines, "Tap lightly") == nil && index(lines, said: "remove #6") == nil)
+    #expect(lines.filter { $0.hasSuffix("  fx flare #3 dust") }.count == 3)
+    // "There you are." is put down shown (div.note.fade.on): no on line for it.
+    let away = try #require(index(lines, said: "+ div.note \"There you are.\""))
+    let line = try #require(index(lines, "+ p.voice.small "))
+    let flowers = try #require(index(lines, said: "fx flowers n=44 avoid=#3"))
+    #expect(away < line && line < flowers && index(lines, said: "on #6") == nil)
+    // The flowers fall as the line is said, when the way in is asked for.
+    let asked = try #require(h.posted.first { $0.ask.kind == "clicked" })
+    #expect(time(lines[flowers]) == asked.at)
 }
 
 @MainActor @Test func theFirstVisitSaysSheCanComeWhenSheLikes() async throws {
@@ -272,9 +310,10 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     pick(h, after: 9000)
     _ = await h.run { try await flow.home() }
     let lines = h.lines
-    let line = try #require(index(lines, "+ p.voice.small"))
-    let first = try #require(index(lines, "\"I'm here every night. Come when you like.\""))
-    #expect(line < first)
+    let line = try #require(index(lines, "+ p.voice.small "))
+    let first = try #require(index(lines, said: "+ div.note \"I'm here every night. Come when you like.\""))
+    let on = try #require(index(lines, said: "on #7"))
+    #expect(line < first && first < on && time(lines[on]) == time(lines[first]).map { $0 + 60 })
     #expect(store.get().homeSeen == true)
 }
 
@@ -293,7 +332,7 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     }
     let lines = h.lines
     #expect(lines.filter { $0.contains("fx flowers") }.count == 1)
-    #expect(lines.contains { $0.contains("Full moon") })
+    #expect(lines.contains { $0.contains(" · Full moon\"") })
     #expect(store.get().flowersDay == full)
 }
 
