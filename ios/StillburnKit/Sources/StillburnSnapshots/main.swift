@@ -100,7 +100,7 @@ func emit(_ name: String, _ frame: Frame, to url: URL, variant: Variant) {
     checks.yellow(name, frame.image)
     checks.texts(name, frame.texts)
     if options.ocr == .all || (options.ocr == .base && variant == .base) {
-        for h in OCR.han(in: frame.image) { checks.ocr.append(Finding(frame: name, what: h)) }
+        for h in OCR.han(in: frame.image, masking: frame.art, scale: frame.scale) { checks.ocr.append(Finding(frame: name, what: h)) }
     }
 }
 

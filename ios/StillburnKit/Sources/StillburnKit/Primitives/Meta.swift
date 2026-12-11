@@ -63,7 +63,8 @@ struct MetaView: View {
         case .guardianName(let name, let deva):
             VStack(spacing: 0) {
                 RoleText(text: name, role: .title(m))
-                RoleText(text: deva, role: .deva, color: Palette.pearlDim)
+                // Part `deva`: the snapshots' OCR leaves Devanagari unread (Vision takes it for Han).
+                RoleText(text: deva, role: .deva, color: Palette.pearlDim).part(item.id, "deva")
             }
             .accessibilityElement(children: .combine)
         default:

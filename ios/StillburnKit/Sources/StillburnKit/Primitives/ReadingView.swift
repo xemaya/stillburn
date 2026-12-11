@@ -8,7 +8,9 @@
 // (Cormorant 19.5 / 1.36), 20 apart, each arriving 1.56 s after the one before, as asking.js appends them.
 //
 // PlanRow.icon names the picture: "lot" (the small lot whole-broken-whole-whole-broken-whole), "stars", "lamp", or
-// "seal:" and the guardian's seed syllable (the small stamped seal).
+// "seal:" and the guardian's seed syllable (the small stamped seal). Each picture is part `icon<i>` of the plan, and
+// the lot line's small lot is part `lot`: the snapshots' OCR leaves drawings and Devanagari unread
+// (StillburnSnapshots/OCR.swift).
 
 import SwiftUI
 import StillburnRules
@@ -40,6 +42,7 @@ struct ReadingView: View {
             // `.lotline`: the small lot and a left-aligned block, 18 apart, centred as a row.
             HStack(alignment: .center, spacing: 18) {
                 SmallLot(lines: lines, moving: moving, width: 46, line: 4, gap: 5)
+                    .part(item.id, "lot")
                 VStack(alignment: .leading, spacing: 0) {
                     RoleText(text: "Lot \(number) · " + name, role: .meta, color: Palette.faint(access), align: .leading)
                     RoleText(text: grade, role: .meta, color: Palette.cinnabar, align: .leading)
@@ -92,6 +95,7 @@ struct ReadingView: View {
                 HStack(alignment: .center, spacing: 18) {
                     icon(rows[i].icon)
                         .frame(width: 46, height: 46)
+                        .part(item.id, "icon\(i)")
                         .accessibilityHidden(true)
                     RoleText(text: rows[i].text, role: .planRow, align: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
