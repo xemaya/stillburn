@@ -422,9 +422,9 @@ final class BackWorld {
     }
 }
 
-/// The lines Content still signs its own way, as the web does (LEAD REQUESTS C-1, C-9, C-12, C-19): the paper is
-/// `div.paperline "…"`, the reading's chart line `div.meta "…"`, the gift box one item with its note and buttons, the
-/// gift's words a `div.giftline` each. A no-op once the lead's changes land.
+/// The lines Content still signs its own way, as the web does (LEAD REQUESTS C-9, C-12, C-19): the reading's chart line
+/// `div.meta "…"`, the gift box one item with its note and buttons, the gift's words a `div.giftline` each. A no-op
+/// once the lead's changes land (the paper's, C-1, landed in 9536648).
 func asTheWebSigns(_ line: String) -> String {
     var s = line.replacingOccurrences(of: "  + p.bychart ", with: "  + div.meta ")
     // LEAD REQUEST 6: the clearing's seal sits in a holder of its own; LEAD REQUEST 7: the lights are `div.gather`
@@ -442,9 +442,6 @@ func asTheWebSigns(_ line: String) -> String {
     if let r = s.range(of: "  + div.giftwords \""), s.hasSuffix("\"") {
         let t = String(s[r.upperBound..<s.index(before: s.endIndex)])
         s = String(s[..<r.lowerBound]) + "  + div.giftwords [" + Flow.wrap(t, 24).map { "div.giftline \"\($0)\"" }.joined(separator: " | ") + "]"
-    }
-    if let r = s.range(of: "  + div.paperline ["), s.hasSuffix("]") {
-        s = String(s[..<r.lowerBound]) + "  + div.paperline \"" + String(s[r.upperBound..<s.index(before: s.endIndex)]) + "\""
     }
     return s
 }
