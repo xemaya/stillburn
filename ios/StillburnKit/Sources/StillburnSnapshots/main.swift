@@ -142,6 +142,9 @@ if let spec = options.walks {
                     gallery.sheets.append(("\(size.name)/\(walk.id)/\(name)", "\(walk.id) \(size.name) \(v.name)"))
                 }
             }
+            // A walk that stops before its first moment (its scripts not ported yet) draws nothing, and no frame or
+            // sheet made its folder: its texts list is empty, and still written.
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let enc = JSONEncoder()
             enc.outputFormatting = [.prettyPrinted, .sortedKeys]
             try enc.encode(texts).write(to: dir.appendingPathComponent("texts.json"))
