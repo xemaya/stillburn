@@ -8,10 +8,11 @@ import StillburnWire
 extension Flow {
     // native: disclosure
     /// The line that says no person is on the other side becomes due (R19): boot raises it on the first screen of a
-    /// launch that does not open on a burning lamp, nightly on a later night's first screen (C), and FlowHost again
-    /// after three hours in one sitting. View-only: the chrome draws it, and no transcript has it.
+    /// launch that does not open on a burning lamp, and on the doors of a night whose lamp closed at launch; nightly on a
+    /// later night's first screen (C), and FlowHost again after three hours in one sitting. It ends at her first answer
+    /// after the raise (`Stage.disclosureEnd`). View-only: the chrome draws it, and no transcript has it.
     func disclose() {
-        stage.disclosureAt = stage.clock.now
+        stage.raiseDisclosure()
     }
 
     // native: age-day
