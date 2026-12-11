@@ -9,6 +9,9 @@ nonisolated public enum ReconcileAction: Equatable, Sendable {
     /// A lit lamp the phone lacks: adopt without her words (Q-adopt default). Also the phone's own lamp without a
     /// server id when the server's lit lamp is that one (a lost 201): it takes the server's id and keeps her words.
     case adopt(LampDTO)
+    /// A lit lamp the phone let go (its sealed day is in `past`) whose close never landed: lost with the app while in
+    /// flight, or refused. It is not adopted back; its close is sent again on `day`, which the server can take.
+    case closeAgain(LampDTO, CloseOutcome, day: DayKey)
     /// Lapsed, tied or returned on the server: close on the phone, never tend.
     case closeLocal(LampStatus)
     /// A phone lamp without a server id: queue lightLamp.
@@ -23,6 +26,9 @@ public enum Reconcile {
     /// on the server that the phone lacks is adopted (or, when it is the phone's own lamp without an id, its id taken);
     /// a phone lamp without an id is registered while the server can still take it (within two days of its sealed day,
     /// and no other lamp burning there); the chart is sent again when the server has none.
+    /// Row 1 is a lamp the phone lost (a reinstall), never one it let go: a lit lamp whose sealed day `past` lists is
+    /// left alone, its close sent again when the server would take it (the review of 2026-12-10). One account's lamps
+    /// never share a sealed day, and a reinstall or Erase everything empties `past`.
     public static func plan(phone: PhoneState, me: MeResponse, today: DayKey) -> [ReconcileAction] {
         var out: [ReconcileAction] = []
         var lamp = phone.lamp
@@ -41,10 +47,30 @@ public enum Reconcile {
                 }
             }
         } else if let lit {
-            out.append(.adopt(lit))
+            if let gone = phone.past?.last(where: { $0.day == lit.sealedDay }) {
+                if let outcome = resendable(lit, gone.outcome, today: today) { out.append(.closeAgain(lit, outcome, day: today)) }
+            } else {
+                out.append(.adopt(lit))
+            }
         }
         if me.user.mansion == nil, phone.chart != nil { out.append(.resendProfile) }
         return out
+    }
+
+    /// How a lit lamp the phone let go is closed again today, or nil when the server would refuse it: 409 `not yet`
+    /// below its seventh night (its tends were refused past day 14), 400 `input` outside the days after its last tend
+    /// (app.js POST /api/lamp/close). Sent anyway, it would be dropped again at each return. That lamp stays lit there
+    /// until it lapses.
+    static func resendable(_ lit: LampDTO, _ gone: PastOutcome, today: DayKey) -> CloseOutcome? {
+        let outcome: CloseOutcome
+        switch gone {
+        case .returned: outcome = .returned
+        case .tied: outcome = .tied
+        case .lapsed, .unknown: return nil
+        }
+        let after = DayKey.daysBetween(lit.lastDay, today)
+        guard lit.night >= 7, after >= (outcome == .returned ? 1 : 0), after <= 30 else { return nil }
+        return outcome
     }
 
     /// The lamp the server lit for this one: the same sealed day, door, shadow and lot (A.3, R04).
@@ -59,7 +85,8 @@ public enum Reconcile {
     /// and grade, loosen night), with empty strings for her words, nil for matter, mark, when, between, special and
     /// foretold, and plan .plain, as lamp.js:91 tolerates (`const rd = lamp.reading || {}`). A lamp whose close waits
     /// in the outbox is not adopted: row 1 is a lamp the phone lost, and this one it let go (merge review 8). A closed
-    /// lamp is archived with its PastOutcome (lapsed included), and its queued tends and close are dropped.
+    /// lamp is archived with its PastOutcome (lapsed included), and its queued tends and close are dropped. A close
+    /// sent again is queued as never tried, unless one for that lamp waits already; the caller's flush sends it.
     public static func apply(_ actions: [ReconcileAction], phone: PhoneStore, outbox: Outbox, day: DayClock) {
         for a in actions {
             switch a {
@@ -82,6 +109,11 @@ public enum Reconcile {
                                           vow: nil, reading: reading(dto))
                     phone.set { $0.lamp = lamp }
                 }
+            case .closeAgain(let dto, let outcome, let today):
+                guard !outbox.closes(dto) else { continue }
+                // The phone kept no local id for a lamp it archived; the close carries the server's.
+                outbox.enqueue(.close(CloseRequest(id: dto.id, outcome: outcome, day: today), lamp: UUID(), at: day.now()),
+                               tried: false)
             case .register(let local):
                 guard let lamp = phone.get().lamp, lamp.local == local, lamp.id == nil else { continue }
                 let r = lamp.reading
