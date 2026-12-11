@@ -4,7 +4,7 @@
 //
 // Posts: the latest `.flowers(avoid:count:)` starts a fall; `.flowersAvoid(item:)` after it adds an item to part
 // around; `.flowersStop` lets the falling ones fade (700 ms) and starts no more. A new screen settles them too
-// (fx.js settleFlowers), which the flow says with `.flowersStop`.
+// (fx.js settleFlowers), with or without a `.flowersStop`.
 //
 // Time as the particle layer (Particles.swift): live it steps by each frame's raw time, capped at 48 ms; under a
 // fixed stage time it replays from the fall's start at 60 steps a second, from a seed, so a snapshot is the same
@@ -63,6 +63,11 @@ struct PetalPlan: Equatable {
             case .flowersStop: if stopAt == nil { stopAt = p.at }
             default: break
             }
+        }
+        // Flowers belong to the screen they fell on: a screen entered since settles them (ui.js screen() ->
+        // fx.js settleFlowers), whether or not the flow said so.
+        if let next = stage.screens.map(\.enteredAt).filter({ $0 > at && $0 <= t }).min() {
+            stopAt = min(stopAt ?? next, next)
         }
         // Long gone: 9 s of starts, then at most ~25 s to fall the screen; stopped ones fade in 0.7 s.
         if let s = stopAt, t - s > 1000 { return nil }
