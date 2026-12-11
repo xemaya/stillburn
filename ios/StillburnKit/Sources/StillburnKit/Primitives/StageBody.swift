@@ -241,22 +241,26 @@ struct ScreenView: View {
     @Environment(\.metrics) private var m
     @Environment(\.renderMode) private var mode
     @Environment(\.pageHeight) private var page
-    /// The bottom of the field on this screen, in the screen's own space (live only), for the keyboard lift.
-    @State private var fieldBottom: Double?
+    /// The form she types into on this screen, in the screen's own space (live only), for the keyboard lift.
+    @State private var form: FormBounds?
 
     var body: some View {
         let f = Family.of(screen, sheet: sheet, m)
         let blocks = Bay.of(screen, f, sheet: sheet)
-        let lift = Self.lift(fieldBottom: mode == .live ? fieldBottom : nil, keyboard: Keyboard.height, height: m.height)
+        let lift = Self.lift(form: mode == .live ? form : nil, keyboard: Keyboard.height, height: m.height, top: m.top)
         ZStack(alignment: .topLeading) {
+            // The ground, around and between the blocks: a tap there lowers the keyboard, and goes on (ui.js tap()).
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture { tap() }
+                .onTapGesture {
+                    Keyboard.dismiss()
+                    tap()
+                }
             content(f, blocks)
-                .coordinateSpace(name: FieldBottomKey.space)
+                .coordinateSpace(name: FormBoundsKey.space)
                 .offset(y: -lift)
                 .animation(mode == .live ? .easeOut(duration: 0.25) : nil, value: lift)
-                .onPreferenceChange(FieldBottomKey.self) { b in fieldBottom = b }
+                .onPreferenceChange(FormBoundsKey.self) { b in form = b }
             overlays(f)
         }
         .frame(width: m.screenWidth, height: m.height, alignment: .topLeading)
@@ -265,11 +269,21 @@ struct ScreenView: View {
         .clipped()
     }
 
-    /// How far the column rises so the field's foot sits 16 above the keyboard (the web's page scrolls the focused
-    /// field into view; here the screen keeps its layout and lifts while the keyboard is up).
-    static func lift(fieldBottom: Double?, keyboard: Double, height: Double) -> Double {
-        guard let b = fieldBottom, keyboard > 0 else { return 0 }
-        return max(0, b + 16 - (height - keyboard))
+    /// How far the column rises while the keyboard is up: the form's foot (the field and what follows it, the telling
+    /// screen's note and Give) 16 above the keyboard, but never so far that the field's top passes the screen's top
+    /// inset. The web's page scrolls the focused field into view, and she scrolls on to Give; here the screen keeps its
+    /// layout and lifts (the review of 2026-12-10, item 3: lifting the field alone left Give under the keyboard).
+    static func lift(form: FormBounds?, keyboard: Double, height: Double, top: Double) -> Double {
+        guard let f = form, keyboard > 0 else { return 0 }
+        let need = f.bottom + 16 - (height - keyboard)
+        return max(0, f.top.isFinite ? min(need, f.top - top) : need)
+    }
+
+    /// The items the keyboard must leave in sight: the first field she types into and every block after it on the
+    /// screen (asking.js `el.append(ta, note, give)`); none on a screen without one.
+    static func form(_ items: [Item]) -> Set<Int> {
+        guard let first = items.firstIndex(where: { typed($0.content) }) else { return [] }
+        return Set(items[first...].filter { $0.region.slot != .corner && !Bay.absolute($0) }.map(\.id))
     }
 
     // The column, inside the family's padding: centred or from the top. Live, a screen that scrolls on the web, or
@@ -338,9 +352,11 @@ struct ScreenView: View {
         return ItemView(stage: stage, item: it, t: t)
             .environment(\.place, p)
             .background {
-                if mode == .live, Self.typed(it.content) {
+                if mode == .live, Self.form(screen.items).contains(it.id) {
                     GeometryReader { g in
-                        Color.clear.preference(key: FieldBottomKey.self, value: Double(g.frame(in: .named(FieldBottomKey.space)).maxY))
+                        let r = g.frame(in: .named(FormBoundsKey.space))
+                        Color.clear.preference(key: FormBoundsKey.self,
+                                               value: FormBounds(top: Self.typed(it.content) ? Double(r.minY) : .infinity, bottom: Double(r.maxY)))
                     }
                 }
             }
@@ -373,7 +389,7 @@ struct ScreenView: View {
         }
     }
 
-    /// An item she types into: the column lifts over the keyboard to keep its foot in sight.
+    /// An item she types into: the column lifts over the keyboard to keep it, and what follows it, in sight.
     static func typed(_ c: Content) -> Bool {
         switch c {
         case .field, .giftBox: return true
@@ -407,12 +423,19 @@ struct ScreenView: View {
     }
 }
 
-/// The bottom of a live field, for the keyboard lift.
-struct FieldBottomKey: PreferenceKey {
+/// A live form's extent, for the keyboard lift: the top of its field, the foot of its last block.
+struct FormBounds: Equatable {
+    var top: Double
+    var bottom: Double
+}
+
+/// The form's blocks report here: the field its top and foot, the blocks after it their foot (top: infinity).
+struct FormBoundsKey: PreferenceKey {
     static let space = "stillburn.screen"
-    static var defaultValue: Double? { nil }
-    static func reduce(value: inout Double?, nextValue: () -> Double?) {
-        if let n = nextValue() { value = max(value ?? n, n) }
+    static var defaultValue: FormBounds? { nil }
+    static func reduce(value: inout FormBounds?, nextValue: () -> FormBounds?) {
+        guard let n = nextValue() else { return }
+        value = value.map { FormBounds(top: min($0.top, n.top), bottom: max($0.bottom, n.bottom)) } ?? n
     }
 }
 

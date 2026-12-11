@@ -35,4 +35,11 @@ enum Keyboard {
         0
         #endif
     }
+
+    /// Lowers the keyboard, if a field has it (a tap on the screen's ground). Nothing on macOS.
+    @MainActor static func dismiss() {
+        #if os(iOS)
+        IOSKeyboard.dismiss()
+        #endif
+    }
 }

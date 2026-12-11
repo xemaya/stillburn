@@ -103,12 +103,15 @@ private final class LayoutStage {
         #expect(RowFlow.lines(sizes, width: 400, spacing: 10).map(\.items) == [[0, 1, 2]])
     }
 
-    @Test func theKeyboardLiftsTheFieldClearOfIt() {
-        // The field's foot 16 above the keyboard; nothing moves without a keyboard or when the field is clear of it.
-        #expect(ScreenView.lift(fieldBottom: 600, keyboard: 300, height: 874) == 42)
-        #expect(ScreenView.lift(fieldBottom: 600, keyboard: 0, height: 874) == 0)
-        #expect(ScreenView.lift(fieldBottom: 400, keyboard: 300, height: 874) == 0)
-        #expect(ScreenView.lift(fieldBottom: nil, keyboard: 300, height: 874) == 0)
+    @Test func theKeyboardLiftsTheFormClearOfIt() {
+        // The form's foot 16 above the keyboard; nothing moves without a keyboard or when the form is clear of it; the
+        // field's top never rises past the top inset.
+        #expect(ScreenView.lift(form: FormBounds(top: 300, bottom: 600), keyboard: 300, height: 874, top: 62) == 42)
+        #expect(ScreenView.lift(form: FormBounds(top: 300, bottom: 600), keyboard: 0, height: 874, top: 62) == 0)
+        #expect(ScreenView.lift(form: FormBounds(top: 300, bottom: 400), keyboard: 300, height: 874, top: 62) == 0)
+        #expect(ScreenView.lift(form: nil, keyboard: 300, height: 874, top: 62) == 0)
+        #expect(ScreenView.lift(form: FormBounds(top: 120, bottom: 800), keyboard: 336, height: 874, top: 62) == 58)
+        #expect(ScreenView.lift(form: FormBounds(top: .infinity, bottom: 600), keyboard: 300, height: 874, top: 62) == 42)
     }
 
     @Test func theDateWheelsKnowTheMonths() {
@@ -523,5 +526,55 @@ private final class LayoutStage {
         #expect(keep.ask == .keep(mark: canvas.id))
         #expect(Submit.bound(row, stage, drafts: Drafts()) == nil)
         #expect(KeepShare.picture(keep, stage) == nil)
+    }
+
+    @Test func theTellingScreenKeepsItsNoteAndGiveAboveTheKeyboard() async {
+        // Item 3: asking.js tell, `screen('top')` with the anchor, the line, `textarea.tell`, the AI note and Give as
+        // blocks of their own (golden F02). Live, the editor keeps the web's 150 (ref 15-tell: textarea h 150) instead
+        // of the whole column, and the lift brings the note and Give, not just the field, above the keyboard (SE with
+        // QuickType about 260, Pro about 336, map-look 7.5), the field's top still below the top inset.
+        #expect(Faces.register())
+        for (m, keyboard) in [(Metrics.se, 260.0), (Metrics.pro, 336.0)] {
+            let d = LayoutStage()
+            var field: Item?, note: Item?, give: Item?
+            var screen: Screen?
+            await d.run {
+                let s = try await d.stage.screen(.top)
+                d.stage.add(s.main, .anchor("Losing the thread"))
+                d.stage.add(s.main, .voice(.small, sentences: ["Tell it the way you would to someone who already knows you."]))
+                field = d.stage.add(s.main, .field(FieldSpec(label: "Tell it", placeholder: "", maxLength: 600, multiline: true,
+                                                             initial: "I keep ", minWords: 4, kind: .tell)))
+                note = d.stage.add(s.main, .note("An AI model reads this, not a person.", plain: true))
+                give = d.stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Give it to me", disabled: true)])))
+                screen = s
+            }
+            guard let screen, let field, let note, let give else { Issue.record("no telling screen"); return }
+            #expect(ScreenView.form(screen.items) == [field.id, note.id, give.id])
+            final class Boxes { var all: [Int: CGRect] = [:] }
+            let boxes = Boxes()
+            let view = ScreenView(stage: d.stage, screen: screen, t: 10_000)
+                .environment(\.metrics, m)
+                .environment(\.drafts, Drafts())
+                .environment(\.renderMode, .live)
+                .frame(width: m.width, height: m.height)
+                .overlayPreferenceValue(ItemBoundsKey.self) { anchors in
+                    GeometryReader { g in
+                        let _ = { boxes.all = anchors.mapValues { g[$0] } }()
+                        Color.clear
+                    }
+                }
+            let r = ImageRenderer(content: view)
+            r.proposedSize = ProposedViewSize(width: m.width, height: m.height)
+            #expect(r.cgImage != nil)
+            guard let fb = boxes.all[field.id], let nb = boxes.all[note.id], let gb = boxes.all[give.id] else {
+                Issue.record("no boxes on \(m.height)"); return
+            }
+            #expect(abs(fb.height - FieldsView.tellHeight) < 0.5, "the field is \(fb.height) tall on \(m.height)")
+            #expect(nb.minY > fb.maxY && gb.minY > nb.maxY)
+            let lift = ScreenView.lift(form: FormBounds(top: fb.minY, bottom: gb.maxY), keyboard: keyboard, height: m.height, top: m.top)
+            let over = m.height - keyboard
+            #expect(gb.maxY - lift + 16 <= over + 0.5, "Give's foot at \(gb.maxY - lift) against the keyboard at \(over) on \(m.height)")
+            #expect(nb.maxY - lift <= over && fb.minY - lift >= m.top - 0.5)
+        }
     }
 }
