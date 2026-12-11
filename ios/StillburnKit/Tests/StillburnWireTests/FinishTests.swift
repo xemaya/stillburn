@@ -126,6 +126,38 @@ func eachFailureRowOfTheFinishTable(_ row: FinishRow) {
     #expect(await shop.store.unfinished() == [p])
 }
 
+/// Merge review 11: the daily limit holds across cold launches. The refusal is kept beside outbox.json, and is
+/// forgotten once the transaction is finished.
+@Test func anotherAccountsPurchaseIsTriedAtMostDailyAcrossLaunches() async throws {
+    let dir = scratchFolder()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let shop = try await Shop()
+    let p = shop.store.make(.one, account: UUID().uuidString.lowercased())
+    shop.store.leaveUnfinished(p)
+    shop.coordinator.refusals = FileOutboxStore(directory: dir)
+    await shop.coordinator.resendUnfinished()
+    #expect(shop.verifies == 1)
+    #expect(FileOutboxStore(directory: dir).loadRefusals() == [p.transactionID: shop.wallClock])
+    func launch() -> PurchaseCoordinator {
+        let c = PurchaseCoordinator(api: shop.server, purchases: shop.store, onWallet: { _ in })
+        c.now = { shop.wallClock }
+        c.refusals = FileOutboxStore(directory: dir)
+        return c
+    }
+    // iOS ended the app; it cold-launches an hour later, then again a day after the refusal.
+    shop.wallClock = shop.wallClock.addingTimeInterval(3600)
+    await launch().resendUnfinished()
+    #expect(shop.verifies == 1, "not sent again at every cold launch")
+    shop.wallClock = shop.wallClock.addingTimeInterval(23 * 3600)
+    await launch().resendUnfinished()
+    #expect(shop.verifies == 2)
+    // Finished elsewhere (a refund): the next launch forgets the refusal.
+    await shop.store.finish(p.transactionID)
+    await launch().resendUnfinished()
+    #expect(shop.verifies == 2)
+    #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("refused.json").path))
+}
+
 @Test func anOwnedPurchaseIsFinishedUncounted() async throws {
     let shop = try await Shop()
     let first = try await shop.account

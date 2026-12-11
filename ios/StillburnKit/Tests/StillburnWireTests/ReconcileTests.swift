@@ -37,6 +37,36 @@ import StillburnWire
     #expect(try await d.server.tend(TendRequest(id: dto.id, day: d.today)) == .tended(night: 2, missed: false))
 }
 
+// Row 1 is a lamp the phone lost, not one it let go: the vow returned, the lamp archived, its close failed and waits in
+// the outbox. The lit lamp the server still shows is not adopted back (merge review 8).
+@Test func aLampThePhoneLetGoWhileItsCloseWaitsIsNotAdopted() async throws {
+    let d = try await Desk(seed: "lit")
+    let lit = try #require(try await me(d).litLamp)
+    d.phone.set { $0.past = [PastLamp(day: lit.sealedDay, outcome: .returned)] }
+    d.outbox.enqueue(.close(CloseRequest(id: lit.id, outcome: .returned, day: d.today), lamp: UUID(), at: d.clock.now()))
+    #expect(try await reconcile(d) == [.adopt(lit)])
+    #expect(d.phone.get().lamp == nil)
+    #expect(d.phone.get().past == [PastLamp(day: lit.sealedDay, outcome: .returned)])
+    #expect(d.kinds == [.close])
+
+    // Also a close without a server id yet, when its lamp's queued lightLamp is the server's lit lamp (a lost 201).
+    let e = try await Desk(seed: "lit")
+    let theirs = try #require(try await me(e).litLamp)
+    let mine = UUID()
+    e.outbox.enqueue(.lightLamp(LampRequest(sealedDay: theirs.sealedDay, door: theirs.door, shadow: theirs.shadow,
+                                            block: theirs.block, remedy: theirs.remedy, lot: theirs.lot, grade: theirs.grade,
+                                            loosenNight: theirs.loosenNight, matter: nil), lamp: mine, at: e.clock.now()))
+    e.outbox.enqueue(.close(CloseRequest(id: "", outcome: .returned, day: e.today), lamp: mine, at: e.clock.now()))
+    _ = try await reconcile(e)
+    #expect(e.phone.get().lamp == nil)
+
+    // Another lamp's close does not keep this one from being adopted.
+    let f = try await Desk(seed: "lit")
+    f.outbox.enqueue(.close(CloseRequest(id: "another", outcome: .tied, day: f.today), lamp: UUID(), at: f.clock.now()))
+    _ = try await reconcile(f)
+    #expect(f.phone.get().lamp?.id == FakeServer.seedLampID)
+}
+
 // Row 2: the phone's lamp shows lapsed, tied or returned on the server.
 @Test(arguments: ["lapsed", "tied", "returned"])
 func aLampClosedOnTheServerIsClosedOnThePhoneAndNeverTended(_ status: String) async throws {

@@ -1,0 +1,459 @@
+{
+  "id": "N02",
+  "sources": "9da6501beb61e941aa3e57ec3a210a91f28d7296f324e905049ad340b3dc8785",
+  "server": {
+    "ai": true,
+    "model": "fake",
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true,
+    "provider": "Example Model Co"
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 401,
+      "response": {
+        "error": "auth"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/session",
+      "body": "{\"invite\":\"<invite>\"}",
+      "status": 201,
+      "response": {
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": true,
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"arrive\",\"props\":{\"hour\":21}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"breath\",\"props\":{\"bucket\":\"even\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"take\",\"props\":{\"object\":\"lamp\",\"switched\":false}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"birth\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profile",
+      "body": "{\"guardian\":\"amitabha\",\"mansion\":15}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"wipe\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"eyes\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": true,
+        "user": {
+          "guardian": "amitabha",
+          "id": "<id:1>",
+          "mansion": 15,
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"door\",\"props\":{\"door\":\"love\",\"hit\":false}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"shadow\",\"props\":{\"door\":\"love\",\"shadow\":\"left\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/consent",
+      "body": "{\"ai\":true,\"health\":true,\"version\":\"ai-2026-12-09\"}",
+      "status": 200,
+      "response": {
+        "consent": {
+          "ai": true,
+          "at": 1796956292036,
+          "current": true,
+          "granted": true,
+          "health": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"tell\",\"props\":{\"words\":6}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/restate",
+      "body": "{\"door\":\"love\",\"rejected\":[],\"shadow\":\"left\",\"text\":\"SENTINEL-TOLD the matter in her words\",\"today\":\"2026-12-10\"}",
+      "status": 200,
+      "response": {
+        "crisis": false,
+        "line": "The one above you takes your work into rooms you are not in, and you have gone quiet.",
+        "matter": "<id:2>",
+        "needMore": false,
+        "occasion": false,
+        "route": "knot",
+        "source": "model"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"restate\",\"props\":{\"attempt\":1,\"source\":\"model\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"confirm\",\"props\":{\"attempt\":1,\"edited\":false}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "consent": {
+          "ai": true,
+          "at": 1796956292036,
+          "current": true,
+          "granted": true,
+          "health": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "lamps": [],
+        "model": true,
+        "user": {
+          "guardian": "amitabha",
+          "id": "<id:1>",
+          "mansion": 15,
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"plan\",\"props\":{\"act\":\"none\",\"occasion\":false,\"route\":\"knot\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/reading",
+      "body": "{\"door\":\"love\",\"grade\":\"hand\",\"line\":\"The one above you takes your work into rooms you are not in, and you have gone quiet.\",\"matter\":\"<id:2>\",\"object\":\"lamp\",\"shadow\":\"left\",\"still\":false,\"text\":\"SENTINEL-TOLD the matter in her words\"}",
+      "status": 200,
+      "response": {
+        "block": "hollow",
+        "crisis": false,
+        "emotion": "anger",
+        "focus": "on your project",
+        "foretold": false,
+        "line": "Your work went up the stairs under another name, and it is not the measure of you.",
+        "matter": "<id:2>",
+        "remedy": "sendoff",
+        "source": "model"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"turn\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"reading\",\"props\":{\"grade\":\"hand\",\"lot\":54,\"source\":\"model\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"clear\",\"props\":{\"remedy\":\"sendoff\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/lamp",
+      "body": "{\"block\":\"hollow\",\"door\":\"love\",\"grade\":\"hand\",\"loosenNight\":5,\"lot\":54,\"matter\":\"<id:2>\",\"remedy\":\"sendoff\",\"sealedDay\":\"2026-12-10\",\"shadow\":\"left\"}",
+      "status": 201,
+      "response": {
+        "id": "<id:3>",
+        "night": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"lamp\",\"props\":{\"night\":1}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "consent": {
+          "ai": true,
+          "at": 1796956292036,
+          "current": true,
+          "granted": true,
+          "health": true,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "lamps": [
+          {
+            "block": "hollow",
+            "door": "love",
+            "grade": "hand",
+            "id": "<id:3>",
+            "lastDay": "2026-12-10",
+            "loosenNight": 5,
+            "lot": 54,
+            "night": 1,
+            "remedy": "sendoff",
+            "sealedDay": "2026-12-10",
+            "shadow": "left",
+            "status": "lit"
+          }
+        ],
+        "model": true,
+        "user": {
+          "guardian": "amitabha",
+          "id": "<id:1>",
+          "mansion": 15,
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 0,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"night\",\"props\":{\"again\":true,\"answer\":\"worse\",\"gave\":true}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/lamp/tend",
+      "body": "{\"day\":\"2026-12-11\",\"id\":\"<id:3>\"}",
+      "status": 200,
+      "response": {
+        "missed": false,
+        "night": 2
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"tend\",\"props\":{\"night\":2}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    }
+  ]
+}

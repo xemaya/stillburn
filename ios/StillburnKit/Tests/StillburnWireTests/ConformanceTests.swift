@@ -335,6 +335,23 @@ func conformanceOnFakeServer(_ c: ConformanceCase) async throws {
     guard case .line(_, .template, _, _, _) = line else { Issue.record("\(line)"); return }
 }
 
+/// The rules oracle answers a template restatement with copy.js RESTATE_FALLBACK[block], as the server does, without
+/// consent and when the model is down (merge review 13).
+@Test func fakeServersRulesWriteTheServersPrewrittenLine() async throws {
+    let clock = TestDayClock(day: "2026-12-10")
+    let server = FakeServer(FakeServerConfig(ai: true, model: "down"), day: clock)
+    _ = try await server.join(invite: FakeServer.inviteCode)
+    let ask = RestateRequest(door: .work, shadow: .above, text: "The one above me takes my work.", today: clock.today)
+    let unasked = try await server.restate(ask)
+    guard case .line(let first, .template, _, _, nil) = unasked else { Issue.record("\(unasked)"); return }
+    #expect(first == RESTATE_FALLBACK[.hiddenHand])
+    let me = try #require(try await server.me())
+    _ = try await server.answerNotice(ConsentRequest(version: me.ai.version, ai: true, health: true))
+    let down = try await server.restate(ask)
+    guard case .line(let second, .template, _, _, "timeout") = down else { Issue.record("\(down)"); return }
+    #expect(second == RESTATE_FALLBACK[.hiddenHand])
+}
+
 @Test func fakeServerDeletesEverythingAndThen401CountsAsDone() async throws {
     let b = FakeBackend()
     try await b.newAccount()

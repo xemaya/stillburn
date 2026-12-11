@@ -1,0 +1,160 @@
+{
+  "id": "N03",
+  "about": "Earlier and later openers: night 2 an hour earlier, better, nothing given; night 3 two hours later, the same, nothing given.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": true,
+    "model": "fake",
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true,
+    "provider": "Example Model Co"
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 4200
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "notice": {
+            "ai": true,
+            "health": true
+          }
+        },
+        {
+          "text": "SENTINEL-TOLD the matter in her words"
+        },
+        {
+          "choose": "#0"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "ring": 1.2
+        },
+        {
+          "tap": {}
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "swipe": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    },
+    {
+      "advance": {
+        "days": 1,
+        "at": "20:30"
+      },
+      "answers": [
+        {
+          "choose": "better"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": null
+        },
+        {
+          "hold": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    },
+    {
+      "advance": {
+        "days": 1,
+        "at": "23:30"
+      },
+      "answers": [
+        {
+          "choose": "same"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": null
+        },
+        {
+          "hold": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD",
+    "gift": "SENTINEL-GIFT",
+    "theirBirth": "1990-07-04"
+  }
+}

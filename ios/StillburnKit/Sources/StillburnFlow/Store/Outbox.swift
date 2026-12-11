@@ -1,9 +1,12 @@
 // Calls that must reach the server in the end: profile, lightLamp, tend, close (C; architecture.md 3.11, 5.4).
 // A script that fails one of these enqueues it; the outbox sends it again until the server answers for good.
 //
-// Rules: a lightLamp goes before that lamp's tends and close, which wait for it; a close drops the lamp's queued
-// tends; a record is dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, or a 400 the server
-// will always give), or once it is 14 days old. Within a launch a record is tried at once, then after 30 s, 2 min and
+// Rules: a lightLamp goes before that lamp's tends and close; a close goes behind the lamp's queued tends (the server
+// closes a lamp only after its seventh tend, 409 not yet before it) and replaces a queued close of the same lamp
+// (architecture 3.11, amended 2026-12-10). A lamp's records go in order: one left queued holds back the rest of its
+// lamp, so a tend never overtakes an earlier one (400 input) and a close never goes before its tends. A record is
+// dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, or a 400 the server will always give), or
+// once it is 14 days old. Within a launch a record is tried at once, then after 30 s, 2 min and
 // 10 min; after that only once per launch. A flush that is forced (at launch, on .active, after any successful call)
 // also sends a record whose last try found no network, whatever its backoff. The outbox flushes at launch, on
 // .active, after any successful call (FlushingAPI), and on the app's minute tick when a record is due.
@@ -60,15 +63,40 @@ public protocol OutboxStore: AnyObject {
     func save(_ records: [OutboxRecord])
 }
 
+/// 403 `account` refusals (E6): when each unfinished transaction was last refused, kept across launches so that it is
+/// sent at most once a day, not at every cold launch (merge review 11). FileOutboxStore keeps them beside outbox.json.
+public protocol RefusalStore: AnyObject {
+    func loadRefusals() -> [UInt64: Date]
+    func saveRefusals(_ refusals: [UInt64: Date])
+}
+
 /// `outbox.json` in the given folder (Application Support/Stillburn in the app): complete file protection, excluded
-/// from backup. An unreadable file reads as empty.
-public final class FileOutboxStore: OutboxStore {
+/// from backup. An unreadable file reads as empty. The purchase refusals are `refused.json` beside it.
+public final class FileOutboxStore: OutboxStore, RefusalStore {
     private let directory: URL
     private let url: URL
+    private let refusalsURL: URL
 
     public init(directory: URL) {
         self.directory = directory
         url = directory.appendingPathComponent("outbox.json")
+        refusalsURL = directory.appendingPathComponent("refused.json")
+    }
+
+    public func loadRefusals() -> [UInt64: Date] {
+        guard let data = try? Data(contentsOf: refusalsURL),
+              let byName = try? JSONDecoder().decode([String: Date].self, from: data) else { return [:] }
+        return Dictionary(byName.compactMap { k, v in UInt64(k).map { ($0, v) } }, uniquingKeysWith: { a, _ in a })
+    }
+
+    public func saveRefusals(_ refusals: [UInt64: Date]) {
+        if refusals.isEmpty {
+            try? FileManager.default.removeItem(at: refusalsURL)
+            return
+        }
+        let byName = Dictionary(refusals.map { (String($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        guard let data = try? JSONEncoder().encode(byName) else { return }
+        try? ProtectedFile.write(data, to: refusalsURL, in: directory)
     }
 
     public func load() -> [OutboxRecord] {
@@ -100,6 +128,11 @@ public final class Outbox {
     private var tried: [Data: Int] = [:]
     private var noNetwork: Set<Data> = []
     private var flushing = false
+    /// Flushes asked to wait for the running one (`flush(force:wait: true)`), resumed when it ends.
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    /// The stage's ledger (FlowHost attaches it): a flush that waits for the running one counts as parked there, so
+    /// headless time may move while it waits.
+    private var ledger: Ledger?
 
     public init(store: OutboxStore, api: StillburnAPI, day: DayClock) {
         self.store = store
@@ -108,6 +141,7 @@ public final class Outbox {
     }
 
     public func attach(phone: PhoneStore) { self.phone = phone }
+    public func attach(ledger: Ledger) { self.ledger = ledger }
 
     /// The records waiting, in order.
     public var records: [OutboxRecord] { store.load() }
@@ -141,7 +175,8 @@ public final class Outbox {
             guard !records.contains(where: { $0.kind == .close && $0.lamp == r.lamp }) else { return }
             records.append(r)
         case .close:
-            records.removeAll { ($0.kind == .tend || $0.kind == .close) && $0.lamp == r.lamp }
+            // Behind the lamp's queued tends: none can be queued after it, so the end of the queue is behind them all.
+            records.removeAll { $0.kind == .close && $0.lamp == r.lamp }
             records.append(r)
         }
         if wasTried {
@@ -149,6 +184,21 @@ public final class Outbox {
             noNetwork.insert(key)
         }
         store.save(records)
+    }
+
+    /// A queued close names this server lamp: by its id, or, for a close without one yet, by the queued lightLamp of
+    /// its lamp (the same sealed day, door, shadow and lot: a lost 201). Reconcile does not adopt such a lamp: the
+    /// phone let it go, it did not lose it (merge review 8).
+    public func closes(_ lamp: LampDTO) -> Bool {
+        let records = store.load()
+        for r in records where r.kind == .close {
+            guard let c = try? JSONDecoder().decode(CloseBody.self, from: r.body) else { continue }
+            if c.id == lamp.id { return true }
+            guard c.id.isEmpty, let light = records.first(where: { $0.kind == .lightLamp && $0.lamp == r.lamp }),
+                  let l = try? JSONDecoder().decode(LampBody.self, from: light.body) else { continue }
+            if l.sealedDay == lamp.sealedDay, l.door == lamp.door, l.shadow == lamp.shadow, l.lot == lamp.lot { return true }
+        }
+        return false
     }
 
     /// Drops a lamp's queued records (of the given kinds): Reconcile, when the lamp closed on the server or turned out
@@ -159,11 +209,26 @@ public final class Outbox {
         store.save(records)
     }
 
-    /// Erase everything (R6): nothing queued for an erased account is ever sent.
+    /// Erase everything (R6): nothing queued for an erased account is ever sent, and the purchase refusals kept
+    /// beside the queue go too.
     public func clear() {
         store.save([])
+        (store as? RefusalStore)?.saveRefusals([:])
         tried = [:]
         noNetwork = []
+    }
+
+    /// Records of this server lamp wait in the queue: by the id in their body, or by their lamp on the phone.
+    public func holds(lamp id: String) -> Bool {
+        let local = phone?.get().lamp.flatMap { $0.id == id ? $0.local : nil }
+        return store.load().contains { r in
+            if let local, r.lamp == local { return true }
+            switch r.kind {
+            case .tend: return (try? JSONDecoder().decode(TendBody.self, from: r.body))?.id == id
+            case .close: return (try? JSONDecoder().decode(CloseBody.self, from: r.body))?.id == id
+            case .profile, .lightLamp: return false
+            }
+        }
     }
 
     /// Then once per launch.
@@ -182,27 +247,36 @@ public final class Outbox {
         return store.load().contains { due($0, now: now, force: false) }
     }
 
-    @discardableResult public func flush(force: Bool) async -> [OutboxRecord.Kind: Int] {
-        guard !flushing else { return [:] }
+    /// While another flush is running, this one returns at once (that one sends what is due), unless `wait`: then it
+    /// waits for it to end and sends in its turn (FlowHost.foreground, which reads /api/me only after the outbox has
+    /// had its turn, merge review 8).
+    @discardableResult public func flush(force: Bool, wait: Bool = false) async -> [OutboxRecord.Kind: Int] {
+        while flushing {
+            guard wait else { return [:] }
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                ledger?.blocked += 1
+                waiters.append(c)
+            }
+        }
         flushing = true
-        defer { flushing = false }
+        defer { flushed() }
         var settled: [OutboxRecord.Kind: Int] = [:]
         let now = day.now()
         var records = store.load()
         for r in records where now.timeIntervalSince(r.firstTried) > Self.maxAge { dropped.append((r.kind, "old")) }
         records.removeAll { now.timeIntervalSince($0.firstTried) > Self.maxAge }
         store.save(records)
-        /// Lamps whose lightLamp is still queued after this pass reached it: their tends and close wait.
+        /// Lamps with a record this pass left queued (not due, or kept): the rest of that lamp's records wait behind it.
         var waiting: Set<UUID> = []
         var i = 0
         while i < records.count {
             let r = records[i]
-            if r.kind != .lightLamp, r.kind != .profile, let lamp = r.lamp, waiting.contains(lamp) {
+            if let lamp = r.lamp, waiting.contains(lamp) {
                 i += 1
                 continue
             }
             guard due(r, now: now, force: force) else {
-                if r.kind == .lightLamp, let lamp = r.lamp { waiting.insert(lamp) }
+                if let lamp = r.lamp { waiting.insert(lamp) }
                 i += 1
                 continue
             }
@@ -230,12 +304,23 @@ public final class Outbox {
                 records[at] = kept
                 if offline { noNetwork.insert(key) } else { noNetwork.remove(key) }
                 store.save(records)
-                if r.kind == .lightLamp, let lamp = r.lamp { waiting.insert(lamp) }
+                if let lamp = r.lamp { waiting.insert(lamp) }
                 if stop { return settled }
                 i = at + 1
             }
         }
         return settled
+    }
+
+    /// The running flush has ended: the flushes waiting for it go on (each waker unparks what it resumes).
+    private func flushed() {
+        flushing = false
+        let waiting = waiters
+        waiters = []
+        for c in waiting {
+            ledger?.blocked -= 1
+            c.resume()
+        }
     }
 
     /// Due: not yet tried in this launch; or its backoff has run out and it has tries left in this launch; or the flush
@@ -364,7 +449,8 @@ public final class Outbox {
 
 /// The API the scripts call (FlowHost wraps Services.api in it): every call goes through unchanged, and after any
 /// call that succeeds, the outbox is flushed in a tracked task when it holds records (5.4: "after any successful
-/// call"). Events are not counted: they never say whether they arrived. The outbox itself calls the plain API.
+/// call"). Events are not counted: they never say whether they arrived. The outbox itself calls the plain API. A tend
+/// or close waits behind its lamp's queued records (merge review 10).
 public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public let inner: StillburnAPI
     let outbox: Outbox
@@ -400,8 +486,23 @@ public final class FlushingAPI: StillburnAPI, @unchecked Sendable {
     public func restate(_ r: RestateRequest) async throws -> RestateResult { try await pass { try await inner.restate(r) } }
     public func reading(_ r: ReadingRequest) async throws -> ReadingResult { try await pass { try await inner.reading(r) } }
     public func lightLamp(_ r: LampRequest) async throws -> LampLitResponse { try await pass { try await inner.lightLamp(r) } }
-    public func tend(_ r: TendRequest) async throws -> TendResult { try await pass { try await inner.tend(r) } }
-    public func close(_ r: CloseRequest) async throws -> CloseResponse { try await pass { try await inner.close(r) } }
+    public func tend(_ r: TendRequest) async throws -> TendResult {
+        try await behindItsLamp(r.id)
+        return try await pass { try await inner.tend(r) }
+    }
+    public func close(_ r: CloseRequest) async throws -> CloseResponse {
+        try await behindItsLamp(r.id)
+        return try await pass { try await inner.close(r) }
+    }
+
+    /// A script's tend or close goes behind its lamp's queued records (merge review 10): the outbox sends them first,
+    /// and while one is still queued this call is not sent. It fails as offline, so the script queues it behind them;
+    /// sent first, it would land before an earlier night, which the server then refuses (400 input).
+    @MainActor private func behindItsLamp(_ id: String) async throws {
+        guard outbox.holds(lamp: id) else { return }
+        await outbox.flush(force: true, wait: true)
+        guard !outbox.holds(lamp: id) else { throw APIFailure.offline(.notConnectedToInternet) }
+    }
     public func verifyPurchase(_ signedTransaction: String) async throws -> VerifyResponse {
         try await pass { try await inner.verifyPurchase(signedTransaction) }
     }

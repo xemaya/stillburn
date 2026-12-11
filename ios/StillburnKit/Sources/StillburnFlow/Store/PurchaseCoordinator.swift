@@ -52,6 +52,12 @@ public final class PurchaseCoordinator {
     /// The wall clock, for the daily retry of a transaction refused as another account's.
     public var now: () -> Date = { Date() }
 
+    /// Where the refusals are kept between launches: FlowHost gives the outbox's file store (refused.json beside
+    /// outbox.json, merge review 11). Without one they last as long as this coordinator.
+    public var refusals: RefusalStore? {
+        didSet { refused = refusals?.loadRefusals() ?? [:] }
+    }
+
     private var listener: Task<Void, Never>?
     /// 403 `account`: when each such transaction was last sent (E6: it stays unfinished, and is tried at most daily).
     private var refused: [UInt64: Date] = [:]
@@ -87,10 +93,24 @@ public final class PurchaseCoordinator {
     /// At launch and on .active: every unfinished transaction is sent again, in StoreKit's order. One refused as
     /// another account's (403) is sent again only a day after it was last tried.
     public func resendUnfinished() async {
-        for p in await purchases.unfinished() {
+        let unfinished = await purchases.unfinished()
+        // A transaction finished elsewhere (a refund, another device) is forgotten here too.
+        let open = Set(unfinished.map(\.transactionID))
+        if refused.keys.contains(where: { !open.contains($0) }) {
+            refused = refused.filter { open.contains($0.key) }
+            refusals?.saveRefusals(refused)
+        }
+        for p in unfinished {
             if let last = refused[p.transactionID], now().timeIntervalSince(last) < 86_400 { continue }
             _ = await verify(p)
         }
+    }
+
+    /// When a transaction was last refused as another account's; nil once it is finished. Kept between launches.
+    private func refusal(_ id: UInt64, _ at: Date?) {
+        guard refused[id] != at else { return }
+        refused[id] = at
+        refusals?.saveRefusals(refused)
     }
 
     /// Sends one transaction and finishes it if the table says so. A rejoin is left to the flow (the gate under the
@@ -111,14 +131,14 @@ public final class PurchaseCoordinator {
         outcomes.append((p.transactionID, outcome))
         switch outcome {
         case .counted(let wallet):
-            refused[p.transactionID] = nil
+            refusal(p.transactionID, nil)
             await purchases.finish(p.transactionID)
             onWallet(wallet)
         case .finishedUncounted:
-            refused[p.transactionID] = nil
+            refusal(p.transactionID, nil)
             await purchases.finish(p.transactionID)
         case .keep(let why):
-            if why == "account" { refused[p.transactionID] = now() }
+            if why == "account" { refusal(p.transactionID, now()) }
         case .rejoin:
             break
         }
