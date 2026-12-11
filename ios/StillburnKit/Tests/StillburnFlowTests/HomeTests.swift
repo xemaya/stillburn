@@ -1,5 +1,6 @@
-// The main screen (home.js, 51d7779; C): where the lamp stands, how thick the dust is, what the screen offers and what
-// it keeps, and the dust prompt. lines.js lineFor and dust.js dustLevel are A's stand-ins here until A lands.
+// The main screen (home.js, 51d7779; C) and the lamp's new ends (lamp.js 51d7779): where the lamp stands, how thick the
+// dust is, what the screen offers and what it keeps, the dust prompt, and nightly and the shop going back home or on to
+// the asking. lines.js lineFor and dust.js dustLevel are A's stand-ins here until A lands.
 
 import Foundation
 import Testing
@@ -294,4 +295,28 @@ private func index(_ lines: [String], _ part: String) -> Int? { lines.firstIndex
     #expect(lines.filter { $0.contains("fx flowers") }.count == 1)
     #expect(lines.contains { $0.contains("Full moon") })
     #expect(store.get().flowersDay == full)
+}
+
+// MARK: - The lamp's ends
+
+@MainActor @Test func nightlyGoesBackHomeAtOnceForALampTendedTonight() async throws {
+    let h = Harness()
+    let (flow, _, _, _) = homeFlow(h, phone())
+    let got = try #require(await h.run { try await flow.nightly(lamp(sealed: tonight)) })
+    #expect(try got.get() == .rest)
+    #expect(!h.lines.contains { $0.contains("screen") })
+}
+
+@MainActor @Test func theShopsBringGoesStraightToTheAskingAndLaterGoesHome() async throws {
+    for (k, want) in [(0, NightEnd.bring), (1, NightEnd.rest)] {
+        let h = Harness()
+        let (flow, _, _, _) = homeFlow(h, phone())
+        h.replies = { p in
+            if case .choose = p.ask { return (.index(k), p.at + 1200) }
+            return nil
+        }
+        let got = try #require(await h.run { try await flow.shop() })
+        #expect(try got.get() == want)
+        #expect(h.lines.contains { $0.hasSuffix("event shop choice=\(k == 0 ? "bring" : "later")") })
+    }
 }

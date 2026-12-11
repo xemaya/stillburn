@@ -1,5 +1,5 @@
 // keeping.js (C): Privacy & help, a quiet sheet over whatever screen she is on, reached from a word in the top corner
-// of the resting screens (the doors, the lamp at rest, the sanctuary). It says what is kept and where, lets her erase
+// of the resting screens (the main screen, the doors). It says what is kept and where, lets her erase
 // all of it (asked twice), lets her change her answer to the notice, links the privacy notice and the terms, and has
 // someone to talk to tonight. Closing it leaves the screen under it as it was.
 //

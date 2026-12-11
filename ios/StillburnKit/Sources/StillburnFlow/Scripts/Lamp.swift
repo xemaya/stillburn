@@ -26,6 +26,10 @@ struct LampRoom {
 /// What giveToLamp resolves with: the web's true, false or 'crisis'.
 enum Given: Equatable { case gave, kept, crisis }
 
+/// How a later night ends (lamp.js nightly, 51d7779): `bring`, the vow returned and "Bring something" chosen in the
+/// shop, straight to the asking; `rest`, back to the main screen.
+public enum NightEnd: String, Sendable, Equatable { case bring, rest }
+
 extension Flow {
     // js: lamp.js#lampView df9df30c
     @discardableResult func lampView(_ el: Screen, _ night: Int, lit: Bool = true) -> LampView {
@@ -35,10 +39,10 @@ extension Flow {
         return LampView(hit: hit, meta: meta, nights: nights)
     }
 
-    // js: lamp.js#firstLamp 5dfa1533
-    /// Light the first lamp, and keep it. Ends at rest (parked). Returns false, with no lamp kept, when a 402 sent her
-    /// to the next lamp and she set it down (deviation paywall-402), or when the lamp is gone from the phone by the time
-    /// she rests: boot then rests her in the sanctuary, as after lampFor, and she can bring something else (C10).
+    // js: lamp.js#firstLamp 7435451a
+    /// Light the first lamp, and keep it. Ends at Rest, and the boot goes back to the main screen (51d7779). Returns
+    /// false, with no lamp kept, when a 402 sent her to the next lamp and she set it down (deviation paywall-402): back
+    /// to the main screen too, as after lampFor.
     @discardableResult public func firstLamp(reading: StoredReading, warm: Warm?) async throws -> Bool {
         var el = try await screen()
         lampView(el, 1)
@@ -56,8 +60,7 @@ extension Flow {
         if first, warm?.object == .lamp, reading.remedy != .lamp { words.append(READING.foretold(.lamp)) }
         try await say(el.main, words.joined(separator: " "), style: .small, stagger: 1400).done
         try await tap(el.main, text: INLINE.rest)
-        guard let lamp = s.phone.get().lamp else { return false }
-        try await resting(lamp)
+        return true
     }
 
     // native: pending-lamp, outbox, paywall-402, lamp-lit-elsewhere
@@ -126,24 +129,6 @@ extension Flow {
         return false
     }
 
-    // js: lamp.js#resting 477692f8
-    /// The lamp, lit, until tomorrow night. Parks: the chrome opens the sheets from here (the corner word, and the mark
-    /// again: its button is tagged `opens: .mark`, which the views send to StageActions.openMark -> FlowHost.openMark),
-    /// and FlowHost starts the next night.
-    public func resting(_ lamp: StoredLamp) async throws -> Never {
-        let el = try await screen()
-        keepingEntry(el)
-        lampView(el, lamp.night)
-        let words = lamp.night < 7 || lamp.vow == nil ? LAMP.resting : lamp.vow == "yes" ? NIGHTLY.saidYes : NIGHTLY.saidNo
-        add(el.main, .voice(.small, sentences: Sentences.split(words)))
-        add(el.main, .note(lamp.reading.line, plain: false))
-        // The mark given with this lamp, to see again or keep, until the lamp closes.
-        if let mark = Compose.markOfLamp(mark: lamp.reading.mark, lot: lamp.reading.lot, chart: s.phone.get().chart) {
-            add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: MARK.again(mark.label), quiet: true, opens: .mark)])))
-        }
-        try await park()
-    }
-
     // js: lamp.js#evening 1bf6a3bb
     /// Minutes since six in the evening, so that one in the morning counts as later than eleven at night.
     nonisolated static func evening(_ d: Date, in zone: TimeZone) -> Int {
@@ -158,19 +143,23 @@ extension Flow {
         return gap > 1 ? NIGHTLY.missed : abs(diff) <= 30 ? NIGHTLY.same : diff < 0 ? NIGHTLY.earlier : NIGHTLY.later
     }
 
-    // js: lamp.js#nightly d1d0425b
+    // js: lamp.js#nightly 3f5713d5
     /// Coming back on a later night (doc 12 §7). Nights 2 to 6: a line about tonight, one question about the block, a
     /// word back and what kind of night it is, perhaps the act again, one thing given to the lamp, and the lamp tended.
     /// Night 7 asks whether it has given, or, when it is the night to act, says so and asks on the night after. No
-    /// model at night. Returns once the lamp has closed and she can bring something else; parks otherwise.
-    public func nightly(_ lamp: StoredLamp) async throws {
+    /// model at night. Reached from the main screen when the lamp is due (home.js). Returns `.bring` when, after the vow
+    /// is returned, she chose to bring something else; otherwise `.rest`, at Rest, back to the main screen.
+    public func nightly(_ lamp: StoredLamp) async throws -> NightEnd {
         let now = s.day.now()
         let zone = s.day.zone
         let today = Civil.night(of: now, in: zone)
         let last = lamp.lastDay
-        if Rules.daysBetween(last, today) <= 0 { try await resting(lamp) }
+        if Rules.daysBetween(last, today) <= 0 { return .rest }
         if lamp.night >= 7, lamp.vow == "yes" { return try await returnVow(lamp, today) }
-        if lamp.night >= 7, lamp.vow == "no" { return letGo(lamp) }
+        if lamp.night >= 7, lamp.vow == "no" {
+            letGo(lamp)
+            return .rest
+        }
 
         let gap = Rules.daysBetween(last, today)
         let lastAt = lamp.lastAt > 0 ? Date(timeIntervalSince1970: lamp.lastAt / 1000) : now
@@ -194,6 +183,7 @@ extension Flow {
             kept.lastDay = today
             kept.lastAt = Self.epochMS(now)
             try await seventh(room, kept, today, past: true)
+            return .rest
         }
 
         if lamp.night + 1 < 7, let t, let chart, !NIGHT_ASK[rd.block].isEmpty {
@@ -226,11 +216,14 @@ extension Flow {
         }
 
         let next = try await tend(room, lamp, today, now)
-        if next.night >= 7, !actTonight { try await seventh(room, next, today) }
+        if next.night >= 7, !actTonight {
+            try await seventh(room, next, today)
+            return .rest
+        }
         let phase: Phase = t?.phase ?? (next.night < loosen ? .before : next.night == loosen ? .gives : .after)
         try await speak(room, actTonight ? NIGHTLY.tellMe : Self.phaseLine(phase))
         try await tap(room.el.main, text: INLINE.rest)
-        try await resting(next)
+        return .rest
     }
 
     /// copy.js NIGHTLY[phase].
@@ -242,11 +235,11 @@ extension Flow {
         }
     }
 
-    // js: lamp.js#seventh cfd87c88
+    // js: lamp.js#seventh 24a7bb21
     /// The seventh night: has it given? "It has": the vow is returned on a night after this one. "Not yet": a free
     /// closing, the lamp tied and left with the guardian. No shop and no next lamp here (doc 10 §8). `past`: asked on a
-    /// night after the seventh.
-    func seventh(_ room: LampRoom, _ lamp: StoredLamp, _ today: DayKey, past: Bool = false) async throws -> Never {
+    /// night after the seventh. Ends at Rest, back to the main screen.
+    func seventh(_ room: LampRoom, _ lamp: StoredLamp, _ today: DayKey, past: Bool = false) async throws {
         try await speak(room, past ? NIGHTLY.seventhPast : NIGHTLY.seventh)
         let row = add(room.below, .buttons(ButtonGroup(buttons: [ButtonSpec(label: NIGHTLY.yes), ButtonSpec(label: NIGHTLY.notYet, quiet: true)])))
         let gave = try await choose([(row.button(0), true), (row.button(1), false)])
@@ -262,13 +255,12 @@ extension Flow {
         if !gave { closeLamp(kept, .tied, today) }
         try await speak(room, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo)
         try await tap(room.el.main, text: INLINE.rest)
-        try await resting(kept)
     }
 
     // js: lamp.js#returnVow 78e58e8d
     /// The night after "It has" (doc 07 §9.1, doc 12 §6). She holds the lamp one last time; it turns to gold, her matter
-    /// goes into it, and the guardian's seal closes over it. Then, and only then, the shop.
-    func returnVow(_ lamp: StoredLamp, _ today: DayKey) async throws {
+    /// goes into it, and the guardian's seal closes over it. Then, and only then, the shop, whose choice it returns.
+    func returnVow(_ lamp: StoredLamp, _ today: DayKey) async throws -> NightEnd {
         let chart = s.phone.get().chart
         let room = try await lampRoom(7, lit: true)
         let (el, view) = (room.el, room.view)
@@ -314,14 +306,15 @@ extension Flow {
         archive(lamp, .returned)
         try await speak(room, VOW.taken)
         try await tap(el.main)
-        try await shop()
+        return try await shop()
     }
 
-    // js: lamp.js#shop 47eb9781
+    // js: lamp.js#shop 8b75d013
     // native: storekit-shop
     /// The shop, in the moment after a returned vow, and only then (doc 07 §9.1). The packs are the App Store's, with
-    /// its prices; the web's preview note and gift never appear. Buying in the shop is walk P05.
-    func shop() async throws {
+    /// its prices; the web's preview note and gift never appear. Buying in the shop is walk P05. "Bring something":
+    /// `.bring`, straight to the asking; "Later": `.rest`, the main screen.
+    func shop() async throws -> NightEnd {
         let el = try await screen()
         add(el.main, .meta(VOW.shopMeta, red: false))
         try await say(el.main, VOW.shop, style: .small).done
@@ -332,26 +325,12 @@ extension Flow {
         for x in [packs, row] { set(x, .on) }
         let choice = try await choose([(row.button(0), "bring"), (row.button(1), "later")])
         event(.shop(choice: choice))
-        if choice == "later" { try await sanctuary() }
+        return choice == "bring" ? .bring : .rest
     }
 
-    // js: lamp.js#sanctuary 480431d0
-    /// No lamp burning: the guardian's seal, and one way in.
-    public func sanctuary() async throws {
-        let chart = s.phone.get().chart
-        let el = try await screen()
-        keepingEntry(el)
-        if let chart {
-            // Stamped before it is put down: born so, no line.
-            add(el.main, .seal(SealSpec(bija: GUARDIANS[chart.guardian].bija, small: true, stamped: true)))
-        }
-        try await say(el.main, VOW.rest, style: .small).done
-        let go = add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: VOW.bring, quiet: true)])))
-        try await clicked(go.button(0))
-    }
-
-    // js: lamp.js#letGo 1e375f07
-    /// Tied on the seventh night, and now a night later: it is over, and nothing is owed.
+    // js: lamp.js#letGo 64933e9b
+    /// Tied on the seventh night, and now a night later: it is over, and nothing is owed. The main screen does this
+    /// quietly when it finds such a lamp (home.js).
     func letGo(_ lamp: StoredLamp) {
         sendClose(lamp, .tied, day: lamp.lastDay)
         archive(lamp, .tied)

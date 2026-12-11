@@ -124,7 +124,7 @@ func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
         // The second launch: the next evening at 21:45, as the walk's `advance` (stage time runs on).
         try await h.stage.wait(parked)
         world.day.advance(days: 1, at: DateComponents(hour: 21, minute: 45))
-        try await world.flow.nightly(lamp)
+        _ = try await world.flow.nightly(lamp)
     }
     #expect(world.api.failures.isEmpty, "\(world.api.failures)")
     #expect(world.phone.get().lamp?.night == 2)
@@ -169,7 +169,7 @@ func everyLaterNightWritesItsWalksLines(_ id: String) async throws {
         await h.run { () async throws in
             try await h.stage.wait(start)
             for a in advances { world.day.advance(days: a.days, at: a.at.flatMap(WalkDayClock.time)) }
-            try await world.flow.nightly(lamp)
+            _ = try await world.flow.nightly(lamp)
         }
         #expect(world.api.failures.isEmpty, "\(id) launch \(k + 1): \(world.api.failures)")
 
