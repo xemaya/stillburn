@@ -41,13 +41,16 @@ struct Variant: Hashable {
     func hash(into h: inout Hasher) { h.combine(name) }
 }
 
-/// One rendered frame: the image, each item's frame in points, its parts' frames ("<item>.<part>"), and the strings on
-/// screen.
+/// One rendered frame: the image, each item's frame in points, its parts' frames ("<item>.<part>"), the strings on
+/// screen, the pixels per point, and where the line drawings and the Devanagari are, in points (Art: the OCR leaves
+/// them unread).
 struct Frame {
     let image: CGImage
     let boxes: [Int: CGRect]
     var parts: [String: CGRect] = [:]
     let texts: [String]
+    var scale: Double = 1
+    var art: [CGRect] = []
 }
 
 /// Collects the item and part frames during the render (ImageRenderer lays out once, synchronously).
@@ -98,7 +101,8 @@ enum Renderer {
         r.scale = scale
         r.proposedSize = ProposedViewSize(width: size.width, height: height)
         guard let image = r.cgImage else { return nil }
-        return Frame(image: image, boxes: probe.boxes, parts: probe.parts, texts: Texts.visible(stage, at: t))
+        return Frame(image: image, boxes: probe.boxes, parts: probe.parts, texts: Texts.visible(stage, at: t), scale: scale,
+                     art: Art.regions(stage, boxes: probe.boxes, parts: probe.parts))
     }
 
     /// Any SwiftUI view, at a size (sheets, pairs, the icon). `opaque` drops the alpha channel (the App Store refuses

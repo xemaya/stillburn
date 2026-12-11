@@ -96,7 +96,9 @@ final class Checks {
 
     /// The yellow check, checked: a TextField under ImageRenderer must come out as placeholder yellow here, or the
     /// check could not see a platform control that lost its snapshot face. And Vision must read a Han glyph, or the
-    /// OCR check could not see one. Run before every render.
+    /// OCR check could not see one; with a drawing's mask over the half without it, still; over its own half, not (the
+    /// mask lands where it is told, the right way up); and a mask on paper is paper (it takes the colour round it, and
+    /// leaves no dark box to be read). Run before every render.
     static func selfTest(ocr: Bool) -> [String] {
         var failures: [String] = []
         let field = TextField(text: .constant("")) { Text(verbatim: "field") }.frame(width: 120, height: 40)
@@ -109,8 +111,39 @@ final class Checks {
             if let img = Renderer.image(probe, width: 200, height: 100, scale: 2), OCR.han(in: img).isEmpty {
                 failures.append("Vision reads no Han glyph in a test render: the OCR check is blind")
             }
+            let top = VStack(spacing: 0) {
+                Text(verbatim: han + han).font(.system(size: 40)).foregroundStyle(.white).frame(width: 200, height: 50)
+                Color.black.frame(width: 200, height: 50)
+            }
+            .background(.black)
+            if let img = Renderer.image(top, width: 200, height: 100, scale: 2) {
+                if OCR.han(in: img, masking: [CGRect(x: 0, y: 56, width: 200, height: 44)], scale: 2).isEmpty {
+                    failures.append("a drawing's mask below a Han glyph hides it: the mask lands in the wrong place")
+                }
+                if !OCR.han(in: img, masking: [CGRect(x: 0, y: 0, width: 200, height: 50)], scale: 2).isEmpty {
+                    failures.append("a drawing's mask over a Han glyph leaves it read: the mask does not land")
+                }
+            }
+            let paper = Text(verbatim: han).font(.system(size: 40)).foregroundStyle(.black)
+                .frame(width: 200, height: 100).background(Color(red: 0xF3 / 255, green: 0xEF / 255, blue: 0xE6 / 255))
+            if let img = Renderer.image(paper, width: 200, height: 100, scale: 2),
+               let m = OCR.masked(img, [CGRect(x: 70, y: 25, width: 60, height: 50)], scale: 2),
+               let inside = Self.rgb(m, x: 200, y: 100), let outside = Self.rgb(m, x: 10, y: 10),
+               zip(inside, outside).contains(where: { abs($0 - $1) > 2 }) {
+                failures.append("a drawing's mask on paper is \(inside), the paper round it \(outside): the mask draws a box")
+            }
         }
         return failures
+    }
+
+    /// One pixel's red, green and blue (pixels, origin at the top left).
+    private static func rgb(_ image: CGImage, x: Int, y: Int) -> [Int]? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        ctx.draw(image, in: CGRect(x: -x, y: y - image.height + 1, width: image.width, height: image.height))
+        return [Int(data[0]), Int(data[1]), Int(data[2])]
     }
 
     func yellow(_ name: String, _ image: CGImage) {
