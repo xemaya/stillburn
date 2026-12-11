@@ -139,7 +139,11 @@ struct Submit {
         guard let it = target else { return nil }
         switch prompt.ask {
         case .field:
-            guard case .field(let spec) = it.content else { return nil }
+            let spec: FieldSpec
+            switch it.content {
+            case .field(let f), .giftBox(let f, _, _): spec = f
+            default: return nil
+            }
             let text = (drafts.text[it.id] ?? spec.initial).trimmingCharacters(in: .whitespacesAndNewlines)
             let enough = spec.minWords > 0 ? Self.words(text) >= spec.minWords : !text.isEmpty
             return enough ? .text(text) : nil

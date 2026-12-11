@@ -2,8 +2,9 @@
 //
 // The reading (`screen('scroll','reading')`) is a column of parts 16 apart, each coming in over 1 s with a 6 pt rise
 // (StageBody's ItemLook): the date, the lot line (the small lot beside its name, grade and clause), the poem, the
-// block's name, the verdict (each sentence a block, 8 apart), what gives and when, the syllable, the guardian's word,
-// what was foretold, and the last meta at 9 pt. The plan is a list 336 wide at most: rows of an icon (46) and a line
+// block's name, the verdict (each sentence a block, 8 apart), what gives, the special line, the syllable, the
+// guardian's word, what was foretold, and the last meta at 9 pt. A night to act and the current between two stars are
+// no parts of their own: the script stages each as a meta, what gives and the special line (reading.js:172-177). The plan is a list 336 wide at most: rows of an icon (46) and a line
 // (Cormorant 19.5 / 1.36), 20 apart, each arriving 1.56 s after the one before, as asking.js appends them.
 //
 // PlanRow.icon names the picture: "lot" (the small lot whole-broken-whole-whole-broken-whole), "stars", "lamp", or
@@ -69,10 +70,6 @@ struct ReadingView: View {
             .accessibilityElement(children: .combine)
         case .loosen(let text):
             RoleText(text: text, role: .gives(m))
-        case .when(let meta, let lines):
-            sub(meta, lines)
-        case .between(let lines):
-            sub(BETWEEN.meta, lines)
         case .special(let text):
             RoleText(text: text, role: .special, color: Palette.pearlDim)
         case .bijaMark(let text):
@@ -84,17 +81,6 @@ struct ReadingView: View {
         case .byChart(let text):
             RoleText(text: text, role: .metaSmall, color: Palette.faint(access))
         }
-    }
-
-    /// A night to act, or the current between two stars: meta, `.gives`, then `.special`, 16 apart as the reading's
-    /// own parts are on the web.
-    private func sub(_ meta: String, _ lines: [String]) -> some View {
-        VStack(spacing: 16) {
-            RoleText(text: meta, role: .meta, color: Palette.faint(access))
-            if let first = lines.first { RoleText(text: first, role: .gives(m)) }
-            if lines.count > 1 { RoleText(text: lines[1], role: .special, color: Palette.pearlDim) }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: The plan

@@ -109,6 +109,8 @@ extension TextRole {
     public static let tell = TextRole(.cormorant, 23, lineHeight: 1.38)
     /// `input.gift`: Cormorant 21.
     public static let gift = TextRole(.cormorant, 21)
+    /// `input.gift::placeholder`: Cormorant italic 21.
+    public static let giftPlaceholder = TextRole(.cormorantItalic, 21)
     /// `input.code`: the gate's invitation code.
     public static let code = TextRole(.mono, 20, tracking: 0.3, uppercase: true)
     /// `.giftline`: Cormorant 21; 1.35.

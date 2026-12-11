@@ -299,8 +299,9 @@ struct ScreenView: View {
             .frame(width: m.column)
             .frame(minHeight: screen.kind == .night ? 105.6 : 118.4, alignment: .bottom)
         case .below(let items):
-            // `.below`: min 176, its content from the top, centred across, 12 apart (`.giftbox`).
-            VStack(spacing: 12) {
+            // `.below`: min 176, its content from the top, centred across, no gap (lamp.js puts one thing there at a
+            // time: the answers, Yes / No, or the gift box, whose own parts are 12 apart).
+            VStack(spacing: 0) {
                 ForEach(items) { it in itemView(it, f) }
             }
             .frame(width: m.column, alignment: .top)
@@ -314,7 +315,7 @@ struct ScreenView: View {
         return ItemView(stage: stage, item: it, t: t)
             .environment(\.place, p)
             .background {
-                if mode == .live, case .field = it.content {
+                if mode == .live, Self.typed(it.content) {
                     GeometryReader { g in
                         Color.clear.preference(key: FieldBottomKey.self, value: Double(g.frame(in: .named(FieldBottomKey.space)).maxY))
                     }
@@ -337,14 +338,23 @@ struct ScreenView: View {
         }
     }
 
-    /// `align-items: stretch` on the left-aligned families, except the meta and voice of the notice (centred) and
-    /// buttons marked `.left` (their own width).
+    /// `align-items: stretch` on the left-aligned families, except the meta and voice of the notice (centred), buttons
+    /// marked `.left` and the help page's link to every country's lines (their own width).
     private func stretches(_ it: Item, _ p: Place) -> Bool {
         guard p.family.left else { return false }
         switch it.content {
         case .meta, .voice: return !p.notice
         case .buttons(let g): return !g.buttons.allSatisfy(\.left)
+        case .helpMore: return false     // `.help a.more { align-self: flex-start }`
         default: return true
+        }
+    }
+
+    /// An item she types into: the column lifts over the keyboard to keep its foot in sight.
+    static func typed(_ c: Content) -> Bool {
+        switch c {
+        case .field, .giftBox: return true
+        default: return false
         }
     }
 
@@ -407,7 +417,8 @@ struct ItemLook: Equatable {
     /// some screens and not on others: the script says so with `Item.fades` (`Stage.add(_:_:before:fades:)`).
     static func fades(_ c: Content) -> Bool {
         switch c {
-        case .doors, .cards, .objects, .dates, .notice, .noticeRest, .packs, .guardianName, .caption: return true
+        case .doors, .cards, .objects, .dates, .notice, .noticeRest, .packs, .guardianName, .caption, .giftBox: return true
+        case .giftWords(_, let vow): return vow     // the vow night's `div.giftwords.fade`
         default: return false
         }
     }

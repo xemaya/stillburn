@@ -1,9 +1,10 @@
-// HelpView (D; architecture.md 3.12, map-look 2.8, 3.20): help.js helpLines: the title, a word, the lines where she
-// is, what to do in danger, and the public page with every country's lines. Everything at the left and full width,
-// 18 apart: the title (Cormorant 500 31 / 1.15), the word (Inter 15 / 1.55), each line a card (a pearl .3 border,
-// radius 12, padding 16 x 18; what she taps in Inter 16 at the left, who answers in mono 11 at the right), and an
-// underlined "Lines in other countries" (Inter 14, pearl-dim, 41 tall). Each opens with `\.stageActions.open`.
-// In the sheet the word is the softer one (keeping.js helpView).
+// HelpView (D; architecture.md 3.12, map-look 2.8, 3.20): help.js helpLines. The crisis page stages its parts one item
+// each (HelpBox.parts): the title is MetaView's, the word and the danger line KeepingSheet's, and the rows and the page
+// link are drawn here. The Privacy & help sheet stages keeping.js's helpView, `div.help.helpbox`, as one item: the
+// same parts in a column 18 apart, drawn here as the sheet's CSS has them (`.sheet h1` keeps its 4 below and `.sheet p`
+// is the sheet's 14.5, both written after `.help`'s). A row (`.help a`) is a card: a pearl .3 border, radius 12,
+// padding 16 x 18; what she taps in Inter 16 at the left, who answers in mono 11 at the right. The page link
+// (`a.more`) is underlined Inter 14, pearl-dim, 41 tall. Each opens with `\.stageActions.open`.
 
 import SwiftUI
 import StillburnRules
@@ -15,48 +16,60 @@ struct HelpView: View {
     let t: StageMS
 
     @Environment(\.stageActions) private var actions
-    @Environment(\.place) private var place
     @Environment(\.access) private var access
 
     var body: some View {
-        if case .helpLines(_, let lines, let emergency) = item.content {
+        switch item.content {
+        case .helpLines(let box):
             VStack(alignment: .leading, spacing: 18) {
-                RoleText(text: CRISIS.title, role: .sheetTitle, align: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-                RoleText(text: place.sheet != nil ? KEEPING.helpBody : CRISIS.body, role: .helpPara, align: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(lines.indices, id: \.self) { i in
-                    line(lines[i].what, lines[i].service, Self.target(lines[i].href))
+                ForEach(box.parts.indices, id: \.self) { i in
+                    part(box.parts[i])
+                        .part(item.id, "part\(i)")
+                        .padding(.bottom, Self.margin(box.parts[i]))
                 }
-                if let first = emergency.first {
-                    RoleText(text: CRISIS.danger, role: .helpPara, align: .leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    line("Call " + emergency.joined(separator: " or "), CRISIS.emergencyName, .call(first))
-                } else {
-                    RoleText(text: CRISIS.dangerElsewhere, role: .helpPara, align: .leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Button { actions.open(.crisisPage) } label: {
-                    RoleText(text: CRISIS.everywhere, role: .helpMore, color: Palette.pearlDim, align: .leading)
-                        .fixedSize()
-                        .overlay(alignment: .bottom) { Rectangle().fill(Palette.pearlDim).frame(height: 1).offset(y: 4) }
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(.isLink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        case .helpLine(let line):
+            row(line)
+        case .helpMore(let text):
+            more(text)
+        default:
+            EmptyView()
         }
     }
 
-    private func line(_ what: String, _ who: String, _ target: LinkTarget) -> some View {
-        Button { actions.open(target) } label: {
+    /// One of the box's parts, as the sheet draws it.
+    @ViewBuilder private func part(_ c: Content) -> some View {
+        switch c {
+        case .title(let text):
+            RoleText(text: text, role: .sheetTitle, align: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+        case .para(let text):
+            RoleText(text: text, role: .sheetPara, align: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .helpLine(let line):
+            row(line)
+        case .helpMore(let text):
+            more(text)
+        default:
+            EmptyView()
+        }
+    }
+
+    /// The margin below a part, outside its box: `.sheet h1`'s 4.
+    static func margin(_ c: Content) -> Double {
+        if case .title = c { return 4 }
+        return 0
+    }
+
+    private func row(_ line: HelpLine) -> some View {
+        Button { actions.open(Self.target(line.href)) } label: {
             // `justify-content: space-between; gap: 12px`: one gap between the two, the rest of the room between them.
             HStack(alignment: .center, spacing: 12) {
-                RoleText(text: what, role: .helpLink, align: .leading)
+                RoleText(text: line.what, role: .helpLink, align: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                RoleText(text: who, role: .helpService, color: Palette.faint(access), align: .trailing)
+                RoleText(text: line.service, role: .helpService, color: Palette.faint(access), align: .trailing)
                     .fixedSize()
             }
             .padding(.vertical, 17)      // 16 and the 1 pt border
@@ -67,6 +80,17 @@ struct HelpView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isLink)
+    }
+
+    private func more(_ text: String) -> some View {
+        Button { actions.open(.crisisPage) } label: {
+            RoleText(text: text, role: .helpMore, color: Palette.pearlDim, align: .leading)
+                .fixedSize()
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.pearlDim).frame(height: 1).offset(y: 4) }
+                .padding(.vertical, 12)
+        }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(.isLink)
     }
 

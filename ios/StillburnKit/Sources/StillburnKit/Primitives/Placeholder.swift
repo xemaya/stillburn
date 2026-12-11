@@ -58,8 +58,9 @@ struct Placeholder: View {
         case .knot: return CGSize(width: 240, height: 240)
         case .lights: return CGSize(width: 220, height: 220)
         case .mark: return CGSize(width: m.markWidth, height: (m.markWidth / Metrics.markAspect * 10).rounded() / 10)
-        case .giftWords(let s):
-            let n = max(1, Int(ceil(Double(s.count) / 24)))
+        case .giftWords(let lines, _):
+            // `.giftwords`: its lines (wrapped at 24, the vow's at 26) Cormorant 21 / 1.35, 2 apart.
+            let n = max(1, lines.count)
             return CGSize(width: 240, height: Double(n) * 28.35 + Double(n - 1) * 2)
         default: return CGSize(width: m.column, height: 44)
         }

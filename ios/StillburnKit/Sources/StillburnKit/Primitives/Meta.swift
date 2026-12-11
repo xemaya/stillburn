@@ -31,11 +31,10 @@ struct MetaView: View {
             RoleText(text: text, role: restingNote ? TextRole.note.with(maxWidth: 18 * 12.5) : .note,
                      color: plain ? Palette.pearlDim : Palette.faint(access), align: align)
         case .title(let text):
-            if place.sheet != nil || place.kind == .help {
-                RoleText(text: text, role: .sheetTitle, align: .leading)
-            } else {
-                RoleText(text: text, role: .title(m), align: align)
-            }
+            // A plain h1 (`.sheet h1`, `.help h1`: Cormorant 500 31 / 1.15): keeping's view titles and the crisis page's.
+            // The web's one h1.title, the big one, is the guardian's name (below).
+            RoleText(text: text, role: .sheetTitle, align: align)
+                .accessibilityAddTraits(.isHeader)
         case .anchor(let text):
             RoleText(text: text, role: .anchor, color: Palette.pearlDim, align: align)
         case .matter(let text):
