@@ -1,0 +1,112 @@
+{
+  "id": "F03",
+  "about": "AI on at the server, but the notice is answered Keep: nothing goes to the model, no restate or reading request is made, and the run reaches the first lamp on the phone's own line and reading.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": true,
+    "model": "fake",
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true,
+    "provider": "Example Model Co"
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 4200
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "notice": {
+            "ai": false,
+            "health": false
+          }
+        },
+        {
+          "text": "SENTINEL-TOLD the matter in her words"
+        },
+        {
+          "choose": "#0"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "ring": 1.2
+        },
+        {
+          "tap": {}
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "swipe": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD",
+    "gift": "SENTINEL-GIFT",
+    "theirBirth": "1990-07-04"
+  }
+}

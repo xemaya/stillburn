@@ -1,0 +1,37 @@
+{
+  "id": "F24",
+  "about": "A boot error: no account yet (401), the invitation lets her in, then the account can't be read (the second /api/me is lost on the way). The error screen: \"Something went quiet. Come back in a moment.\" The first /api/me's 401 is the server's own answer to a phone with no account.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "faults": [
+    {
+      "call": "me",
+      "status": 401,
+      "error": "auth"
+    },
+    {
+      "call": "me",
+      "offline": true
+    }
+  ],
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [],
+      "until": "prompt:1"
+    }
+  ]
+}

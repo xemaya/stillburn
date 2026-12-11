@@ -32,8 +32,12 @@ then works through these steps:
    - the `ui.js` primitives are wrapped, so every prompt and hint is seen;
    - lamp.js `resting()` becomes the park;
    - the server's modules read the walk's `Date`.
-4. It starts the server (`server.mjs`): `createApp` on 127.0.0.1, an in-memory store, `fakeLlm()` or no model, the
-   stand-in App Store, and one invite with 10,000 seats. The provider is the neutral "Example Model Co".
+4. It starts the server (`server.mjs`): `createApp` on 127.0.0.1, an in-memory store, a stand-in model or none, the
+   stand-in App Store, and one invite with 10,000 seats. The provider is the neutral "Example Model Co". The walk's
+   `server` object means what it means to FakeServer: `model` is null (none), "fake" (`fakeLlm()`), "down", "crisis"
+   or "probe"; `freeLamps` is the starting balance. A web walk may add `script`, fields by model job merged over the
+   stand-in's answers (a route, an act, a remedy the fake model never gives); FakeServer has none, so an ios walk
+   carries none.
 5. It wires the network (`tape.mjs`). The web's `fetch` goes to that server with a cookie jar of its own, one request
    at a time in the order the web makes them. It writes the `event` and `api` lines, counts the requests in flight
    and records the tape.

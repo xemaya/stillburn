@@ -1,0 +1,75 @@
+{
+  "id": "F07b",
+  "about": "No country at all: no storefront, the zone UTC and no languages (no-country, Q45). She comes back to the doors with no network: the door, the shadow and the crisis events cannot be sent and are kept for later. Her words name a crisis, caught on the phone, and the help page opens anyway: the US lines, then the international directory, and the US emergency number. \"I'm safe\" takes her back to the doors.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "UTC",
+  "languages": [],
+  "storefront": null,
+  "pace": "normal",
+  "phone": {
+    "chart": {
+      "birth": "1994-03-02",
+      "natal": 15,
+      "guardian": "amitabha"
+    },
+    "warm": {
+      "bucket": "even",
+      "ms": 4200,
+      "object": "lamp",
+      "first": "lamp",
+      "switched": false
+    },
+    "invited": true
+  },
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "faults": [
+    {
+      "call": "event",
+      "offline": true
+    },
+    {
+      "call": "event",
+      "offline": true
+    },
+    {
+      "call": "event",
+      "offline": true
+    },
+    {
+      "call": "event",
+      "offline": true
+    }
+  ],
+  "oracle": "ios",
+  "launches": [
+    {
+      "answers": [
+        {
+          "choose": "work"
+        },
+        {
+          "choose": "within"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD I keep thinking about suicide"
+        },
+        {
+          "clicked": {}
+        }
+      ],
+      "until": "prompt:6"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD"
+  }
+}

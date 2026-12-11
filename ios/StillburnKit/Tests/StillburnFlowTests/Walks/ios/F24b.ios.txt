@@ -1,0 +1,21 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  api POST /api/session {"invite":"WALK-GATE"} -> 201
+      0  screen centred
+      0  + p.voice.small "Something went quiet. Come back in a moment."
+    900  tap
+    900  relaunch
+    900  fx dust true
+    900  api POST /api/session {"invite":"WALK-GATE"} -> 200
+    900  screen centred
+    900  + p.voice.small "Something went quiet. Come back in a moment."
+    900  phase background
+    900  phase active
+    900  relaunch
+    900  fx dust true
+    900  api GET /api/me -> 200
+    900  screen centred
+    900  + div.meta "Thursday · 9:30 PM · New moon"
+   1600  on #1
+   2800  + p.voice "The day is over. It isn't over with you."
+   4660  hint "Tap to go on" @7060

@@ -158,6 +158,8 @@ const ctx = {
   log,
   fail,
   press: (el, type, init = {}) => shim.dispatch(el, type, { pointerId: 1, ...init }),
+  // The server's invite code, which a walk's text answer names `<invite>` (the gate).
+  invite: server.invite,
   post: (p) => post(p),
   close: (p) => close(p),
 };
@@ -272,8 +274,10 @@ W.ui = {
   },
 };
 
-// The gestures the web listens for itself (opening.js, clearing.js, mark.js): a prompt when the listener goes on.
-// policy/back.mjs is asked first, so the back half can claim an element by its context.
+// The gestures the web listens for itself (opening.js, clearing.js, mark.js), help.js crisis()'s way back and the gate's
+// door (opening.js gate): a prompt when the listener goes on. policy/back.mjs is asked first, so the back half can claim
+// an element by its context. The gate listens once and asks again by enabling its button after a refused code, which
+// is when the Swift gate asks again: each time it is enabled, its prompt is posted again.
 shim.hooks.listener.push((el, type) => {
   if (inHold) return;
   const claimed = back.listen?.(el, type, ctx);
@@ -288,7 +292,30 @@ shim.hooks.listener.push((el, type) => {
   } else if (type === 'pointerdown' && is(el, 'div', 'plate')) post({ kind: 'eyes', plate: el });
   else if (type === 'pointerdown' && is(el, 'canvas', 'mark')) post({ kind: 'trace', el });
   else if (type === 'pointerdown' && is(el, 'div', 'paperline')) post({ kind: 'swipe', el });
+  else if (type === 'click' && is(el, 'button', 'btn') && el.parentNode && shim.isScreen(el.parentNode)
+    && el.parentNode._cls.includes('help')) post({ kind: 'clicked', button: el, label: labelOf(el), scope: el.parentNode });
+  else if (type === 'click' && is(el, 'button', 'btn') && el.parentNode?.querySelector('input.code')) gateDoor(el);
 });
+
+/** opening.js gate: her code, typed and entered; asked again each time the door's button is enabled again. */
+function gateDoor(button) {
+  const scope = button.parentNode;
+  const field = scope.querySelector('input.code');
+  const ask = () => post({ kind: 'text', button, field, scope });
+  const proto = Object.getPrototypeOf(button);
+  const { get, set } = Object.getOwnPropertyDescriptor(proto, 'disabled')
+    || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(proto), 'disabled');
+  Object.defineProperty(button, 'disabled', {
+    configurable: true,
+    get() { return get.call(this); },
+    set(v) {
+      const was = get.call(this);
+      set.call(this, v);
+      if (was && !v && !failure) ask();
+    },
+  });
+  ask();
+}
 
 // fx-stub.mjs: the haze and the ring are prompts.
 W.prompt = (kind, data, make) => {
@@ -365,7 +392,9 @@ async function loop() {
       continue;
     }
     if (main && main.done) {
-      if (main.error && !(main.error && main.error.status)) {
+      // An answer the server gave (a status) or a network the walk took away (an offline fault) is the boot's to
+      // meet, on its error screen; anything else thrown is the oracle's failure, never a screen to compare.
+      if (main.error && !main.error.status && !main.error.walkOffline) {
         return { outcome: 'failed', why: `the boot threw: ${main.error && main.error.stack ? main.error.stack : main.error}` };
       }
       return { outcome: 'finished' };

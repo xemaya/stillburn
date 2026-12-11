@@ -233,6 +233,30 @@ private func call(_ method: String, _ path: String, _ body: String?, _ status: I
     #expect(api.failures == ["request 5, GET /api/me: the tape holds no more requests"])
 }
 
+/// A call the walk's fault held back (`delayMs`, tape.mjs) answers that much later in stage time, and its `api` line
+/// comes with the answer, as on the web (review 1210-B 2). Without a clock the same tape answers at once.
+@MainActor @Test func aLateAnswerWaitsOnTheStageClock() async throws {
+    let tape = Tape(id: "T", server: FakeServerConfig(ai: false), calls: [
+        Tape.Call(method: "GET", path: "/api/me", body: nil, status: 401, response: try JSONValue.parse(#"{"error":"auth"}"#),
+                  delayMs: 5000),
+    ])
+    let clock = VirtualClock()
+    let log = RequestLog()
+    let api = TapeAPI(tape: tape, log: log, clock: clock)
+    let asked = Task { @MainActor in try await api.me() }
+    for _ in 0..<1000 where clock.pending == 0 { await Task.yield() }
+    try #require(clock.pending == 1, "the late answer is not waiting on the clock")
+    #expect(log.entries.isEmpty, "logged before it was answered")
+    #expect(clock.advance())
+    #expect(clock.now == 5000)
+    #expect(try await asked.value == nil)
+    #expect(log.entries.map(\.status) == [401])
+    #expect(api.failures.isEmpty && api.unmatched.isEmpty)
+
+    let atOnce = TapeAPI(tape: tape, log: RequestLog())
+    #expect(try await atOnce.me() == nil)
+}
+
 /// The server's ids go out as fixed UUIDs and come back as the tape's numbers; an id the phone made itself takes the
 /// next number, as tape.mjs gives it.
 @Test func idsGoOutAndComeBackAsTheTapesNumbers() async throws {

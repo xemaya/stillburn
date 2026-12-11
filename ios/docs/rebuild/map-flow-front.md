@@ -660,9 +660,11 @@ Not skipped under `?fast`; there is no accessible alternative.
 for (;;) {
   out = await askAndRead(chart, warm || {})
   again   → continue                       (turned away: back to the doors)
-  rested  → await sanctuary(); continue    (no lamp, "Not now")
+  rested  → await sanctuary(); continue    (no lamp: "Not now" at lampFor; in the app also a 402 at the lamp,
+                                            set down at the next lamp: paywall-402)
   crisis  → if (out.local) event('crisis', {where:'phone'}); await crisis(); continue
-  else    → break                          (unreachable: firstLamp ends on resting, which never resolves)
+  else    → break                          (unreachable: firstLamp ends on resting, which never resolves; in the app
+                                            it also returns, false, after a 402 set down, and askAndRead returns rested)
 }
 ```
 
@@ -679,7 +681,7 @@ for (;;) {
 9. `planAhead` (S22)
 10. `theirStar` if the route is `between` (S23)
 11. `turnAndRead` (S24); its crisis or decline returns
-12. back half: `clearing`, the mark, `firstLamp`
+12. back half: `clearing`, the mark, `firstLamp` (in the app, `firstLamp` false returns `{rested: true}`: paywall-402)
 
 `turnAway(out)` (main.js:20–24) sends `decline {where:'phone'}` only when `out.local` is set, awaits `declined(out.decline)` (S18), and returns `{again: true}`.
 

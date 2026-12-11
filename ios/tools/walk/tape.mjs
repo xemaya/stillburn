@@ -114,7 +114,8 @@ export function createNet({ base, invite, log, clock, faults = [] }) {
       let type = 'application/json';
       if (fault && fault.offline) {
         calls.push({ method, path, body: shown, status: 0, response: null, offline: true });
-        throw new TypeError('Failed to fetch');
+        // Marked, so the walk knows a boot that throws it met the walk's own fault (walk.mjs).
+        throw Object.assign(new TypeError('Failed to fetch'), { walkOffline: true });
       }
       if (fault && fault.status) {
         status = fault.status;
@@ -128,7 +129,8 @@ export function createNet({ base, invite, log, clock, faults = [] }) {
       }
       let json = null;
       try { json = text ? JSON.parse(text) : null; } catch { json = text; }
-      calls.push({ method, path, body: shown, status, response: json });
+      // A late answer says how late (review 1210-B 2): TapeAPI holds it back as long on the stage clock.
+      calls.push({ method, path, body: shown, status, response: json, ...(fault && fault.delayMs ? { delayMs: fault.delayMs } : {}) });
       return { status, text, type, line: `api ${method} ${path}${shown != null ? ` ${shown}` : ''} -> ${status}` };
     });
     chain = run.catch(() => {});
@@ -158,6 +160,7 @@ export function createNet({ base, invite, log, clock, faults = [] }) {
         const response = c.response == null ? null : JSON.parse(norm(canonicalJSON(c.response)));
         const call = { method: c.method, path: c.path, body, status: c.status, response };
         if (c.offline) call.offline = true;
+        if (c.delayMs) call.delayMs = c.delayMs;
         return call;
       }),
     };

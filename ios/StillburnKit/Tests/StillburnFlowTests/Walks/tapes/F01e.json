@@ -1,0 +1,194 @@
+{
+  "id": "F01e",
+  "sources": "0ed843a3f6ea80217ea3f3ca60930ecbf71c5e262e07dfc396b2ee44bc5c83db",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 401,
+      "response": {
+        "error": "auth"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/session",
+      "body": "{\"invite\":\"<invite>\"}",
+      "status": 201,
+      "response": {
+        "user": {
+          "id": "<id:1>",
+          "since": 1797028200000
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "id": "<id:1>",
+          "since": 1797028200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"arrive\",\"props\":{\"hour\":22}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"breath\",\"props\":{\"bucket\":\"flash\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"take\",\"props\":{\"object\":\"lamp\",\"switched\":false}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"birth\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profile",
+      "body": "{\"guardian\":\"vairocana\",\"mansion\":7}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"wipe\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"eyes\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "guardian": "vairocana",
+          "id": "<id:1>",
+          "mansion": 7,
+          "since": 1797028200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"door\",\"props\":{\"door\":\"love\",\"hit\":true}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"shadow\",\"props\":{\"door\":\"love\",\"shadow\":\"wontchoose\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    }
+  ]
+}

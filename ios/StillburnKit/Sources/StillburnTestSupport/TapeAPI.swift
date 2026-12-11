@@ -19,15 +19,21 @@
 // Each request answered is written to the RequestLog with its body as sent, raw ids included: the walk's `api` line,
 // whose ids Transcript.render numbers, as the golden numbers the server's own. Nothing is written for a call that got
 // no answer (offline, or unmatched), as on the web.
+//
+// Late answers. A call the walk's fault held back carries `delayMs` (tape.mjs): its answer, and its log entry, wait that
+// long on the stage clock, as the web waited for them (review 1210-B 2). Without a clock they come at once.
 
 import Foundation
 import StillburnRules
 import StillburnWire
+import StillburnFlow
 
 nonisolated public final class TapeAPI: StillburnAPI, @unchecked Sendable {
     private let lock = NSLock()
     private let tape: Tape
     private let log: RequestLog
+    /// The stage clock a late answer waits on.
+    private let clock: (any StageClock)?
     private var used: [Bool]
     /// Lowercased UUID -> its n in the tape's numbering.
     private var ids: [String: Int] = [:]
@@ -36,9 +42,10 @@ nonisolated public final class TapeAPI: StillburnAPI, @unchecked Sendable {
     private var problems: [String] = []
     private var asked = 0
 
-    public init(tape: Tape, log: RequestLog) {
+    public init(tape: Tape, log: RequestLog, clock: (any StageClock)? = nil) {
         self.tape = tape
         self.log = log
+        self.clock = clock
         used = Array(repeating: false, count: tape.calls.count)
     }
 
@@ -64,53 +71,53 @@ nonisolated public final class TapeAPI: StillburnAPI, @unchecked Sendable {
 
     // MARK: The contract
 
-    public func health() async throws -> HealthResponse { try value(exchange("GET", "/api/health", nil)) }
+    public func health() async throws -> HealthResponse { try await value(exchange("GET", "/api/health", nil)) }
 
     public func join(invite: String?) async throws -> SessionResponse {
-        try value(exchange("POST", "/api/session", invite.map { body(SessionRequest(invite: $0)) } ?? "{}"))
+        try await value(exchange("POST", "/api/session", invite.map { body(SessionRequest(invite: $0)) } ?? "{}"))
     }
 
     public func me() async throws -> MeResponse? {
-        let a = try exchange("GET", "/api/me", nil)
+        let a = try await exchange("GET", "/api/me", nil)
         guard (200..<300).contains(a.status) else { return nil }
         return try decode(MeResponse.self, a)
     }
 
     public func answerNotice(_ r: ConsentRequest) async throws -> ConsentResponse {
-        try value(exchange("POST", "/api/consent", body(r)))
+        try await value(exchange("POST", "/api/consent", body(r)))
     }
 
     public func setProfile(_ r: ProfileRequest) async throws {
-        let _: OKResponse = try value(exchange("POST", "/api/profile", body(r)))
+        let _: OKResponse = try await value(exchange("POST", "/api/profile", body(r)))
     }
 
-    public func restate(_ r: RestateRequest) async throws -> RestateResult { try value(exchange("POST", "/api/restate", body(r))) }
-    public func reading(_ r: ReadingRequest) async throws -> ReadingResult { try value(exchange("POST", "/api/reading", body(r))) }
-    public func lightLamp(_ r: LampRequest) async throws -> LampLitResponse { try value(exchange("POST", "/api/lamp", body(r))) }
-    public func tend(_ r: TendRequest) async throws -> TendResult { try value(exchange("POST", "/api/lamp/tend", body(r))) }
-    public func close(_ r: CloseRequest) async throws -> CloseResponse { try value(exchange("POST", "/api/lamp/close", body(r))) }
+    public func restate(_ r: RestateRequest) async throws -> RestateResult { try await value(exchange("POST", "/api/restate", body(r))) }
+    public func reading(_ r: ReadingRequest) async throws -> ReadingResult { try await value(exchange("POST", "/api/reading", body(r))) }
+    public func lightLamp(_ r: LampRequest) async throws -> LampLitResponse { try await value(exchange("POST", "/api/lamp", body(r))) }
+    public func tend(_ r: TendRequest) async throws -> TendResult { try await value(exchange("POST", "/api/lamp/tend", body(r))) }
+    public func close(_ r: CloseRequest) async throws -> CloseResponse { try await value(exchange("POST", "/api/lamp/close", body(r))) }
 
     public func verifyPurchase(_ signedTransaction: String) async throws -> VerifyResponse {
-        try value(exchange("POST", "/api/iap/verify", body(VerifyRequest(signedTransaction: signedTransaction))))
+        try await value(exchange("POST", "/api/iap/verify", body(VerifyRequest(signedTransaction: signedTransaction))))
     }
 
     public func record(_ e: FunnelEvent) async {
-        _ = try? exchange("POST", "/api/event", body(e.request))
+        _ = try? await exchange("POST", "/api/event", body(e.request))
     }
 
     public func deleteAccount() async throws {
-        let a = try exchange("POST", "/api/account/delete", body(DeleteRequest()))
+        let a = try await exchange("POST", "/api/account/delete", body(DeleteRequest()))
         if a.status == 401 || (200..<300).contains(a.status) { return }
         throw serverError(a)
     }
 
     public func logout() async throws {
-        let a = try exchange("POST", "/api/logout", "{}")
+        let a = try await exchange("POST", "/api/logout", "{}")
         guard (200..<300).contains(a.status) else { throw serverError(a) }
     }
 
     #if DEBUG
-    public func giftLamp() async throws -> GiftResponse { try value(exchange("POST", "/api/lamp/gift", "{}")) }
+    public func giftLamp() async throws -> GiftResponse { try await value(exchange("POST", "/api/lamp/gift", "{}")) }
     #endif
 
     // MARK: Matching
@@ -130,8 +137,8 @@ nonisolated public final class TapeAPI: StillburnAPI, @unchecked Sendable {
 
     /// Matches the request with the tape, writes its `api` line, and returns the answer; throws as a lost network when
     /// the tape cannot answer it.
-    private func exchange(_ method: String, _ path: String, _ sent: String?) throws -> Answer {
-        let (answer, entry) = try lock.withLock { () throws -> (Answer, RequestLog.Entry) in
+    private func exchange(_ method: String, _ path: String, _ sent: String?) async throws -> Answer {
+        let (answer, entry, delay) = try lock.withLock { () throws -> (Answer, RequestLog.Entry, Double?) in
             asked += 1
             let wire = sent.map(placeholders)
             let event = method == "POST" && path == "/api/event"
@@ -156,10 +163,16 @@ nonisolated public final class TapeAPI: StillburnAPI, @unchecked Sendable {
             let text = call.response.map { values(in: $0).canonical }
             let entry = RequestLog.Entry(method: method, path: path, headerNames: method == "GET" ? [] : ["content-type"],
                                          body: sent, status: call.status)
-            return (Answer(status: call.status, text: text), entry)
+            return (Answer(status: call.status, text: text), entry, call.delayMs)
         }
+        if let delay, let clock { try await Self.hold(clock, delay) }
         log.append(entry)
         return answer
+    }
+
+    /// Waits `ms` (real ms, as the fault gave them) on the stage clock, as FakeServer's delays do.
+    @MainActor private static func hold(_ clock: any StageClock, _ ms: Double) async throws {
+        try await clock.sleep(until: clock.now + clock.pace.stage(raw: ms))
     }
 
     /// A 2xx answer decoded, or the server's error.

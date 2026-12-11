@@ -87,7 +87,7 @@ extension Flow {
             add(sheet.main, .para(AI_NOTICE.minors))
             ways.append((button(sheet, KEEPING.read, quiet: true).button(0), .read))
         }
-        add(sheet.main, pendingLegalLinks())
+        add(sheet.main, .links(legalLinks()))
 
         add(sheet.main, .heading(KEEPING.helpMeta))
         ways.append((button(sheet, KEEPING.help).button(0), .help))
@@ -107,7 +107,7 @@ extension Flow {
     func noticeView(_ sheet: Screen) async throws -> KeepingStep {
         view(sheet)
         stage.setSheetLook(.notice)
-        _ = try await pendingNotice(sheet)
+        _ = try await notice(sheet.main, me: me, quick: true)
         stage.setSheetLook(.keeping)
         return .main
     }
@@ -174,7 +174,7 @@ extension Flow {
     func helpView(_ sheet: Screen) async throws -> KeepingStep {
         view(sheet)
         // help.js helpLines filled into the sheet's div.help.helpbox: one item (keeping.js:133-135).
-        add(sheet.main, .helpLines(pendingHelpBox(body: KEEPING.helpBody)))
+        add(sheet.main, .helpLines(await helpBox(body: KEEPING.helpBody)))
         try await clicked(button(sheet, KEEPING.back, quiet: true).button(0))
         return .main
     }

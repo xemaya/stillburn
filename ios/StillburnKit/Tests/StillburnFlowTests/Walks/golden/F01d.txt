@@ -1,0 +1,150 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  api POST /api/session {"invite":"<invite>"} -> 201
+      0  api GET /api/me -> 200
+      0  screen centred
+      0  + div.meta "Thursday · 9:30 PM · New moon"
+    700  on #1
+   1900  + p.voice "The day is over. It isn't over with you."
+   3760  hint "Tap to go on" @6160
+   7060  tap
+   7060  remove #3
+   7060  event arrive hour=21
+   7060  api POST /api/event {"name":"arrive","props":{"hour":21}} -> 200
+   7620  screen centred
+   7620  + p.voice.small "Rest your thumb on the light. Breathe in until you're full, then let go."
+   7620  + div.orb.idle
+   9480  hint "Press and hold the light" @14480
+  10080  remove #3
+  10080  update #2 div.orb
+  10080  dim #1
+  21080  breath 11000
+  21080  vanish #1 500
+  21580  event breath bucket=long
+  21580  + p.voice "You can hold on a long time. That's the trouble, isn't it?"
+  21580  api POST /api/event {"name":"breath","props":{"bucket":"long"}} -> 200
+  23440  hint "Tap to go on" @25840
+  26740  tap
+  26740  remove #5
+  27300  screen centred
+  27300  + p.voice "Take one."
+  27300  + div.objects [The lamp | The key | The red thread | The folded paper]
+  27300  + div.meta " "
+  27300  + button.btn "Take it"
+  28160  on #2
+  29360  has-lift #2
+  29360  update #3 div.meta "The lamp"
+  29360  on #4
+  30560  update #3 div.meta "The folded paper"
+  31760  take paper
+  31760  taken #2
+  31760  vanish #4 300
+  32060  vanish #1 300
+  32360  update #3 div.meta " "
+  32360  event take object=paper switched=true
+  32360  + p.voice.small "You've been carrying words you never said. They're getting heavy. You reached for the lamp first. Remember that."
+  32360  api POST /api/event {"name":"take","props":{"object":"paper","switched":true}} -> 200
+  37120  hint "Tap to go on" @39520
+  40420  tap
+  40420  remove #6
+  40420  store warm
+  40980  screen centred
+  40980  + p.voice "I see you. Now see who's been watching."
+  43240  hint "Tap to go on" @45640
+  46540  tap
+  46540  remove #2
+  47100  screen centred
+  47100  + p.voice.small "Every guardian knows its own by the night they were born. Tell it yours."
+  47100  + div.datebox [Month | Day | Year]
+  47100  + div.note "It stays on this phone."
+  47100  + button.btn "Give it"
+  48960  on #2
+  48960  on #3
+  48960  on #4
+  50460  dates 1979-01-05
+  50460  event birth
+  50460  remove #2
+  50460  + div.date-big "January 5 1979"
+  50460  vanish #3 300
+  50460  vanish #4 300
+  50460  vanish #1 500
+  50460  api POST /api/event {"name":"birth"} -> 200
+  51660  fx dissolve #5 plain words=1 at=0.5,0.33999999999999997
+  53860  fx flare #? birth at=0.5,0.33999999999999997
+  53860  remove #5
+  54760  store chart
+  54760  api POST /api/profile {"guardian":"mahasthamaprapta","mansion":26} -> 200
+  55320  screen plate-screen
+  55320  + div.plate mahasthamaprapta haze
+  55320  + p.voice.small "It has waited a long time."
+  56180  hint "Wipe away the haze" @57780
+  58064  wipe
+  58064  remove #3
+  58064  update #1 div.plate mahasthamaprapta
+  58064  event wipe
+  58064  vanish #2 400
+  58064  api POST /api/event {"name":"wipe"} -> 200
+  58464  closeup #1
+  58464  + p.voice.small "An image is only wood until its eyes are opened."
+  59964  hint "Touch its eyes" @61364
+  61164  fx flare #1 eye at=0.42719999999999997,0.365
+  62064  fx flare #1 eye at=0.5728,0.365
+  62064  eyes 2
+  62064  remove #5
+  62064  event eyes
+  62064  api POST /api/event {"name":"eyes"} -> 200
+  62664  awake #1
+  64664  unset closeup #1
+  66164  vanish #4 400
+  66564  + div.fade [h1.title "Great Strength" | div.deva "ॐ महास्थामप्राप्त"]
+  66624  on #6
+  68424  small #1
+  69324  + p.voice.small "It was me, watching. You hold on a long time. I saw. Lean on me. I have strength enough for two."
+  76184  hint "Tap to go on" @78584
+  79484  tap
+  79484  remove #8
+  79484  vanish #1 600
+  79484  vanish #7 600
+  79484  vanish #6 600
+  80084  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  80084  + div.seal "सः"
+  80944  hint "Press and hold" @82144
+  82456  hold 950
+  82456  remove #11
+  82456  stamped #10
+  82456  fx flare #10 stampSeal
+  82456  event seal
+  82456  api POST /api/event {"name":"seal"} -> 200
+  84256  store invited
+  84256  api GET /api/me -> 200
+  84816  screen centred
+  84816  + button.corner "Privacy & help"
+  84816  + p.voice "Bring me what weighs on you."
+  84816  + div.doors [Work* Love Family Myself]
+  85676  on #3
+  86876  choose -> Work
+  86876  chosen #3
+  86876  event door door=work hit=true
+  86876  vanish #2 400
+  86876  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
+  87276  + p.voice.small "I thought so."
+  89596  screen top
+  89596  + div.meta "Work"
+  89596  + p.voice.small "There's a shadow on it. Which one?"
+  89596  + div.cards [One above you | One beside you | The one within | No one. The season]
+  91456  on #3
+  92656  choose -> No one. The season
+  92656  chosen #3
+  92656  event shadow door=work shadow=season
+  92656  vanish #2 400
+  92656  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"season"}} -> 200
+  93056  + p.voice "Nothing aimed at you. The year runs against your grain."
+  94916  hint "Tap to go on" @96516
+  97416  tap
+  97416  remove #5
+  97976  screen top
+  97976  + div.anchor "No one. The season"
+  97976  + p.voice.small "Tell me. However it comes out."
+  97976  + textarea.tell max=600
+  97976  + div.note "No names needed. It stays on this phone."
+  97976  + button.btn "Give it to me"

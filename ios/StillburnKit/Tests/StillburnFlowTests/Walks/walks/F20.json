@@ -1,0 +1,61 @@
+{
+  "id": "F20",
+  "about": "The server's notice is newer than the one in the app (notice-version): the model counts as off. At the doors she is never shown the notice, her words are not sent, and the line is the phone's own (restate source local); the walk stops at the plan, where the front ends.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": {
+    "chart": {
+      "birth": "1994-03-02",
+      "natal": 15,
+      "guardian": "amitabha"
+    },
+    "warm": {
+      "bucket": "even",
+      "ms": 4200,
+      "object": "lamp",
+      "first": "lamp",
+      "switched": false
+    },
+    "invited": true
+  },
+  "server": {
+    "ai": true,
+    "model": "fake",
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true,
+    "noticeVersion": "2099-01-01",
+    "provider": "Example Model Co"
+  },
+  "oracle": "ios",
+  "launches": [
+    {
+      "answers": [
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD the matter in her words"
+        },
+        {
+          "choose": "#0"
+        }
+      ],
+      "until": "prompt:6"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD"
+  }
+}

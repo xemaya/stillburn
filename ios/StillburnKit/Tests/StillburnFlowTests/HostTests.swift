@@ -1,8 +1,10 @@
-// FlowHost on S0's placeholder boot (architecture.md 3.10; stream C's first gate): what start() runs beside the boot,
-// restart(), the scene (the cover, the live clock, err-retry, the night check, the foreground sync), dayTick (the 04:00
-// turn, the three-hour disclosure, the outbox's due records) and the purchases listener. The boot is S0's doors,
-// shadows, park: `Rig.toPark` holds the answers that reach the park, the one place to change when B's boot replaces
-// it (then walks F24b, N12b and N17 take the same paths through the host).
+// FlowHost on B's boot (architecture.md 3.10; stream C's first gate): what start() runs beside the boot, restart(),
+// the scene (the cover, the live clock, err-retry, the night check, the foreground sync), dayTick (the 04:00 turn, the
+// three-hour disclosure, the outbox's due records) and the purchases listener. Most tests launch on `Rig.keeping`: the
+// "lit" seed's account, and a phone that tended its lamp tonight, so B's boot reads /api/me, finds the lamp burning and
+// parks at rest with no prompt (`Rig.toPark` is empty); a later night tends it first (`Rig.laterNight`). A plain Rig
+// is a first launch: its boot waits on its first prompt, which those tests leave unanswered. Walks F24b, N12b and N17
+// take the same paths through the host.
 
 import Foundation
 import Testing
@@ -14,8 +16,36 @@ import StillburnWire
 /// FlowHost on a FakeServer, a FakePurchases and memory stores, on virtual time. Prompts are answered by the walk
 /// policy, as WalkRunner answers them.
 @MainActor final class Rig {
-    /// The answers that take S0's boot to its park: doors (love), shadows (the one who left), the tap.
-    static let toPark: [WalkAnswer] = [.choose("love"), .choose("left"), .tap]
+    /// The answers that take a launch to its park: none. On a `keeping` phone the boot parks at rest by itself; a
+    /// first launch's boot waits on its first prompt (the invitation's field, or the arrival).
+    static let toPark: [WalkAnswer] = []
+    /// A later night on a `keeping` phone, to its rest (as walk N03's): how it was (the same), the tap, no words for
+    /// the lamp, the hold that tends it, Rest.
+    static let laterNight: [WalkAnswer] = [.choose("same"), .tap, .text(nil), .hold(nil), .tap]
+
+    /// The "lit" seed's account (its chart, and a lamp sealed yesterday, tended once), on a phone that has been here
+    /// before: the seed's chart (mansion 0, the first guardian), the warm-up, the guardian invited, and the seed's lamp
+    /// tended tonight (night 2), on the phone and on the server alike. B's boot reads /api/me, finds that lamp burning
+    /// and parks at rest, with no prompt and no disclosure: tonight's first screen came before this launch.
+    static func keeping(start: String = "2026-12-10T21:30:00", faults: [WalkFault] = [],
+                        buys: [WalkAnswer.Buy] = []) async throws -> Rig {
+        let rig = Rig(start: start, server: FakeServerConfig(ai: false, seed: "lit"), faults: faults, buys: buys)
+        let lit = try #require(try await rig.server.me()?.litLamp)
+        let now = rig.day.now()
+        let tonight = FlowHost.civilNight(now, zone: rig.day.zone)
+        #expect(try await rig.server.tend(TendRequest(id: lit.id, day: tonight)) == .tended(night: 2, missed: false))
+        Reconcile.apply([.adopt(lit)], phone: rig.phone, outbox: rig.host.services.outbox, day: rig.day)
+        rig.phone.set {
+            $0.chart = Chart(birth: DayKey(y: 1994, m: 3, d: 2)!, natal: 0, guardian: GuardianKey.allCases[0])
+            $0.warm = Warm(bucket: .even, ms: 4200, object: .lamp, first: .lamp, switched: false)
+            $0.invited = true
+            $0.lamp?.night = 2
+            $0.lamp?.lastDay = tonight
+            $0.lamp?.lastAt = (now.timeIntervalSince1970 - 3600) * 1000
+        }
+        #expect(rig.phone.get().lamp?.id == FakeServer.seedLampID)
+        return rig
+    }
 
     let clock: VirtualClock
     let day: WalkDayClock
@@ -162,10 +192,12 @@ func said(_ stage: Stage) -> [String] {
 // MARK: start and restart
 
 @Test func startRunsTheLaunchsWorkBesideTheBoot() async throws {
-    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"))
+    let rig = try await Rig.keeping()
     let account = try #require(try await rig.server.me()?.appAccountToken)
-    // Left from the last launch: a tend the outbox kept, and a purchase the App Store still holds unfinished.
-    rig.store.save([.tend(TendRequest(id: FakeServer.seedLampID, day: today(rig)), lamp: UUID(),
+    // Left from the last launch: tonight's tend, kept by the outbox when its answer was lost, and a purchase the App
+    // Store still holds unfinished.
+    let lamp = try #require(rig.phone.get().lamp)
+    rig.store.save([.tend(TendRequest(id: FakeServer.seedLampID, day: today(rig)), lamp: lamp.local,
                           at: rig.day.now().addingTimeInterval(-3600))])
     let bought = rig.shop.make(.one, account: account)
     rig.shop.leaveUnfinished(bought)
@@ -173,8 +205,10 @@ func said(_ stage: Stage) -> [String] {
     await rig.launch()
     #expect(rig.failure == nil)
     #expect(rig.host.parked, "the boot ran to its park beside the launch's work")
-    #expect(rig.requests(since: mark) == ["POST /api/lamp/tend", "POST /api/iap/verify"],
+    let sent = rig.requests(since: mark)
+    #expect(sent.filter { $0 != "GET /api/me" } == ["POST /api/lamp/tend", "POST /api/iap/verify"],
             "the outbox first, then the unfinished purchases; under the invite policy no session is made")
+    #expect(sent.filter { $0 == "GET /api/me" }.count == 1, "the boot's own read, beside them")
     #expect(rig.store.load().isEmpty)
     #expect(rig.shop.finished == [bought.transactionID])
     let who = try #require(rig.server.currentAccount)
@@ -185,20 +219,25 @@ func said(_ stage: Stage) -> [String] {
 @Test func underTheOpenPolicyTheAccountIsMadeAtLaunchAndKept() async throws {
     let rig = Rig(server: FakeServerConfig(ai: false, session: "open"))
     await rig.launch()
-    #expect(rig.requests() == ["POST /api/session", "GET /api/me"])
+    // The boot's own read finds the account: the server here answers the join before the boot's read is sent. On a
+    // real network the two race (a gap to close before .open ships).
+    #expect(rig.requests() == ["POST /api/session", "GET /api/me", "GET /api/me"],
+            "the account made at launch and read, then the boot's own read")
     #expect(rig.host.flow.me != nil && rig.tokens.load() != nil)
+    #expect(rig.posted.last?.ask.kind == "tap", "a first launch: the boot waits on the arrival, not on the gate")
     let old = rig.host.flow
     let mark = rig.log.entries.count
     rig.answers = Rig.toPark
     await rig.host.restart()
     await rig.settleRelaunched(from: old)
-    #expect(rig.requests(since: mark) == ["GET /api/me"], "the stored token is still known: no second account")
+    #expect(rig.requests(since: mark) == ["GET /api/me", "GET /api/me"],
+            "the stored token is still known: no second account; the launch reads it, and so does the boot")
     #expect(rig.server.accounts == 1 && rig.host.flow.me != nil)
     await rig.end()
 }
 
 @Test func aRestartClearsTheStageAndRunsTheLaunchAgain() async throws {
-    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"))
+    let rig = try await Rig.keeping()
     await rig.launch()
     let old = rig.host.flow
     // A tend that failed in this launch: the next launch tries it again at once.
@@ -210,14 +249,14 @@ func said(_ stage: Stage) -> [String] {
     await rig.settleRelaunched(from: old)
     #expect(rig.host.flow !== old && rig.host.parked && !rig.host.restarting && rig.host.main != nil)
     #expect(rig.said.filter { $0 == "relaunch" }.count == 1)
-    #expect(rig.posted.filter { $0.ask.kind == "choose" }.count == 4, "doors and shadows, once in each launch")
-    #expect(rig.requests(since: mark) == ["POST /api/lamp/tend"])
+    #expect(rig.posted.filter { $0.ask.kind == "parked" }.count == 2, "the rest, once in each launch")
+    #expect(rig.requests(since: mark).sorted() == ["GET /api/me", "POST /api/lamp/tend"], "the tend; the boot's read")
     #expect(rig.store.load().isEmpty)
     await rig.end()
 }
 
-@Test func aRestartAskedFromInsideTheLaunchHappensOnce() async {
-    let rig = Rig()
+@Test func aRestartAskedFromInsideTheLaunchHappensOnce() async throws {
+    let rig = try await Rig.keeping()
     await rig.launch()
     let old = rig.host.flow
     rig.answers = Rig.toPark
@@ -303,14 +342,16 @@ func said(_ stage: Stage) -> [String] {
 }
 
 @Test func returningToActiveFlushesResendsReadsMeAndReconciles() async throws {
-    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"))
+    let rig = try await Rig.keeping()
     let account = try #require(try await rig.server.me()?.appAccountToken)
     await rig.launch()
     let old = rig.host.flow
-    #expect(rig.phone.get().lamp == nil, "the launch does not reconcile: the boot reads /api/me itself")
+    #expect(rig.phone.get().lamp?.id == FakeServer.seedLampID, "the boot read /api/me and reconciled at launch")
     rig.host.scene(.inactive)
     rig.host.scene(.background)
-    // While away: a profile call failed, and a purchase made on the App Store was left unfinished.
+    // While away: the phone lost its lamp, a profile call failed, and a purchase made on the App Store was left
+    // unfinished.
+    rig.phone.set { $0.lamp = nil }
     rig.host.services.outbox.enqueue(.profile(ProfileRequest(mansion: 11, guardian: .acala), at: rig.day.now()))
     let bought = rig.shop.make(.one, account: account)
     rig.shop.leaveUnfinished(bought)
@@ -332,7 +373,7 @@ func said(_ stage: Stage) -> [String] {
 /// close fails again (a 500, kept) and /api/me still shows the lamp lit: it is not adopted back, since the phone did not
 /// lose it. Once the close lands, nothing is archived twice.
 @Test func aLampLetGoWhileItsCloseWaitsIsNotAdoptedOnTheReturn() async throws {
-    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"), faults: [WalkFault(call: "close", status: 500)])
+    let rig = try await Rig.keeping(faults: [WalkFault(call: "close", status: 500)])
     await rig.launch()
     let lit = try #require(try await rig.server.me()?.litLamp)
     for n in 1...6 {
@@ -397,7 +438,7 @@ func said(_ stage: Stage) -> [String] {
 /// The return waits for a flush already running (the minute tick's), so /api/me is read after the outbox's turn
 /// (merge review 8), not beside it.
 @Test func theReturnWaitsForAFlushAlreadyRunning() async throws {
-    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"), faults: [WalkFault(call: "profile", delayMs: 5000)])
+    let rig = try await Rig.keeping(faults: [WalkFault(call: "profile", delayMs: 5000)])
     await rig.launch()
     rig.host.services.outbox.enqueue(.profile(ProfileRequest(mansion: 11, guardian: .acala), at: rig.day.now()), tried: false)
     let mark = rig.log.entries.count
@@ -412,8 +453,8 @@ func said(_ stage: Stage) -> [String] {
     await rig.end()
 }
 
-@Test func anErrorScreenStartsTheLaunchAgainOnTheReturn() async {
-    let rig = Rig()
+@Test func anErrorScreenStartsTheLaunchAgainOnTheReturn() async throws {
+    let rig = try await Rig.keeping()
     await rig.launch()
     let stage = rig.host.stage
     let old = rig.host.flow
@@ -427,30 +468,35 @@ func said(_ stage: Stage) -> [String] {
     await rig.settleRelaunched(from: old)
     #expect(rig.said.filter { $0 == "relaunch" }.count == 1)
     #expect(!stage.showsError && rig.host.parked)
-    #expect(!rig.requests(since: mark).contains("GET /api/me"), "err-retry relaunches; it is not the foreground sync")
+    #expect(rig.requests(since: mark).filter { $0 == "GET /api/me" }.count == 1,
+            "only the new launch's own read: err-retry relaunches; it is not the foreground sync")
     await rig.end()
 }
 
-@Test func aParkedFlowStartsAgainWhenTheNightTurnedWhileAway() async {
-    let rig = Rig()
+@Test func aParkedFlowStartsAgainWhenTheNightTurnedWhileAway() async throws {
+    let rig = try await Rig.keeping()
     await rig.launch()
     let old = rig.host.flow
     rig.host.scene(.background)
     rig.day.tick(to: WalkDayClock.time("04:30")!)
     let mark = rig.log.entries.count
-    rig.answers = Rig.toPark
+    rig.answers = Rig.laterNight
     rig.host.scene(.active)
     await rig.settleRelaunched(from: old)
+    #expect(rig.failure == nil)
     #expect(rig.host.flow !== old && rig.host.parked)
     #expect(rig.said.filter { $0 == "relaunch" }.count == 1)
-    #expect(!rig.requests(since: mark).contains("GET /api/me"))
+    #expect(rig.requests(since: mark).filter { $0 == "GET /api/me" }.count == 1,
+            "only the new launch's own read, before it tends the lamp: the foreground sync does not run")
+    #expect(rig.phone.get().lamp?.night == 3)
     await rig.end()
 }
 
-@Test func theSameNightOrAnOpenPromptIsNotStartedAgain() async {
+@Test func theSameNightOrAnOpenPromptIsNotStartedAgain() async throws {
     // Away past midnight but back before 04:00: the same civil night, so the foreground sync runs instead.
-    let rig = Rig()
+    let rig = try await Rig.keeping()
     await rig.launch()
+    #expect(rig.host.parked)
     let old = rig.host.flow
     rig.host.scene(.background)
     rig.day.tick(to: WalkDayClock.time("03:30")!)
@@ -458,7 +504,7 @@ func said(_ stage: Stage) -> [String] {
     rig.host.scene(.active)
     await rig.settle()
     #expect(rig.host.flow === old && !rig.said.contains("relaunch"))
-    #expect(rig.requests(since: mark) == ["GET /api/me"], "resume-active reads /api/me (here without a session: 401)")
+    #expect(rig.requests(since: mark) == ["GET /api/me"], "resume-active reads /api/me")
     await rig.end()
 
     // A flow waiting on a prompt, not parked, is never started again, whatever the night.
@@ -476,17 +522,18 @@ func said(_ stage: Stage) -> [String] {
 
 // MARK: The minute tick
 
-@Test func theFourOClockTurnStartsAParkedFlowAgain() async {
-    let rig = Rig()
+@Test func theFourOClockTurnStartsAParkedFlowAgain() async throws {
+    let rig = try await Rig.keeping()
     await rig.launch()
     let old = rig.host.flow
     rig.tick("23:59")
     rig.tick("03:59")
     await rig.settle()
     #expect(rig.host.flow === old, "until 04:00 it is still the night of the 10th")
-    rig.answers = Rig.toPark
+    rig.answers = Rig.laterNight
     rig.tick("04:00")
     await rig.settleRelaunched(from: old)
+    #expect(rig.failure == nil)
     #expect(rig.host.flow !== old && rig.host.parked)
     #expect(rig.said.filter { $0.hasPrefix("tick") || $0 == "relaunch" } == ["tick 23:59", "tick 03:59", "tick 04:00", "relaunch"])
     // The new launch began in the night of the 11th: the next tick leaves it be.
@@ -508,11 +555,12 @@ func said(_ stage: Stage) -> [String] {
     await rig.end()
 }
 
-@Test func theDisclosureIsRaisedAgainAfterThreeHoursInOneSitting() async {
-    let rig = Rig(start: "2026-12-10T18:00:00")
+@Test func theDisclosureIsRaisedAgainAfterThreeHoursInOneSitting() async throws {
+    let rig = try await Rig.keeping(start: "2026-12-10T18:00:00")
     await rig.launch()
     let stage = rig.host.stage
-    #expect(stage.disclosureAt == nil, "S0's boot raises none")
+    #expect(rig.host.parked)
+    #expect(stage.disclosureAt == nil, "a launch that opens at rest on the lamp tended tonight raises none")
     rig.tick("19:00")
     // A script raises it on a night's first screen; the host sees it at its next tick.
     stage.raiseDisclosure()
@@ -535,10 +583,11 @@ func said(_ stage: Stage) -> [String] {
     await rig.end()
 }
 
-@Test func aReturnToActiveBeginsANewSitting() async {
-    let rig = Rig(start: "2026-12-10T18:00:00")
+@Test func aReturnToActiveBeginsANewSitting() async throws {
+    let rig = try await Rig.keeping(start: "2026-12-10T18:00:00")
     await rig.launch()
     let stage = rig.host.stage
+    #expect(rig.host.parked && stage.disclosureAt == nil)
     rig.tick("20:00")
     rig.host.scene(.background)
     rig.host.scene(.active)
@@ -550,8 +599,8 @@ func said(_ stage: Stage) -> [String] {
     await rig.end()
 }
 
-@Test func aTickSendsWhatTheOutboxHasDue() async {
-    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"))
+@Test func aTickSendsWhatTheOutboxHasDue() async throws {
+    let rig = try await Rig.keeping()
     await rig.launch()
     let mark = rig.log.entries.count
     rig.tick("21:40")

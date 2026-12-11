@@ -19,11 +19,11 @@
     },
     {
       "id": "paywall-402",
-      "what": "lightLamp 402 goes to the paywall, then retries (the web keeps the lamp on the phone). A 402 on /api/reading stays as the web: the phone's own reading, then the lamp's 402.",
+      "what": "lightLamp 402 goes to the paywall, then retries (the web keeps the lamp on the phone). A 402 on /api/reading stays as the web: the phone's own reading, then the lamp's 402. A set-down after a lightLamp 402 ('Not now') rests: the sanctuary, then the doors.",
       "why": "The ledger is the server's.",
       "where": "lamp (B)",
       "transcript": true,
-      "walks": []
+      "walks": ["F14b"]
     },
     {
       "id": "storekit-shop",
@@ -31,7 +31,7 @@
       "why": "paywall.js: in the app, the two packs are bought here with StoreKit.",
       "where": "paywall, lamp shop (B); PurchaseCoordinator (C); walks P01-P07 (R4)",
       "transcript": true,
-      "walks": ["P01", "P02", "P03", "P04", "P05", "P06", "P07"]
+      "walks": ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "N07"]
     },
     {
       "id": "erase-wipe",
@@ -81,7 +81,7 @@
       "why": "Kill safety.",
       "where": "lamp (B), outbox (C)",
       "transcript": true,
-      "walks": []
+      "walks": ["F01", "F02", "F03", "F04", "F05", "F06", "F13a", "F13b", "F17a", "F17b", "F17c", "F17d", "F17e", "F17f", "N01", "N02", "N03", "N04", "N05", "N07", "N08", "N09", "N10", "N12", "N13", "N15"]
     },
     {
       "id": "outbox",
@@ -97,7 +97,7 @@
       "why": "Reinstall, lost answers.",
       "where": "Reconcile (C), main (B)",
       "transcript": true,
-      "walks": []
+      "walks": ["N08"]
     },
     {
       "id": "resume-active",
@@ -129,7 +129,7 @@
       "why": "Contract S1.",
       "where": "Flow.aiAllowed (S0, B)",
       "transcript": true,
-      "walks": []
+      "walks": ["F20"]
     },
     {
       "id": "help-storefront",
@@ -145,7 +145,7 @@
       "why": "Native.",
       "where": "main (B) for the tap, FlowHost (C) for the foreground (R5)",
       "transcript": true,
-      "walks": []
+      "walks": ["F24b"]
     },
     {
       "id": "menu-everywhere",
@@ -178,7 +178,7 @@
       "id": "disclosure",
       "what": "A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording COPY-PENDING (Q13, D8). Drawn by the chrome from stage.disclosureAt until stage.disclosureEnd (her first answer to a prompt opened after the raise), so goldens stay the web's.",
       "why": "map-requirements 2.3 (state laws on companion chatbots; doc 14 6.3 #2; doc 12 9).",
-      "where": "Stage.raiseDisclosure at nightly and returnVow (C, Lamp.swift) and by the three-hour timer (FlowHost); Stage.answer ends it; the line (D, Chrome); walk N17 (R19)",
+      "where": "Stage.raiseDisclosure at nightly and returnVow (C, Lamp.swift), at boot on the first screen of a launch with no lamp and on the doors of a night whose lamp closed at launch (B, Boot.swift), and by the three-hour timer (FlowHost); Stage.answer ends it; the line (D, Chrome); walk N17 (R19)",
       "kind": "view",
       "transcript": false,
       "walks": ["N17"],

@@ -22,10 +22,13 @@ nonisolated public struct Tape: Sendable, Equatable, Decodable {
         public let response: JSONValue?
         /// The fetch failed as a lost network fails it: there was no answer.
         public let offline: Bool?
+        /// The walk's fault held the answer back this long (ms): it arrives that much later (TapeAPI).
+        public let delayMs: Double?
 
-        public init(method: String, path: String, body: String?, status: Int, response: JSONValue?, offline: Bool? = nil) {
+        public init(method: String, path: String, body: String?, status: Int, response: JSONValue?, offline: Bool? = nil,
+                    delayMs: Double? = nil) {
             self.method = method; self.path = path; self.body = body; self.status = status
-            self.response = response; self.offline = offline
+            self.response = response; self.offline = offline; self.delayMs = delayMs
         }
 
         /// `POST /api/event`: fire and forget on both sides, so it may be asked for out of the tape's order (TapeAPI).

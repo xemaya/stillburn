@@ -1,0 +1,74 @@
+{
+  "id": "F01l",
+  "about": "AI off, the first run from the door to tell: the door family, the shadow season. Christmas Eve: family is guessed; breath 11000 ms, the paper taken after the lamp, born 2003-06-15.",
+  "start": "2026-12-24T21:30:00",
+  "zone": "America/Los_Angeles",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 11000
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "paper",
+            "first": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "2003-06-15"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "family"
+        },
+        {
+          "choose": "season"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

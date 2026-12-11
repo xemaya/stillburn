@@ -1,0 +1,74 @@
+{
+  "id": "F01p",
+  "about": "AI off, the first run from the door to tell: the door myself, the shadow season. Saturday evening: myself is guessed; breath 11000 ms, the paper taken after the lamp, born 1998-09-23.",
+  "start": "2026-12-12T20:00:00",
+  "zone": "America/Chicago",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 11000
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "paper",
+            "first": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1998-09-23"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "myself"
+        },
+        {
+          "choose": "season"
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "prompt:15"
+    }
+  ]
+}

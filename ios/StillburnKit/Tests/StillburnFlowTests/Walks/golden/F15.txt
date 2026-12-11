@@ -1,0 +1,30 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  screen centred
+      0  + div.meta "Stillburn"
+      0  + p.voice "This door opens by invitation."
+      0  + input max=12
+      0  + div.note " "
+      0  + button.btn "Enter"
+   2360  text "NOT-A-CODE"
+   2360  api POST /api/session {"invite":"NOT-A-CODE"} -> 429
+   2360  update #4 div.note "Too many tries. Wait a little, then try again."
+   3860  text "NOT-A-CODE"
+   3860  api POST /api/session {"invite":"NOT-A-CODE"} -> 403
+   3860  update #4 div.note "That one doesn't open it."
+   5360  text "<invite>"
+   5360  api POST /api/session {"invite":"<invite>"} -> 201
+   5360  api GET /api/me -> 200
+   5920  screen centred
+   5920  + div.meta "Thursday · 9:30 PM · New moon"
+   6620  on #1
+   7820  + p.voice "The day is over. It isn't over with you."
+   9680  hint "Tap to go on" @12080
+  12980  tap
+  12980  remove #3
+  12980  event arrive hour=21
+  12980  api POST /api/event {"name":"arrive","props":{"hour":21}} -> 200
+  13540  screen centred
+  13540  + p.voice.small "Rest your thumb on the light. Breathe in until you're full, then let go."
+  13540  + div.orb.idle
+  15400  hint "Press and hold the light" @20400
