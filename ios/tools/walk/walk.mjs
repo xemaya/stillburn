@@ -14,7 +14,7 @@ import { Clock, hhmm, localEpoch } from './clock.mjs';
 import { createShim, createStorage, PHONE_KEY } from './shim.mjs';
 import { installLunarShim } from './lunar-shim.mjs';
 import { createNet } from './tape.mjs';
-import { fmt, isControl, kindOf, steps } from './policy/index.mjs';
+import { back, fmt, isControl, kindOf, steps } from './policy/index.mjs';
 import { calendarPath, sourcesHash } from './sources.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +56,8 @@ const W = {
   knots: new Map(),
   flags: {},
   fx: (text) => log(`fx ${text}`),
+  // policy/back.mjs, for its stand-ins of fx-stub.mjs effects.
+  back,
 };
 globalThis.__walk = W;
 
@@ -152,10 +154,14 @@ const open = new Set();
 let inHold = false;
 const ctx = {
   shim,
+  clock,
   log,
   fail,
   press: (el, type, init = {}) => shim.dispatch(el, type, { pointerId: 1, ...init }),
+  post: (p) => post(p),
+  close: (p) => close(p),
 };
+W.ctx = ctx;
 
 const close = (p) => {
   p.closed = true;
@@ -170,6 +176,7 @@ function post(p) {
   if (stopAt != null && posted >= stopAt) return p;
   while (answers.length && isControl(answers[0])) {
     const c = answers.shift();
+    if (back.control?.(c, p, ctx)) continue;
     fail(`control step ${kindOf(c)} is not ported to the oracle yet`);
     return p;
   }
@@ -266,9 +273,12 @@ W.ui = {
 };
 
 // The gestures the web listens for itself (opening.js, clearing.js, mark.js): a prompt when the listener goes on.
+// policy/back.mjs is asked first, so the back half can claim an element by its context.
 shim.hooks.listener.push((el, type) => {
   if (inHold) return;
-  if (type === 'pointerdown' && is(el, 'div', 'orb-hit')) post({ kind: 'breath', el });
+  const claimed = back.listen?.(el, type, ctx);
+  if (claimed) post(claimed);
+  else if (type === 'pointerdown' && is(el, 'div', 'orb-hit')) post({ kind: 'breath', el });
   else if (type === 'click' && is(el, 'button', 'obj')) {
     const grid = el.parentNode;
     if (grid._asked) return;

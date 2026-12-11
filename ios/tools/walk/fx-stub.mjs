@@ -6,6 +6,8 @@
 // a ring's star, or a point in an item's (or the screen's) unit square.
 
 const W = () => globalThis.__walk;
+/** policy/back.mjs may stand in for any effect here, by name (policy/index.mjs). */
+const theirs = (name) => W()?.back?.fx?.[name];
 
 // FlareUse (FX.swift): r, colour and duration of every flare the web makes.
 const FLARES = [
@@ -20,6 +22,7 @@ const DISSOLVES = { 2200: 'plain', 1900: 'gift', 2000: 'vow' };
 export const reduceMotion = Boolean(globalThis.__walk?.reduced);
 
 export function startDust() {
+  if (theirs('startDust')) return theirs('startDust')(...arguments);
   W().fx('dust true');
 }
 
@@ -35,6 +38,7 @@ function landing(x, y) {
 }
 
 export function flare(x, y, { color = '#FFF4DE', r = 30, ms = 1100 } = {}) {
+  if (theirs('flare')) return theirs('flare')(...arguments);
   const w = W();
   const hit = FLARES.find(([, fr, fc, fm]) => fr === r && fc === color && fm === ms);
   let use = hit ? hit[0] : `r${r}${color}${ms}`;
@@ -45,6 +49,7 @@ export function flare(x, y, { color = '#FFF4DE', r = 30, ms = 1100 } = {}) {
 }
 
 export function embers(x0, x1, y, n = 6) {
+  if (theirs('embers')) return theirs('embers')(...arguments);
   const w = W();
   const at = w.shim.pointAt(x0, y);
   w.fx(`embers ${at?.item ? w.shim.ref(at.item) : '#?'} ${n}`);
@@ -56,6 +61,7 @@ export function embers(x0, x1, y, n = 6) {
  * stagger.
  */
 export function dissolveToPoint(el, target, { color = '#F6ECD8', ms = 2200 } = {}) {
+  if (theirs('dissolveToPoint')) return theirs('dissolveToPoint')(...arguments);
   const w = W();
   const style = DISSOLVES[ms] || `ms${ms}`;
   const item = w.shim.itemOf(el);
@@ -77,6 +83,7 @@ export function dissolveToPoint(el, target, { color = '#F6ECD8', ms = 2200 } = {
 }
 
 export function scattered(center, n = 70) {
+  if (theirs('scattered')) return theirs('scattered')(...arguments);
   const w = W();
   const at = w.shim.pointAt(center.x, center.y);
   w.fx(`scattered ${at?.item ? w.shim.ref(at.item) : '#?'}`);
@@ -91,6 +98,7 @@ export function scattered(center, n = 70) {
 
 /** The haze over the plate: a `wipe` prompt. Resolves 900 ms after enough of it is gone (fx.js finish). */
 export function haze(canvas, need = 0.55) {
+  if (theirs('haze')) return theirs('haze')(...arguments);
   const w = W();
   return w.prompt('wipe', { el: canvas, need }, (p) => new Promise((resolve) => {
     p.finish = () => {
@@ -102,6 +110,7 @@ export function haze(canvas, need = 0.55) {
 
 /** The knot: drawn by the hold that loosens it. */
 export function knot(canvas) {
+  if (theirs('knot')) return theirs('knot')(...arguments);
   const w = W();
   const it = w.shim.itemOf(canvas);
   w.knots.set(canvas, it);
@@ -110,6 +119,7 @@ export function knot(canvas) {
 
 /** The ring of 27. Index i sits at the top when the ring is turned to i (fx.js angleFor). */
 export function ring({ natal, small = false, labels = true }) {
+  if (theirs('ring')) return theirs('ring')(...arguments);
   const w = W();
   const { document } = w.env;
   const step = 360 / 27;

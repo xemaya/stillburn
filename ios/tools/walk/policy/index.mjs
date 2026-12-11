@@ -29,8 +29,28 @@
 //   ring      down at posted + 600; let go at posted + 1000 at the walk's speed (deg/ms)
 //   swipe     down at posted + 600, then up 10 px a frame: away at the first move past 70 px (the 8th)
 
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 export const FRAME_MS = 16;
 const CONTROL = new Set(['sheet', 'approve', 'phase', 'tick']);
+
+// The back half's gestures (stream C: reading, clearing, mark, lamp, keeping) are planned in policy/back.mjs, loaded
+// here when the file exists, so the back never edits this file. Every export is optional:
+//
+//   steps(p, a, ctx)      the timed actions for an answer this file cannot plan: a prompt kind it has no case for, or an
+//                         answer of another kind than the prompt (a fold, such as theirStar's `dates` on a choose).
+//                         Undefined leaves the answer to this file, which then fails the walk.
+//   listen(el, type, ctx) a prompt ({ kind, ... }) to post when the web listens for `type` on `el` itself. Asked before
+//                         the front's own gestures (walk.mjs), so the back can claim an element by its context.
+//   control(a, p, ctx)    a control answer (sheet, approve, phase, tick), applied when prompt `p` is posted; true when
+//                         applied. The walk fails on a control nothing applies.
+//   fx                    stand-ins for fx-stub.mjs effects, by name ({ knot(canvas) {...} }), called with the effect's
+//                         own arguments.
+//
+// `ctx` is the one walk.mjs gives every policy: shim, clock, log, fail, press, and post(p) and close(p) for prompts.
+const BACK = new URL('./back.mjs', import.meta.url);
+export const back = existsSync(fileURLToPath(BACK)) ? await import(BACK.href) : {};
 
 /** The kind an answer is for: its one key. */
 export const kindOf = (a) => (a && typeof a === 'object' ? Object.keys(a)[0] : String(a));
@@ -76,12 +96,17 @@ export function wipeMoves(need) {
 }
 
 /**
- * The timed actions that answer prompt `p` with answer `a`. `ctx`: `shim` (the DOM), `log`, `fail` (ends the walk with
- * a message), and `press(el, type, init)` (a pointer event on an element). Every action is `{at, act}`.
+ * The timed actions that answer prompt `p` with answer `a`. `ctx`: `shim` (the DOM), `clock`, `log`, `fail` (ends the
+ * walk with a message), `press(el, type, init)` (a pointer event on an element), and `post(p)` and `close(p)`. Every
+ * action is `{at, act}`.
  */
 export function steps(p, a, ctx) {
   const kind = kindOf(a);
-  if (kind !== p.kind) throw new PolicyError(`expected ${kind}, prompt was ${p.kind}`);
+  if (kind !== p.kind) {
+    const folded = back.steps?.(p, a, ctx);
+    if (folded) return folded;
+    throw new PolicyError(`expected ${kind}, prompt was ${p.kind}`);
+  }
   const { shim, log, fail } = ctx;
   const click = (b, what) => {
     if (!b) return fail(`${what}: no button`);
@@ -231,7 +256,10 @@ export function steps(p, a, ctx) {
       return out;
     }
 
-    default:
+    default: {
+      const theirs = back.steps?.(p, a, ctx);
+      if (theirs) return theirs;
       throw new PolicyError(`no walk policy for ${p.kind} yet`);
+    }
   }
 }

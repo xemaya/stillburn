@@ -64,5 +64,16 @@ Events may arrive late. Every other request keeps the tape's order, and an unmat
 `policy/index.mjs` holds the dwell times and gestures. Change it together with `WalkPolicy.swift` and
 `WalkPolicy+Gestures.swift`.
 
+The back half's gestures (reading, clearing, mark, lamp and keeping) go in `policy/back.mjs`, which belongs to the
+back scripts' stream. `policy/index.mjs` loads it when the file exists, so the back never edits the front's files.
+It may export any of these hooks:
+
+- `steps`: plans an answer the front cannot plan;
+- `listen`: claims a listener the web adds;
+- `control`: applies a control answer;
+- `fx`: stands in for an effect of `fx-stub.mjs`.
+
+The comment at the top of `policy/index.mjs` gives each hook's arguments.
+
 A gesture the shim cannot drive makes its walk `oracle: "ios"`. Its golden is then reviewed by hand, and the walk is
 listed as an `oracle-gap`.
