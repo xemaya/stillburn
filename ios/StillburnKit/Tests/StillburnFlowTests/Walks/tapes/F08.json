@@ -1,6 +1,6 @@
 {
   "id": "F08",
-  "sources": "dabfaa61d0cd273297ec177d0c739b6eef442feb8b2e4d707444a84e9336521d",
+  "sources": "94fce351598df50d7ed8a9e62a3d1e72dcf8e145651886e9936144488e23c944",
   "server": {
     "ai": true,
     "model": "crisis",
@@ -103,6 +103,24 @@
     },
     {
       "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"appear\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/profile",
       "body": "{\"guardian\":\"amitabha\",\"mansion\":15}",
       "status": 200,
@@ -113,7 +131,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"wipe\"}",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
         "ok": true
@@ -122,16 +140,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"eyes\"}",
-      "status": 200,
-      "response": {
-        "ok": true
-      }
-    },
-    {
-      "method": "POST",
-      "path": "/api/event",
-      "body": "{\"name\":\"seal\"}",
+      "body": "{\"name\":\"ask\"}",
       "status": 200,
       "response": {
         "ok": true
@@ -199,7 +208,7 @@
       "response": {
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -257,7 +266,7 @@
         "appAccountToken": "<acct>",
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -317,6 +326,24 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"ask\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/me",
       "body": null,
@@ -330,7 +357,7 @@
         "appAccountToken": "<acct>",
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -399,48 +426,12 @@
       }
     },
     {
-      "method": "GET",
-      "path": "/api/me",
-      "body": null,
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
-        "ai": {
-          "on": true,
-          "provider": "Example Model Co",
-          "version": "ai-2026-12-09"
-        },
-        "appAccountToken": "<acct>",
-        "consent": {
-          "ai": true,
-          "at": 1796956292036,
-          "current": true,
-          "granted": true,
-          "health": true,
-          "provider": "Example Model Co",
-          "version": "ai-2026-12-09"
-        },
-        "lamps": [],
-        "model": true,
-        "user": {
-          "guardian": "amitabha",
-          "id": "<id:1>",
-          "mansion": 15,
-          "since": 1796956200000
-        },
-        "wallet": {
-          "balance": 1,
-          "bought": 0,
-          "free": 1,
-          "gift": true,
-          "given": 0,
-          "products": [
-            "stillburn.lamp.one",
-            "stillburn.lamp.three"
-          ],
-          "purchases": true,
-          "refunded": 0,
-          "used": 0
-        }
+        "ok": true
       }
     }
   ]

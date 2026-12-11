@@ -47,16 +47,13 @@
           "dates": "1998-09-23"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "myself"
@@ -68,7 +65,7 @@
           "tap": {}
         }
       ],
-      "until": "prompt:15"
+      "until": "prompt:14"
     }
   ]
 }

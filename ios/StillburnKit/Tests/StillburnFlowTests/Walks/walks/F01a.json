@@ -46,16 +46,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "work"
@@ -67,7 +64,7 @@
           "tap": {}
         }
       ],
-      "until": "prompt:15"
+      "until": "prompt:14"
     }
   ]
 }

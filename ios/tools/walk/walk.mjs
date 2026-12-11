@@ -236,6 +236,13 @@ W.ui = {
     const done = orig(...args);
     const buttons = pairs.map(([b]) => b);
     const scope = scopeOf(buttons[0]);
+    // asking.js tell: her words and "Give it", or "Not tonight" (51d7779). It is the field's prompt, as in Swift
+    // (Ask.field), whose answer with nothing is the way back.
+    const field = scope.querySelector('textarea.tell');
+    if (field && pairs.length === 2 && pairs[0][1] === true && pairs[1][1] === false) {
+      post({ kind: 'text', button: buttons[0], away: buttons[1], field, scope });
+      return done;
+    }
     const kind = scope.querySelector('div.notice-body') ? 'notice' : 'choose';
     post({ kind, buttons, labels: buttons.map(labelOf), values: pairs.map(([, v]) => walkName(v)), scope });
     return done;
@@ -329,12 +336,59 @@ W.answered = (p, v) => {
   if (p.kind === 'ring') log(`ring ${fmt(v)}`);
   close(p);
 };
-// lamp.js resting(): `return new Promise(() => {})`.
+// The park: the main screen with nothing to pick (a lamp lit tonight), where home.js waits on a choice that never
+// comes.
 W.park = () => {
   log('park');
   parked = true;
   post({ kind: 'parked' });
   return new Promise(() => {});
+};
+// home.js, once tonight's line is said (loader.mjs): a click on its one way on, or the park.
+W.home = (ask, row) => {
+  const button = ask || row;
+  if (!button) return W.park();
+  post({ kind: 'clicked', button, label: labelOf(button), scope: scopeOf(button) });
+  return null;
+};
+// home.js the dust's hint: its line now, with the time it shows (ui.js hint writes the same).
+W.hintAt = (el, text, ms) => shim.hintLine(el, text, fmt(clock.now + ms));
+/**
+ * dust.js dustOn. Thick dust (no drift) is a `dust` prompt: the policy's taps clear it, and its field is done when the
+ * prompt is answered. A few specks (drift) fall by themselves `drift` ms later, with no prompt. left() is 1 until it
+ * has fallen, 0 after; stop() ends it unanswered.
+ */
+W.dustOn = (card, _surface, level, { drift = 0 } = {}) => {
+  let resolveDone;
+  const done = new Promise((r) => { resolveDone = r; });
+  let fallen = false;
+  let stopped = false;
+  let timer = 0;
+  const p = drift ? null : { kind: 'dust', card, level };
+  const fall = () => {
+    if (fallen || stopped) return;
+    fallen = true;
+    if (p) {
+      log('dust');
+      close(p);
+    }
+    resolveDone();
+  };
+  if (p) {
+    p.finish = fall;
+    post(p);
+  } else {
+    timer = clock.setTimeout(fall, drift);
+  }
+  return {
+    done,
+    stop: () => {
+      stopped = true;
+      clock.clearTimeout(timer);
+      if (p && !p.closed) close(p);
+    },
+    left: () => (fallen ? 0 : 1),
+  };
 };
 // main.js: `boot().catch(...)`, the launch's main task.
 W.main = (p) => ({

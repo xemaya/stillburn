@@ -30,7 +30,11 @@ then works through these steps:
    - a one-line prologue gives the web modules the walk's browser bindings;
    - `fx.js` is swapped for `fx-stub.mjs`;
    - the `ui.js` primitives are wrapped, so every prompt and hint is seen;
-   - lamp.js `resting()` becomes the park;
+   - `home.js` asks the walk once tonight's line is said: a click on the ask button, or on the lamp row when the
+     lamp is due; with neither (a lamp lit tonight), that moment is the park. Its dust hint writes the line a
+     `ui.js` hint writes, and is not put up once she has learned it;
+   - `dust.js` `dustOn` is the walk's: thick dust is a `dust` prompt, done when the policy answers it, and a few
+     specks fall by themselves when their drift runs out;
    - the server's modules read the walk's `Date`.
 4. It starts the server (`server.mjs`): `createApp` on 127.0.0.1, an in-memory store, a stand-in model or none, the
    stand-in App Store, and one invite with 10,000 seats. The provider is the neutral "Example Model Co". The walk's

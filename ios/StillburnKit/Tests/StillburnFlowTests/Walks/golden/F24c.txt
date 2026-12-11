@@ -1,0 +1,9 @@
+      0  fx dust true
+   3000  api GET /api/me -> 401
+   3000  api POST /api/session {"invite":"<invite>"} -> 201
+   3000  api GET /api/me -> 200
+   3000  screen centred
+   3000  + div.meta "Thursday · 9:30 PM · New moon"
+   3700  on #1
+   4900  + p.voice "The day is over. It isn't over with you."
+   6760  hint "Tap to go on" @9160

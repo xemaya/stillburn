@@ -1,6 +1,6 @@
 {
   "id": "F17e",
-  "about": "Each remedy act (F17), send-off: the key fits neither remedy here, so the first one; the paper goes up and away: from the door to the first lamp at rest.",
+  "about": "Each remedy act (F17), send-off: the key fits neither remedy here, so the first one; the paper goes up and away: from the door to the first lamp, lit on the main screen.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -47,16 +47,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"

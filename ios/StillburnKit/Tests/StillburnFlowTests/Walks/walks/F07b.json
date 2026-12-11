@@ -1,6 +1,6 @@
 {
   "id": "F07b",
-  "about": "No country at all: no storefront, the zone UTC and no languages (no-country, Q45). She comes back to the doors with no network: the door, the shadow and the crisis events cannot be sent and are kept for later. Her words name a crisis, caught on the phone, and the help page opens anyway: the US lines, then the international directory, and the US emergency number. \"I'm safe\" takes her back to the doors.",
+  "about": "No country at all: no storefront, the zone UTC and no languages (no-country, Q45). She comes back with no network and brings something from the main screen: the night's events cannot be sent and are kept for later. Her words name a crisis, caught on the phone, and the help page opens anyway: the US lines, then the international directory, and the US emergency number. \"I'm safe\" takes her back to the main screen.",
   "start": "2026-12-10T21:30:00",
   "zone": "UTC",
   "languages": [],
@@ -51,6 +51,9 @@
     {
       "answers": [
         {
+          "clicked": {}
+        },
+        {
           "choose": "work"
         },
         {
@@ -66,7 +69,7 @@
           "clicked": {}
         }
       ],
-      "until": "prompt:6"
+      "until": "prompt:7"
     }
   ],
   "sentinels": {

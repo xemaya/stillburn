@@ -47,16 +47,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"
@@ -80,7 +77,7 @@
           "choose": "#3"
         }
       ],
-      "until": "prompt:18"
+      "until": "prompt:17"
     }
   ],
   "sentinels": {

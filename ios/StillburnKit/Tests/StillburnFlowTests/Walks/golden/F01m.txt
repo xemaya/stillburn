@@ -72,78 +72,95 @@
   42560  fx flare #? birth at=0.5,0.33999999999999997
   42560  remove #5
   43460  store chart
-  43460  api POST /api/profile {"guardian":"manjushri","mansion":18} -> 200
   44020  screen plate-screen
-  44020  + div.plate manjushri haze
-  44020  + p.voice.small "It has waited a long time."
-  44880  hint "Wipe away the haze" @46480
-  46764  wipe
-  46764  remove #3
-  46764  update #1 div.plate manjushri
-  46764  event wipe
-  46764  vanish #2 400
-  46764  api POST /api/event {"name":"wipe"} -> 200
-  47164  closeup #1
-  47164  + p.voice.small "An image is only wood until its eyes are opened."
-  48664  hint "Touch its eyes" @50064
-  49864  fx flare #1 eye at=0.4328,0.36
-  50764  fx flare #1 eye at=0.5672,0.36
-  50764  eyes 2
-  50764  remove #5
-  50764  event eyes
-  50764  api POST /api/event {"name":"eyes"} -> 200
-  51364  awake #1
-  53364  unset closeup #1
-  54864  vanish #4 400
-  55264  + div.fade [h1.title "The Bright Sword" | div.deva "ॐ मञ्जुश्री"]
-  55324  on #6
-  57124  small #1
-  58024  + p.voice.small "It was me, watching. You didn't stay long on the light. You never stay long on yourself. My blade cuts what's tangled. We'll find the end of it."
-  64884  hint "Tap to go on" @67284
-  68184  tap
-  68184  remove #8
-  68184  vanish #1 600
-  68184  vanish #7 600
-  68184  vanish #6 600
-  68784  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  68784  + div.seal "धीः"
-  69644  hint "Press and hold" @70844
-  71156  hold 950
-  71156  remove #11
-  71156  stamped #10
-  71156  fx flare #10 stampSeal
-  71156  event seal
-  71156  api POST /api/event {"name":"seal"} -> 200
-  72956  store invited
-  72956  api GET /api/me -> 200
-  73516  screen centred
-  73516  + button.corner "Privacy & help"
-  73516  + p.voice "Bring me what weighs on you."
-  73516  + div.doors [Work Love Family Myself*]
-  74376  on #3
-  75576  choose -> Myself
-  75576  chosen #3
-  75576  event door door=myself hit=true
-  75576  vanish #2 400
-  75576  api POST /api/event {"name":"door","props":{"door":"myself","hit":true}} -> 200
-  75976  + p.voice.small "I thought so."
-  78296  screen top
-  78296  + div.meta "Myself"
-  78296  + p.voice.small "There's a shadow on it. Which one?"
-  78296  + div.cards [An old habit | A fear | A tired body | The season]
-  80156  on #3
-  81356  choose -> An old habit
-  81356  chosen #3
-  81356  event shadow door=myself shadow=habit
-  81356  vanish #2 400
-  81356  api POST /api/event {"name":"shadow","props":{"door":"myself","shadow":"habit"}} -> 200
-  81756  + p.voice "An old companion who has overstayed."
-  82616  hint "Tap to go on" @84216
-  85116  tap
-  85116  remove #5
-  85676  screen top
-  85676  + div.anchor "An old habit"
-  85676  + p.voice.small "Tell me. However it comes out."
-  85676  + textarea.tell max=600
-  85676  + div.note "No names needed. It stays on this phone."
-  85676  + button.btn "Give it to me"
+  44020  + div.plate manjushri
+  44020  + p.voice.small "Someone has waited a long time for you."
+  45580  event appear
+  45580  fx appear #1 manjushri
+  45580  api POST /api/event {"name":"appear"} -> 200
+  46480  appearing #1
+  51980  awake #1
+  51980  fx flowers n=54 avoid=#1
+  52580  vanish #2 400
+  52980  + div.fade [h1.title "The Bright Sword" | div.deva "ॐ मञ्जुश्री"]
+  52980  fx flowers-avoid #3
+  53040  on #3
+  54840  small #1
+  55740  + p.voice.small "It was me, watching. You didn't stay long on the light. You never stay long on yourself. My blade cuts what's tangled. We'll find the end of it."
+  55740  fx flowers-avoid #4
+  62600  hint "Tap to go on" @65000
+  65900  tap
+  65900  remove #5
+  65900  fx flowers-stop
+  65900  vanish #1 600
+  65900  vanish #4 600
+  65900  vanish #3 600
+  66500  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  66500  + div.seal "धीः"
+  67360  hint "Press and hold" @68560
+  68872  hold 950
+  68872  remove #8
+  68872  stamped #7
+  68872  fx flare #7 stampSeal
+  68872  event seal
+  68872  api POST /api/event {"name":"seal"} -> 200
+  70672  store invited
+  70672  api POST /api/profile {"guardian":"manjushri","mansion":18} -> 200
+  71232  screen home
+  71232  + button.corner "Privacy & help"
+  71232  + div.meta "Saturday · December 12"
+  71232  + div.plate manjushri
+  71232  + div.card-name "The Bright Sword"
+  71232  + button.ask "I have something on my mind"
+  71232  event home dust=0 lamp=none
+  71232  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  71932  on #5
+  71932  + p.voice.small "Stillness suits a blade. It suits whoever sits beside one."
+  73892  + div.note "I'm here every night. Come when you like."
+  73952  on #7
+  75092  clicked I have something on my mind
+  75092  event ask
+  75092  api POST /api/event {"name":"ask"} -> 200
+  75092  api GET /api/me -> 200
+  75652  screen centred
+  75652  + button.corner "Privacy & help"
+  75652  + p.voice "Bring me what weighs on you."
+  75652  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  75652  + div.doors [Work Love Family Myself*]
+  75652  + button.btn.quiet "Not tonight"
+  76512  on #3
+  76512  on #4
+  76512  on #5
+  77712  choose -> Myself
+  77712  vanish #5 300
+  77712  vanish #3 300
+  78012  chosen #4
+  78012  event door door=myself hit=true
+  78012  vanish #2 400
+  78012  api POST /api/event {"name":"door","props":{"door":"myself","hit":true}} -> 200
+  78412  + p.voice.small "I thought so."
+  80732  screen top
+  80732  + div.meta "Myself"
+  80732  + p.voice.small "There's a shadow on it. Which one?"
+  80732  + div.cards [An old habit | A fear | A tired body | The season]
+  80732  + button.btn.quiet "Not tonight"
+  82592  on #3
+  82592  on #4
+  83792  choose -> An old habit
+  83792  remove #4
+  83792  chosen #3
+  83792  event shadow door=myself shadow=habit
+  83792  vanish #2 400
+  83792  api POST /api/event {"name":"shadow","props":{"door":"myself","shadow":"habit"}} -> 200
+  84192  + p.voice "An old companion who has overstayed."
+  85052  hint "Tap to go on" @86652
+  87552  tap
+  87552  remove #6
+  88112  screen top
+  88112  + div.anchor "An old habit"
+  88112  + p.voice.small "Tell me. However it comes out."
+  88112  + textarea.tell max=600
+  88112  + div.note "No names needed. It stays on this phone."
+  88112  + button.btn "Give it to me"
+  88112  + button.btn.quiet "Not tonight"
+  88112  on #6

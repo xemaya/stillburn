@@ -1,6 +1,6 @@
 {
   "id": "F07",
-  "about": "A crisis caught on the phone: her words name it, so nothing is sent and the help page opens with the lines where she is; \"I'm safe\" takes her back to the doors, and the crisis is counted once, from the phone.",
+  "about": "A crisis caught on the phone: her words name it, so nothing is sent and the help page opens with the lines where she is; \"I'm safe\" takes her back to the main screen, and the crisis is counted once, from the phone.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -46,16 +46,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "work"
@@ -73,7 +70,7 @@
           "clicked": {}
         }
       ],
-      "until": "prompt:17"
+      "until": "prompt:16"
     }
   ],
   "sentinels": {

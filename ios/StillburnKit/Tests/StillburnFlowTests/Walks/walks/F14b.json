@@ -1,6 +1,6 @@
 {
   "id": "F14b",
-  "about": "The lamp the server will not light (paywall-402, C10). No lamp is left on the server, but the account can't be read at the doors or at lampFor, so this phone's first lamp is let through as free. The server answers the lamp 402: the next lamp is offered, she says Not now, and no lamp is kept. She rests in the sanctuary, brings something, and is back at the doors, which now say a new matter takes a new lamp.",
+  "about": "The lamp the server will not light (paywall-402, C10). No lamp is left on the server, but the account can't be read at the doors or at lampFor, so this phone's first lamp is let through as free. The server answers the lamp 402: the next lamp is offered, she says Not now, and no lamp is kept. She rests on the main screen, brings something from there, and is back at the doors, which now say a new matter takes a new lamp.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": ["en-US"],
@@ -23,6 +23,7 @@
   "launches": [
     {
       "answers": [
+        {"clicked": {}},
         {"choose": "love"},
         {"choose": "left"},
         {"tap": {}},
@@ -37,7 +38,7 @@
         {"choose": "later"},
         {"clicked": {}}
       ],
-      "until": "prompt:14"
+      "until": "prompt:15"
     }
   ]
 }

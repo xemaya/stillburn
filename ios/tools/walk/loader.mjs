@@ -5,8 +5,13 @@
 //   globalThis.__walk.env. Node's own globals are never replaced, because Node's fetch reads them (clock.mjs).
 // - fx.js is swapped for fx-stub.mjs.
 // - ui.js's primitives (hint, vanish, tap, choose, clicked, hold) are wrapped by the walk's ui hooks, inside the
-//   module, so its own calls (tap's hint, holdHint's hints) go through them too; lamp.js resting()'s endless promise
-//   is the walk's park, and main.js's boot (with its error screen) is the launch's main task.
+//   module, so its own calls (tap's hint, holdHint's hints) go through them too, and main.js's boot (with its error
+//   screen) is the launch's main task.
+// - home.js: once tonight's line is said, the main screen is at rest, and the walk is asked there (walk.mjs `home`):
+//   a click on its one way on (the ask button, or the lamp row when the lamp is due), or the park when there is none
+//   (a lamp lit tonight). The dust's hint goes through the walk too (its line, as ui.js hint writes one), and is not
+//   put up at all once she has learned it, since it would never show.
+// - dust.js dustOn is the walk's (walk.mjs `dustOn`): thick dust is a prompt, a few specks drift off on their own.
 // - server/src, server/test/helpers and the web modules the server imports (no launch) read the walk's Date.
 //
 // Every rewrite keeps line numbers: prologues are on line 1 and nothing adds a newline.
@@ -63,6 +68,15 @@ function hookUi(src) {
   return src;
 }
 
+/** home.js: the walk is asked once tonight's line is said; the dust's hint writes its line, unless it never shows. */
+function hookHome(src) {
+  src = replaceOnce(src, 'await v.done;', 'await v.done; globalThis.__walk.home(ask, lamp?.due ? lampRow : null);', 'home.js');
+  src = replaceOnce(src, 'words.append(hl);', 'if (!saved.dustLearned) words.append(hl);', 'home.js');
+  src = replaceOnce(src, 'setTimeout(() => hl.classList.add(\'on\'), 1800)',
+    '(globalThis.__walk.hintAt(hl, HOME.dustHint, 1800), setTimeout(() => hl.classList.add(\'on\'), 1800))', 'home.js');
+  return src;
+}
+
 const launchOf = (url) => {
   try { return new URL(url).searchParams.get('launch'); } catch { return null; }
 };
@@ -91,7 +105,10 @@ export async function load(url, context, next) {
   if (web && launchOf(url)) {
     const file = plain.slice(roots.web.length);
     if (file === 'ui.js') src = hookUi(src);
-    if (file === 'lamp.js') src = replaceOnce(src, 'return new Promise(() => {});', 'return globalThis.__walk.park();', file);
+    if (file === 'home.js') src = hookHome(src);
+    if (file === 'dust.js') {
+      src = replaceOnce(src, 'export function dustOn(', 'export function dustOn(...a) { return globalThis.__walk.dustOn(...a); } function __dust_dustOn(', file);
+    }
     // The boot's run, error screen included, is the launch's main task (WalkRunner: host.main).
     if (file === 'main.js') src = replaceOnce(src, 'boot().catch(', 'globalThis.__walk.main(boot()).catch(', file);
     const mine = declared(src);

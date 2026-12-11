@@ -72,78 +72,95 @@
   42560  fx flare #? birth at=0.5,0.33999999999999997
   42560  remove #5
   43460  store chart
-  43460  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
   44020  screen plate-screen
-  44020  + div.plate amitabha haze
-  44020  + p.voice.small "It has waited a long time."
-  44880  hint "Wipe away the haze" @46480
-  46764  wipe
-  46764  remove #3
-  46764  update #1 div.plate amitabha
-  46764  event wipe
-  46764  vanish #2 400
-  46764  api POST /api/event {"name":"wipe"} -> 200
-  47164  closeup #1
-  47164  + p.voice.small "An image is only wood until its eyes are opened."
-  48664  hint "Touch its eyes" @50064
-  49864  fx flare #1 eye at=0.41969999999999996,0.33899999999999997
-  50764  fx flare #1 eye at=0.5792999999999998,0.33899999999999997
-  50764  eyes 2
-  50764  remove #5
-  50764  event eyes
-  50764  api POST /api/event {"name":"eyes"} -> 200
-  51364  awake #1
-  53364  unset closeup #1
-  54864  vanish #4 400
-  55264  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
-  55324  on #6
-  57124  small #1
-  58024  + p.voice.small "It was me, watching. You didn't stay long on the light. You never stay long on yourself. My light has no edge. You're inside it, even tonight."
-  64884  hint "Tap to go on" @67284
-  68184  tap
-  68184  remove #8
-  68184  vanish #1 600
-  68184  vanish #7 600
-  68184  vanish #6 600
-  68784  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  68784  + div.seal "ह्रीः"
-  69644  hint "Press and hold" @70844
-  71156  hold 950
-  71156  remove #11
-  71156  stamped #10
-  71156  fx flare #10 stampSeal
-  71156  event seal
-  71156  api POST /api/event {"name":"seal"} -> 200
-  72956  store invited
-  72956  api GET /api/me -> 200
-  73516  screen centred
-  73516  + button.corner "Privacy & help"
-  73516  + p.voice "Bring me what weighs on you."
-  73516  + div.doors [Work* Love Family Myself]
-  74376  on #3
-  75576  choose -> Work
-  75576  chosen #3
-  75576  event door door=work hit=true
-  75576  vanish #2 400
-  75576  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
-  75976  + p.voice.small "I thought so."
-  78296  screen top
-  78296  + div.meta "Work"
-  78296  + p.voice.small "There's a shadow on it. Which one?"
-  78296  + div.cards [One above you | One beside you | The one within | No one. The season]
-  80156  on #3
-  81356  choose -> One above you
-  81356  chosen #3
-  81356  event shadow door=work shadow=above
-  81356  vanish #2 400
-  81356  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"above"}} -> 200
-  81756  + p.voice "A hand above you, heavier than it should be."
-  82616  hint "Tap to go on" @84216
-  85116  tap
-  85116  remove #5
-  85676  screen top
-  85676  + div.anchor "One above you"
-  85676  + p.voice.small "Tell me. However it comes out."
-  85676  + textarea.tell max=600
-  85676  + div.note "No names needed. It stays on this phone."
-  85676  + button.btn "Give it to me"
+  44020  + div.plate amitabha
+  44020  + p.voice.small "Someone has waited a long time for you."
+  45580  event appear
+  45580  fx appear #1 amitabha
+  45580  api POST /api/event {"name":"appear"} -> 200
+  46480  appearing #1
+  52980  awake #1
+  52980  fx flowers n=54 avoid=#1
+  53580  vanish #2 400
+  53980  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
+  53980  fx flowers-avoid #3
+  54040  on #3
+  55840  small #1
+  56740  + p.voice.small "It was me, watching. You didn't stay long on the light. You never stay long on yourself. My light has no edge. You're inside it, even tonight."
+  56740  fx flowers-avoid #4
+  63600  hint "Tap to go on" @66000
+  66900  tap
+  66900  remove #5
+  66900  fx flowers-stop
+  66900  vanish #1 600
+  66900  vanish #4 600
+  66900  vanish #3 600
+  67500  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  67500  + div.seal "ह्रीः"
+  68360  hint "Press and hold" @69560
+  69872  hold 950
+  69872  remove #8
+  69872  stamped #7
+  69872  fx flare #7 stampSeal
+  69872  event seal
+  69872  api POST /api/event {"name":"seal"} -> 200
+  71672  store invited
+  71672  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
+  72232  screen home
+  72232  + button.corner "Privacy & help"
+  72232  + div.meta "Thursday · December 10"
+  72232  + div.plate amitabha
+  72232  + div.card-name "Infinite Light"
+  72232  + button.ask "I have something on my mind"
+  72232  event home dust=0 lamp=none
+  72232  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  72932  on #5
+  72932  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."
+  74892  + div.note "I'm here every night. Come when you like."
+  74952  on #7
+  76092  clicked I have something on my mind
+  76092  event ask
+  76092  api POST /api/event {"name":"ask"} -> 200
+  76092  api GET /api/me -> 200
+  76652  screen centred
+  76652  + button.corner "Privacy & help"
+  76652  + p.voice "Bring me what weighs on you."
+  76652  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  76652  + div.doors [Work* Love Family Myself]
+  76652  + button.btn.quiet "Not tonight"
+  77512  on #3
+  77512  on #4
+  77512  on #5
+  78712  choose -> Work
+  78712  vanish #5 300
+  78712  vanish #3 300
+  79012  chosen #4
+  79012  event door door=work hit=true
+  79012  vanish #2 400
+  79012  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
+  79412  + p.voice.small "I thought so."
+  81732  screen top
+  81732  + div.meta "Work"
+  81732  + p.voice.small "There's a shadow on it. Which one?"
+  81732  + div.cards [One above you | One beside you | The one within | No one. The season]
+  81732  + button.btn.quiet "Not tonight"
+  83592  on #3
+  83592  on #4
+  84792  choose -> One above you
+  84792  remove #4
+  84792  chosen #3
+  84792  event shadow door=work shadow=above
+  84792  vanish #2 400
+  84792  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"above"}} -> 200
+  85192  + p.voice "A hand above you, heavier than it should be."
+  86052  hint "Tap to go on" @87652
+  88552  tap
+  88552  remove #6
+  89112  screen top
+  89112  + div.anchor "One above you"
+  89112  + p.voice.small "Tell me. However it comes out."
+  89112  + textarea.tell max=600
+  89112  + div.note "No names needed. It stays on this phone."
+  89112  + button.btn "Give it to me"
+  89112  + button.btn.quiet "Not tonight"
+  89112  on #6

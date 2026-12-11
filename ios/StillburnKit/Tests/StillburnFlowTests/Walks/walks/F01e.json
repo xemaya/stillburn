@@ -46,16 +46,13 @@
           "dates": "1991-05-20"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"
@@ -67,7 +64,7 @@
           "tap": {}
         }
       ],
-      "until": "prompt:15"
+      "until": "prompt:14"
     }
   ]
 }

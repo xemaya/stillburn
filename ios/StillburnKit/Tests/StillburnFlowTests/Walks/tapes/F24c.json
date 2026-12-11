@@ -1,0 +1,84 @@
+{
+  "id": "F24c",
+  "sources": "c4e744935bb125dc442a8a6a7fdd638101bb96fd647a35f4eb2941e7304bcb5d",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 0,
+      "response": null,
+      "offline": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 0,
+      "response": null,
+      "offline": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 401,
+      "response": {
+        "error": "auth"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/session",
+      "body": "{\"invite\":\"<invite>\"}",
+      "status": 201,
+      "response": {
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956203000
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956203000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    }
+  ]
+}

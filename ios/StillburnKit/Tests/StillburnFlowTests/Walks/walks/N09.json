@@ -47,16 +47,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"
@@ -110,53 +107,8 @@
       },
       "answers": [
         {
-          "choose": "better"
+          "clicked": {}
         },
-        {
-          "tap": {}
-        },
-        {
-          "text": null
-        },
-        {
-          "hold": {}
-        },
-        {
-          "tap": {}
-        }
-      ],
-      "until": "park"
-    },
-    {
-      "advance": {
-        "days": 1,
-        "at": "21:45"
-      },
-      "answers": [
-        {
-          "choose": "better"
-        },
-        {
-          "tap": {}
-        },
-        {
-          "text": null
-        },
-        {
-          "hold": {}
-        },
-        {
-          "tap": {}
-        }
-      ],
-      "until": "park"
-    },
-    {
-      "advance": {
-        "days": 1,
-        "at": "21:45"
-      },
-      "answers": [
         {
           "choose": "better"
         },
@@ -182,6 +134,9 @@
       },
       "answers": [
         {
+          "clicked": {}
+        },
+        {
           "choose": "better"
         },
         {
@@ -206,6 +161,9 @@
       },
       "answers": [
         {
+          "clicked": {}
+        },
+        {
           "choose": "better"
         },
         {
@@ -229,6 +187,63 @@
         "at": "21:45"
       },
       "answers": [
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "better"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": null
+        },
+        {
+          "hold": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    },
+    {
+      "advance": {
+        "days": 1,
+        "at": "21:45"
+      },
+      "answers": [
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "better"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": null
+        },
+        {
+          "hold": {}
+        },
+        {
+          "tap": {}
+        }
+      ],
+      "until": "park"
+    },
+    {
+      "advance": {
+        "days": 1,
+        "at": "21:45"
+      },
+      "answers": [
+        {
+          "clicked": {}
+        },
         {
           "hold": {}
         },

@@ -1,0 +1,41 @@
+{
+  "id": "F24c",
+  "about": "No server for a moment is not no account (main.js accountOrNone): the first two /api/me calls are lost on the way, so the boot asks again after 1 s and 2 s; the third answers 401, the server's own word that this phone has no account, and only then does the invitation let her in. The walk stops at the first screen of the night.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "faults": [
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "status": 401,
+      "error": "auth"
+    }
+  ],
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [],
+      "until": "prompt:1"
+    }
+  ]
+}
