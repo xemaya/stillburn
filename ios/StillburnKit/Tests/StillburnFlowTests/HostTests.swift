@@ -19,14 +19,16 @@ import StillburnWire
     /// The answers that take a launch to its park: none. On a `keeping` phone the boot parks at rest by itself; a
     /// first launch's boot waits on its first prompt (the invitation's field, or the arrival).
     static let toPark: [WalkAnswer] = []
-    /// A later night on a `keeping` phone, to its rest (as walk N03's): how it was (the same), the tap, no words for
-    /// the lamp, the hold that tends it, Rest.
-    static let laterNight: [WalkAnswer] = [.choose("same"), .tap, .text(nil), .hold(nil), .tap]
+    /// A later night on a `keeping` phone, to its rest (as walk N03's): the main screen's lamp row (Tend the lamp), how
+    /// it was (the same), the tap, no words for the lamp, the hold that tends it, Rest, and back on the main screen,
+    /// which parks with the lamp lit until tomorrow night.
+    static let laterNight: [WalkAnswer] = [.clicked(""), .choose("same"), .tap, .text(nil), .hold(nil), .tap]
 
     /// The "lit" seed's account (its chart, and a lamp sealed yesterday, tended once), on a phone that has been here
     /// before: the seed's chart (mansion 0, the first guardian), the warm-up, the guardian invited, and the seed's lamp
-    /// tended tonight (night 2), on the phone and on the server alike. B's boot reads /api/me, finds that lamp burning
-    /// and parks at rest, with no prompt and no disclosure: tonight's first screen came before this launch.
+    /// tended tonight (night 2), on the phone and on the server alike. B's boot reads /api/me, raises the disclosure
+    /// (every launch does, on its first screen), and the main screen finds the lamp tended tonight and parks, with no
+    /// prompt.
     static func keeping(start: String = "2026-12-10T21:30:00", faults: [WalkFault] = [],
                         buys: [WalkAnswer.Buy] = []) async throws -> Rig {
         let rig = Rig(start: start, server: FakeServerConfig(ai: false, seed: "lit"), faults: faults, buys: buys)
@@ -617,9 +619,10 @@ func said(_ stage: Stage) -> [String] {
     await rig.launch()
     let stage = rig.host.stage
     #expect(rig.host.parked)
-    #expect(stage.disclosureAt == nil, "a launch that opens at rest on the lamp tended tonight raises none")
+    #expect(stage.disclosureAt != nil, "every launch raises it on its first screen, the main screen at rest included")
     rig.tick("19:00")
-    // A script raises it on a night's first screen; the host sees it at its next tick.
+    // A raise after it (by hand here: the scripts raise it only as a launch begins) is seen by the host at its next
+    // tick.
     stage.raiseDisclosure()
     let byScript = stage.disclosureAt
     rig.tick("19:01")
@@ -644,15 +647,18 @@ func said(_ stage: Stage) -> [String] {
     let rig = try await Rig.keeping(start: "2026-12-10T18:00:00")
     await rig.launch()
     let stage = rig.host.stage
-    #expect(rig.host.parked && stage.disclosureAt == nil)
+    // The launch raises it on its first screen; the host sees it at its next tick.
+    let atLaunch = stage.disclosureAt
+    #expect(rig.host.parked && atLaunch != nil)
+    rig.tick("18:01")
     rig.tick("20:00")
     rig.host.scene(.background)
     rig.host.scene(.active)
     await rig.settle()
-    rig.tick("21:00")
-    #expect(stage.disclosureAt == nil, "three hours since the launch, one since she came back")
+    rig.tick("21:30")
+    #expect(stage.disclosureAt == atLaunch, "three and a half hours since the launch's line, one and a half since she came back")
     rig.tick("23:00")
-    #expect(stage.disclosureAt != nil)
+    #expect(stage.disclosureAt != atLaunch)
     await rig.end()
 }
 
