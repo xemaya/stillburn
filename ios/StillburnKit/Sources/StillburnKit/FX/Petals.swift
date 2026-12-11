@@ -69,14 +69,12 @@ struct PetalPlan: Equatable {
     }
 }
 
-private let PETAL: [(Double, Double, Double)] = [(255, 246, 236), (252, 228, 226), (246, 233, 200), (255, 250, 244)]
-
 /// The petals in flight; a class so a live fall keeps its state across frames without redrawing the view.
 final class PetalFall {
     struct Box { let r: CGRect; let lead: Double }
     struct Petal {
         var x, y, delay, vy, sway, sw, rot, vr, size, a: Double
-        var c: (Double, Double, Double)
+        var c: Int
         var push = 0.0, off = 0.0, words = false, below = 0.0, life = 0.0, dying = 0.0, over = false
     }
 
@@ -135,7 +133,7 @@ final class PetalFall {
             Petal(x: rng.unit() * size.width, y: -12 - rng.unit() * 60, delay: rng.unit() * ms * 0.3,
                   vy: 0.045 + rng.unit() * 0.035, sway: rng.unit() * 6.28, sw: 0.6 + rng.unit() * 0.9,
                   rot: rng.unit() * 6.28, vr: (rng.unit() - 0.5) * 0.004, size: 2.6 + rng.unit() * 3,
-                  a: 0.5 + rng.unit() * 0.4, c: PETAL[i % PETAL.count])
+                  a: 0.5 + rng.unit() * 0.4, c: i % Palette.petals.count)
         }
     }
 
@@ -201,7 +199,7 @@ final class PetalFall {
             path.move(to: CGPoint(x: 0, y: -s))
             path.addQuadCurve(to: CGPoint(x: 0, y: s), control: CGPoint(x: s * 0.95, y: 0))
             path.addQuadCurve(to: CGPoint(x: 0, y: -s), control: CGPoint(x: -s * 0.95, y: 0))
-            c.fill(path, with: .color(Color(red: p.c.0 / 255, green: p.c.1 / 255, blue: p.c.2 / 255)))
+            c.fill(path, with: .color(Palette.petals[p.c]))
         }
     }
 }

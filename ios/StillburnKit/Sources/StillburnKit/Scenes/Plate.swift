@@ -34,7 +34,7 @@ struct PlateView: View, GestureScene {
             // Its glow (css .plate img.glow): the engraving itself, blurred and warmed, so the light follows the lines.
             PlateLook.image(spec.guardian)
                 .frame(width: size.width, height: size.height)
-                .colorMultiply(Color(red: 1, green: 0.93, blue: 0.8))
+                .colorMultiply(Palette.glowTint)
                 .blur(radius: 14)
                 .opacity(0.3 * glow)
             PlateLook.image(spec.guardian)

@@ -44,7 +44,7 @@ struct HomeCardView: View {
             ZStack {
                 PlateLook.image(card.guardian)
                     .frame(width: size.width, height: size.height)
-                    .colorMultiply(Color(red: 1, green: 0.93, blue: 0.8))
+                    .colorMultiply(Palette.glowTint)
                     .blur(radius: 14)
                     .opacity(breath)
                 PlateLook.image(card.guardian)
@@ -202,12 +202,11 @@ final class CardDust {
     func draw(_ ctx: inout GraphicsContext, size: CGSize, art: CGImage?) {
         if film > 0.01 {
             // A thin film at the edges, the figure clear, on the engraving only (the card has no ground).
-            var layer = ctx
-            layer.drawLayer { l in
+            ctx.drawLayer { l in
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
                 l.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
-                    Gradient(stops: [.init(color: Color(red: 150 / 255, green: 146 / 255, blue: 138 / 255).opacity(0), location: 0),
-                                     .init(color: Color(red: 150 / 255, green: 146 / 255, blue: 138 / 255).opacity(0.42 * film), location: 1)]),
+                    Gradient(stops: [.init(color: Palette.dustFilm.opacity(0), location: 0),
+                                     .init(color: Palette.dustFilm.opacity(0.42 * film), location: 1)]),
                     center: c, startRadius: size.width * 0.3, endRadius: size.height * 0.72))
                 l.blendMode = .destinationOut
                 var k = l
@@ -215,8 +214,8 @@ final class CardDust {
                 k.scaleBy(x: 1, y: (size.height * 0.4) / (size.width * 0.34))
                 let r = size.width * 0.36
                 k.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)), with: .radialGradient(
-                    Gradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.26 / 0.36),
-                                     .init(color: .black.opacity(0), location: 1)]),
+                    Gradient(stops: [.init(color: Palette.shade, location: 0), .init(color: Palette.shade, location: 0.26 / 0.36),
+                                     .init(color: Palette.shade.opacity(0), location: 1)]),
                     center: .zero, startRadius: 0, endRadius: r))
                 if let art {
                     l.blendMode = .destinationIn
@@ -230,7 +229,7 @@ final class CardDust {
             var c = ctx
             c.opacity = s.a * (s.falling ? s.fade : 1)
             c.fill(Path(ellipseIn: CGRect(x: x - s.r, y: y - s.r, width: 2 * s.r, height: 2 * s.r)),
-                   with: .color(Color(red: s.tone / 255, green: (s.tone - 4) / 255, blue: (s.tone - 10) / 255)))
+                   with: .color(Palette.dustSpeck(s.tone)))
         }
     }
 }
@@ -349,6 +348,6 @@ enum HomeChoice {
 private struct PressFill: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(Capsule().fill(Color(red: 234 / 255, green: 230 / 255, blue: 221 / 255).opacity(configuration.isPressed ? 0.06 : 0)))
+            .background(Capsule().fill(Palette.pressed.opacity(configuration.isPressed ? 1 : 0)))
     }
 }

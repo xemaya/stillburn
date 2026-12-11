@@ -64,6 +64,22 @@ public enum Palette {
     public static let hazeClear = rgb(0xC8C8C8, 0)
     /// The shadow cards' fill.
     public static let shadowCard = rgb(0xFFFFFF, 0.015)
+    /// The card's glow is its engraving blurred and warmed (css `img.glow { filter: blur(14px) sepia(.35) }`).
+    public static let glowTint = rgb(0xFFEDCC)
+    /// A drop shadow (the four objects at rest, `drop-shadow(0 6px 10px rgba(0,0,0,.55))`); also the mask a layer
+    /// is cut with.
+    public static let shade = rgb(0x000000)
+    /// fx.js PETAL: the four colours the petals fall in.
+    public static let petals = [rgb(0xFFF6EC), rgb(0xFCE4E2), rgb(0xF6E9C8), rgb(0xFFFAF4)]
+    /// dust.js: the film at the card's edges, rgba(150,146,138, .42 at most).
+    public static let dustFilm = rgb(0x96928A)
+    /// `button.lamp-row:active`.
+    public static let pressed = rgb(0xEAE6DD, 0.06)
+
+    /// dust.js: a speck, rgb(tone, tone - 4, tone - 10), tone 136 to 175.
+    public static func dustSpeck(_ tone: Double) -> Color {
+        Color(.sRGB, red: tone / 255, green: (tone - 4) / 255, blue: (tone - 10) / 255)
+    }
 
     /// An sRGB colour from 0xRRGGBB and an alpha.
     static func rgb(_ hex: UInt32, _ alpha: Double = 1) -> Color {
