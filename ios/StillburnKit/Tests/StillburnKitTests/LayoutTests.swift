@@ -385,6 +385,40 @@ private final class LayoutStage {
         #expect(MetaView.dissolving(stage, date, t: 2000))
         #expect(!MetaView.dissolving(stage, other, t: 2000))
     }
+
+    @Test func thePacksAreCentredAsTheScreenCentresThem() {
+        // B's look at the next lamp (refs 20-paywall, 43-shop): `.pack` sets no text-align, so the screen's
+        // `text-align: center` puts its name and its line in the middle of the pack. They were drawn flush left; the
+        // layout check compares the web's blocks, which are the pack's width either way, so it could not tell. Each
+        // pack is drawn alone, 150 wide as two packs are in the column.
+        #expect(Faces.register())
+        for (i, (product, words)) in zip(ProductID.allCases, VOW.packs).enumerated() {
+            final class Parts { var all: [String: CGRect] = [:]; var size = CGSize.zero }
+            let parts = Parts()
+            let offer = PackOffer(product: product, title: words[0], line: words[1], displayPrice: nil)
+            let view = PackFace(offer: offer, item: 1, index: i)
+                .environment(\.metrics, .pro)
+                .environment(\.renderMode, .snapshot)
+                .frame(width: 150)
+                .overlayPreferenceValue(PartBoundsKey.self) { anchors in
+                    GeometryReader { g in
+                        let _ = { parts.all = anchors.mapValues { g[$0] }; parts.size = g.size }()
+                        Color.clear
+                    }
+                }
+            let r = ImageRenderer(content: view)
+            r.scale = 2
+            r.proposedSize = ProposedViewSize(width: 150, height: nil)
+            #expect(r.cgImage != nil)
+            guard let name = parts.all["1.name\(i)"], let line = parts.all["1.line\(i)"] else {
+                Issue.record("no parts for \(words[0]): \(parts.all.keys.sorted())"); continue
+            }
+            let middle = Double(parts.size.width) / 2
+            #expect(abs(name.midX - middle) < 0.5, "\(words[0]): the name's middle at \(name.midX), the pack's at \(middle)")
+            #expect(abs(line.midX - middle) < 0.5, "\(words[0]): the line's middle at \(line.midX), the pack's at \(middle)")
+            #expect(name.width < parts.size.width - 30)
+        }
+    }
 }
 
 @Suite struct ShellChecks {
