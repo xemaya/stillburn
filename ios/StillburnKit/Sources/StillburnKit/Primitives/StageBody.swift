@@ -267,6 +267,9 @@ struct ScreenView: View {
         .offset(x: m.screenX)
         .frame(width: m.width, height: mode == .snapshot ? max(m.height, page ?? 0) : m.height, alignment: .topLeading)
         .clipped()
+        // VoiceOver: the screen's default action goes on (design-native 6.6), as the hint's own does (HintView).
+        .accessibilityElement(children: .contain)
+        .magicTap { Self.goOn(stage, sheet: sheet != nil, t: stage.clock.now) }
     }
 
     /// How far the column rises while the keyboard is up: the form's foot (the field and what follows it, the telling
@@ -303,7 +306,11 @@ struct ScreenView: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(width: m.screenWidth, height: m.height)
         } else {
+            // A tap on the words goes on too (ui.js tap(): any pointerup on the screen but a control's): the gesture is
+            // the column's, an ancestor of the words, while a tap prompt is open; controls keep their own taps first. Off
+            // otherwise, so it never stands between her finger and a field. Empty ground is the catcher's, behind.
             col.frame(width: m.screenWidth, height: m.height, alignment: f.centred ? .center : .top)
+                .gesture(TapGesture().onEnded { tap() }, including: Self.tapPrompt(stage, sheet: sheet != nil) == nil ? .subviews : .all)
         }
     }
 
@@ -417,8 +424,20 @@ struct ScreenView: View {
 
     /// ui.js tap(): a tap anywhere but on a control, once the prompt has armed.
     private func tap() {
-        guard let p = stage.prompts.last(where: { if case .tap = $0.ask { return true } else { return false } }),
-              p.sheet == (sheet != nil), t >= p.armAt else { return }
+        Self.goOn(stage, sheet: sheet != nil, t: t)
+    }
+
+    /// The open tap prompt of this layer (the sheet's, or the screens'), if any.
+    static func tapPrompt(_ stage: Stage, sheet: Bool) -> Prompt? {
+        stage.prompts.last { p in
+            if case .tap = p.ask { return p.sheet == sheet }
+            return false
+        }
+    }
+
+    /// Answers this layer's tap prompt, once it has armed (a tap on the screen, the hint's VoiceOver action, magic tap).
+    static func goOn(_ stage: Stage, sheet: Bool, t: StageMS) {
+        guard let p = tapPrompt(stage, sheet: sheet), t >= p.armAt else { return }
         stage.answer(p.id, .tap)
     }
 }

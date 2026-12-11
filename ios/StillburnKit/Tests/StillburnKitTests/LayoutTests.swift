@@ -577,4 +577,33 @@ private final class LayoutStage {
             #expect(nb.maxY - lift <= over && fb.minY - lift >= m.top - 0.5)
         }
     }
+
+    @Test func aTapPromptGoesOnFromItsLayerAndItsHintIsItsButton() async {
+        // Item 8: ui.js tap(), the shadow's line on a `screen('top')`. The words' gesture is on only while a tap prompt
+        // of this layer is open; the hint is that prompt's button to VoiceOver; going on waits for the arming.
+        let d = LayoutStage()
+        let stage = d.stage
+        var region: Region?
+        await d.run {
+            let s = try await stage.screen(.top)
+            stage.say(s.main, "It keeps its distance, and you keep yours.")
+            region = s.main
+        }
+        guard let region else { Issue.record("no screen"); return }
+        #expect(ScreenView.tapPrompt(stage, sheet: false) == nil)
+        #expect(!HintView.goesOn(stage, text: INLINE.tapToGoOn, sheet: false))
+        let task = stage.spawn { try await stage.tap(region, delay: 0) }
+        await d.run { try await stage.wait(1) }
+        guard let p = ScreenView.tapPrompt(stage, sheet: false) else { Issue.record("no tap prompt"); return }
+        #expect(ScreenView.tapPrompt(stage, sheet: true) == nil)
+        #expect(HintView.goesOn(stage, text: INLINE.tapToGoOn, sheet: false))
+        #expect(!HintView.goesOn(stage, text: INLINE.tapToGoOn, sheet: true))
+        #expect(!HintView.goesOn(stage, text: "Hold to keep it", sheet: false))
+        ScreenView.goOn(stage, sheet: false, t: p.armAt - 1)
+        #expect(ScreenView.tapPrompt(stage, sheet: false) != nil)
+        ScreenView.goOn(stage, sheet: false, t: p.armAt)
+        await d.run { try await stage.wait(1) }
+        #expect(ScreenView.tapPrompt(stage, sheet: false) == nil)
+        #expect(task.result != nil)
+    }
 }

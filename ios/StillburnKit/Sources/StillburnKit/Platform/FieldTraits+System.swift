@@ -1,6 +1,6 @@
 // The text fields' platform switch (D; architecture.md 2.2, R16): iOS gives them its keyboard traits and reports the
-// keyboard's height (Platform/iOS/FieldTraits.swift); macOS (Desk, snapshots) has no on-screen keyboard. The
-// `#if os(iOS)` stays in Platform/.
+// keyboard's height (Platform/iOS/FieldTraits.swift); macOS (Desk, snapshots) has no on-screen keyboard. With them,
+// the screen's magic tap, which macOS does not have. The `#if os(iOS)` stays in Platform/.
 
 import SwiftUI
 
@@ -20,6 +20,18 @@ extension View {
     func codeTraits() -> some View {
         #if os(iOS)
         modifier(IOSCodeTraits())
+        #else
+        self
+        #endif
+    }
+}
+
+extension View {
+    /// VoiceOver's magic tap (a two-finger double tap) runs `action`: a screen's default action, going on
+    /// (design-native 6.6). iOS only.
+    func magicTap(_ action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        accessibilityAction(.magicTap, action)
         #else
         self
         #endif
