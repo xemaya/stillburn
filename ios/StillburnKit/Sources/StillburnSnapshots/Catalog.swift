@@ -337,8 +337,11 @@ final class CatalogBuilder {
             let it = add(n, r, .plate(PlateSpec(guardian: .akasagarbha, eyes: [], haze: view.name.hasSuffix("plate-haze"))), key: false)
             for f in [Flag.small, .closeup, .awake] where n.has(f.rawValue) { stage.set(it, f) }
         case "div" where n.has("ring-wrap"):
-            let labels = n.all { $0.tag == "text" }.map(\.text)
-            add(n, r, .ring(RingSpec(natal: 0, tonight: 0, labels: labels)), key: false)
+            // The mansions' names in index order; her star is `text.natal`, tonight's `text.tonight` (none before the turn).
+            let names = n.all { $0.tag == "text" }
+            let natal = names.firstIndex { $0.has("natal") } ?? 0
+            let tonight = names.firstIndex { $0.has("tonight") }
+            add(n, r, .ring(RingSpec(natal: natal, tonight: tonight, labels: names.map(\.text))), key: false)
             // The big lot in the ring's centre (`.ring-center > .hex`): its lines bottom first, as the DOM lists them.
             // Where it sits is D's (StageBody's onRing); what it looks like is E's.
             if let hex = n.first({ $0.has("hex") }) {
