@@ -449,3 +449,20 @@ private final class LayoutStage {
         #expect(AppModel.untilNextMinute(Date(timeIntervalSinceReferenceDate: 150)) == 30.25)
     }
 }
+
+/// The review of the C and D merges (2026-12-10): what D's views and shell got wrong, pinned.
+@Suite struct ReviewChecks {
+    @Test func aHelpRowOpensItsLinkAsCopyJsWritesIt() {
+        // help.js opens a row's href as written: the text lines keep their keyword (`sms:741741?&body=HOME`, item 4).
+        let links = SystemLinks(base: URL(string: "https://127.0.0.1")!)
+        var bodies = 0
+        for c in [HelpCountry.US, .GB, .CA, .AU, .IE, .NZ, .other] {
+            for part in HelpBox.at(c).parts {
+                guard case .helpLine(let line) = part else { continue }
+                #expect(links.url(for: HelpView.target(line))?.absoluteString == line.href, "\(c): \(line.what)")
+                if line.href.contains("body=") { bodies += 1 }
+            }
+        }
+        #expect(bodies == 3)
+    }
+}
