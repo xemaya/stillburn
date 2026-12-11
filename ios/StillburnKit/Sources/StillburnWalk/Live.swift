@@ -278,28 +278,34 @@ enum LiveTranscript {
         return eventsInAnyOrder(lines).joined(separator: "\n")
     }
 
-    /// Each run of adjacent `api POST /api/event` lines written at one time, sorted. Every event is sent in a task of
-    /// its own (Flow.event) and never says whether it arrived; two sent at one moment (F07's tell and crisis) are
-    /// answered by a real server in either order, where the oracle sends one request at a time and FakeServer answers
-    /// in the order asked. The time stands still while they are in flight, so their lines share it.
+    /// Each run of adjacent `api` lines written at one time, with its events moved after its other calls and sorted.
+    /// Every event is sent in a task of its own (Flow.event) and never says whether it arrived, so a real server may
+    /// answer it before or after anything else sent at that moment: F07's tell and crisis, or the main screen's `ask`
+    /// and the asking's own read of /api/me (lampsLeft). The other calls are awaited one after another, so their order
+    /// holds. The oracle sends one request at a time and FakeServer answers in the order asked; the time stands still
+    /// while they are in flight, so their lines share it.
     static func eventsInAnyOrder(_ lines: [String]) -> [String] {
-        var out: [String] = [], run: [String] = []
+        var out: [String] = [], calls: [String] = [], events: [String] = []
         var at: Substring = ""
+        func flush() {
+            out += calls + events.sorted()
+            calls = []
+            events = []
+        }
         for line in lines {
             let time = line.drop { $0 == " " }.prefix { $0 != " " }
-            let event = line.contains("  api POST /api/event ")
-            if !event || time != at {
-                out += run.sorted()
-                run = []
-            }
-            if event {
-                run.append(line)
+            let api = line.contains("  api ")
+            if !api || time != at { flush() }
+            if api {
+                if line.contains("  api POST /api/event ") { events.append(line) } else { calls.append(line) }
                 at = time
             } else {
                 out.append(line)
+                at = ""
             }
         }
-        return out + run.sorted()
+        flush()
+        return out
     }
 }
 
