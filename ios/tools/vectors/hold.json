@@ -1,5 +1,5 @@
 {
- "about": "ui.js hold(): events at raw ms, frames every 16 ms; progress as reported, and when it resolves.",
+ "about": "ui.js hold(): events at raw ms, frames every 16 ms; progress as reported, and when it resolves. via \"key\": Space held down in place of a finger, its auto-repeats (at `repeats`) ignored. \"blur\": the window losing focus, which lets go as an up does.",
  "cases": [
   {
    "name": "held straight through",
@@ -447,6 +447,140 @@
     ]
    ],
    "doneAt": 4720
+  },
+  {
+   "name": "held by Space: its repeats change nothing",
+   "ms": 900,
+   "accumulate": false,
+   "via": "key",
+   "events": [
+    [
+     "down",
+     100
+    ],
+    [
+     "up",
+     1300
+    ]
+   ],
+   "repeats": [
+    600,
+    650,
+    700,
+    750,
+    800,
+    850,
+    900,
+    950
+   ],
+   "frame": 16,
+   "reports": [
+    [
+     160,
+     0.066666667
+    ],
+    [
+     320,
+     0.244444444
+    ],
+    [
+     480,
+     0.422222222
+    ],
+    [
+     640,
+     0.6
+    ],
+    [
+     800,
+     0.777777778
+    ],
+    [
+     960,
+     0.955555556
+    ],
+    [
+     1008,
+     1
+    ],
+    [
+     1008,
+     1
+    ]
+   ],
+   "doneAt": 1008
+  },
+  {
+   "name": "the window loses focus: let go, and the burn keeps what was held",
+   "ms": 1400,
+   "accumulate": true,
+   "via": "key",
+   "events": [
+    [
+     "down",
+     0
+    ],
+    [
+     "blur",
+     700
+    ],
+    [
+     "down",
+     1200
+    ],
+    [
+     "up",
+     2400
+    ]
+   ],
+   "frame": 16,
+   "reports": [
+    [
+     0,
+     0
+    ],
+    [
+     160,
+     0.114285714
+    ],
+    [
+     320,
+     0.228571429
+    ],
+    [
+     480,
+     0.342857143
+    ],
+    [
+     640,
+     0.457142857
+    ],
+    [
+     1280,
+     0.548571429
+    ],
+    [
+     1440,
+     0.662857143
+    ],
+    [
+     1600,
+     0.777142857
+    ],
+    [
+     1760,
+     0.891428571
+    ],
+    [
+     1920,
+     1
+    ],
+    [
+     1920,
+     1
+    ]
+   ],
+   "doneAt": 1920
   }
  ]
 }
