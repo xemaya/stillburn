@@ -1,6 +1,7 @@
 // The stage's frame (D; architecture.md 3.12, map-look 1.3, 1.7, 2, 4.2): the layers, the screens and their fades,
 // the sheet. S0 moved it out of the dispatcher (S0 review D1) and wired E's layers in map-look 1.7's order (S0 review
-// E1): Ground, Dust, the screens, Particles (drawn additively, given every item's frame), Grain at .06, then the sheet.
+// E1): Ground, Dust, the screens, Particles (drawn additively, given every item's frame), Grain at .06, then the sheet;
+// behind them all, the mark's share sheet for a keep prompt (KeepShare).
 //
 // A screen is laid out as app.css lays out `.screen`: a box at most 460 wide, its padding by family (map-look 1.3),
 // and a column of blocks with the family's gap between them plus each block's own CSS margin. A block is an item, or
@@ -49,26 +50,46 @@ struct StageFrame: View {
             }
         }
         .overlay(alignment: .topLeading) { sheetLayer }
+        .background { KeepShare(stage: stage) }
         .environment(\.drafts, drafts)
         .onChange(of: stage.sheet?.screen.id) { _, _ in
-            if let s = stage.sheet { lastSheet = s }
+            // The sheet that went is kept while it fades from its stamp; one cleared with no stamp is let go.
+            if let s = stage.sheet { lastSheet = s } else if lastSheet?.screen.leftAt == nil { lastSheet = nil }
         }
     }
 
     /// The sheet (map-look 2.9): over everything, fading in over .4 s; it fades out from its `leftAt`, which
     /// Stage.leaveSheet sets on the tap while the sheet still takes taps (the web's `in` class going), and closeSheet
-    /// 400 ms later.
+    /// 400 ms later. A sheet cleared with no `leftAt` is not drawn at all (SheetFade).
     @ViewBuilder private var sheetLayer: some View {
-        if let s = stage.sheet ?? lastSheet, s.screen.leftAt.map({ t < $0 + Tempo.sheet }) ?? true {
-            let open = stage.sheet === s
-            let k = s.screen.leftAt == nil ? Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
-                                           : 1 - Transition.rise(from: s.screen.leftAt, t: t, ms: Tempo.sheet)
+        if let s = stage.sheet ?? lastSheet, let k = SheetFade.opacity(s, open: stage.sheet === s, t: t) {
             ScreenView(stage: stage, screen: s.screen, t: t, sheet: s.kind)
                 .background(Palette.sheetGround)
                 .opacity(k)
-                .allowsHitTesting(open)
+                .allowsHitTesting(stage.sheet === s)
                 .accessibilityAddTraits(.isModal)
         }
+    }
+}
+
+/// The sheet's opacity at `t` (map-look 2.9), or nil where it is not drawn. In over .4 s from `enteredAt`; out over .4 s
+/// from `leftAt`, which Stage.leaveSheet stamps on the tap (the sheet still open, still taking taps) and closeSheet
+/// keeps. A sheet that is no longer open is drawn only while it fades from that stamp: one taken away with none
+/// (Stage.clear, on a restart or after Erase everything) is gone at once (the review of 2026-12-10, item 2: it stayed
+/// on screen, opaque and deaf, over the new launch).
+enum SheetFade {
+    static func opacity(_ s: SheetStage, open: Bool, t: Double) -> Double? {
+        if let left = s.screen.leftAt {
+            guard t < left + Tempo.sheet else { return nil }
+            return 1 - Transition.rise(from: left, t: t, ms: Tempo.sheet)
+        }
+        guard open else { return nil }
+        return Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
+    }
+
+    /// How much the open sheet covers at `t`, 0...1: the chrome drawn above the stage fades by it (items 6, 11).
+    static func cover(_ open: SheetStage?, t: Double) -> Double {
+        open.flatMap { opacity($0, open: true, t: t) } ?? 0
     }
 }
 
@@ -220,35 +241,52 @@ struct ScreenView: View {
     @Environment(\.metrics) private var m
     @Environment(\.renderMode) private var mode
     @Environment(\.pageHeight) private var page
-    /// The bottom of the field on this screen, in the screen's own space (live only), for the keyboard lift.
-    @State private var fieldBottom: Double?
+    /// The form she types into on this screen, in the screen's own space (live only), for the keyboard lift.
+    @State private var form: FormBounds?
 
     var body: some View {
         let f = Family.of(screen, sheet: sheet, m)
         let blocks = Bay.of(screen, f, sheet: sheet)
-        let lift = Self.lift(fieldBottom: mode == .live ? fieldBottom : nil, keyboard: Keyboard.height, height: m.height)
+        let lift = Self.lift(form: mode == .live ? form : nil, keyboard: Keyboard.height, height: m.height, top: m.top)
         ZStack(alignment: .topLeading) {
+            // The ground, around and between the blocks: a tap there lowers the keyboard, and goes on (ui.js tap()).
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture { tap() }
+                .onTapGesture {
+                    Keyboard.dismiss()
+                    tap()
+                }
             content(f, blocks)
-                .coordinateSpace(name: FieldBottomKey.space)
+                .coordinateSpace(name: FormBoundsKey.space)
                 .offset(y: -lift)
                 .animation(mode == .live ? .easeOut(duration: 0.25) : nil, value: lift)
-                .onPreferenceChange(FieldBottomKey.self) { b in fieldBottom = b }
+                .onPreferenceChange(FormBoundsKey.self) { b in form = b }
             overlays(f)
         }
         .frame(width: m.screenWidth, height: m.height, alignment: .topLeading)
         .offset(x: m.screenX)
         .frame(width: m.width, height: mode == .snapshot ? max(m.height, page ?? 0) : m.height, alignment: .topLeading)
         .clipped()
+        // VoiceOver: the screen's default action goes on (design-native 6.6), as the hint's own does (HintView).
+        .accessibilityElement(children: .contain)
+        .magicTap { Self.goOn(stage, sheet: sheet != nil, t: stage.clock.now) }
     }
 
-    /// How far the column rises so the field's foot sits 16 above the keyboard (the web's page scrolls the focused
-    /// field into view; here the screen keeps its layout and lifts while the keyboard is up).
-    static func lift(fieldBottom: Double?, keyboard: Double, height: Double) -> Double {
-        guard let b = fieldBottom, keyboard > 0 else { return 0 }
-        return max(0, b + 16 - (height - keyboard))
+    /// How far the column rises while the keyboard is up: the form's foot (the field and what follows it, the telling
+    /// screen's note and Give) 16 above the keyboard, but never so far that the field's top passes the screen's top
+    /// inset. The web's page scrolls the focused field into view, and she scrolls on to Give; here the screen keeps its
+    /// layout and lifts (the review of 2026-12-10, item 3: lifting the field alone left Give under the keyboard).
+    static func lift(form: FormBounds?, keyboard: Double, height: Double, top: Double) -> Double {
+        guard let f = form, keyboard > 0 else { return 0 }
+        let need = f.bottom + 16 - (height - keyboard)
+        return max(0, f.top.isFinite ? min(need, f.top - top) : need)
+    }
+
+    /// The items the keyboard must leave in sight: the first field she types into and every block after it on the
+    /// screen (asking.js `el.append(ta, note, give)`); none on a screen without one.
+    static func form(_ items: [Item]) -> Set<Int> {
+        guard let first = items.firstIndex(where: { typed($0.content) }) else { return [] }
+        return Set(items[first...].filter { $0.region.slot != .corner && !Bay.absolute($0) }.map(\.id))
     }
 
     // The column, inside the family's padding: centred or from the top. Live, a screen that scrolls on the web, or
@@ -268,7 +306,11 @@ struct ScreenView: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(width: m.screenWidth, height: m.height)
         } else {
+            // A tap on the words goes on too (ui.js tap(): any pointerup on the screen but a control's): the gesture is
+            // the column's, an ancestor of the words, while a tap prompt is open; controls keep their own taps first. Off
+            // otherwise, so it never stands between her finger and a field. Empty ground is the catcher's, behind.
             col.frame(width: m.screenWidth, height: m.height, alignment: f.centred ? .center : .top)
+                .gesture(TapGesture().onEnded { tap() }, including: Self.tapPrompt(stage, sheet: sheet != nil) == nil ? .subviews : .all)
         }
     }
 
@@ -317,9 +359,11 @@ struct ScreenView: View {
         return ItemView(stage: stage, item: it, t: t)
             .environment(\.place, p)
             .background {
-                if mode == .live, Self.typed(it.content) {
+                if mode == .live, Self.form(screen.items).contains(it.id) {
                     GeometryReader { g in
-                        Color.clear.preference(key: FieldBottomKey.self, value: Double(g.frame(in: .named(FieldBottomKey.space)).maxY))
+                        let r = g.frame(in: .named(FormBoundsKey.space))
+                        Color.clear.preference(key: FormBoundsKey.self,
+                                               value: FormBounds(top: Self.typed(it.content) ? Double(r.minY) : .infinity, bottom: Double(r.maxY)))
                     }
                 }
             }
@@ -352,7 +396,7 @@ struct ScreenView: View {
         }
     }
 
-    /// An item she types into: the column lifts over the keyboard to keep its foot in sight.
+    /// An item she types into: the column lifts over the keyboard to keep it, and what follows it, in sight.
     static func typed(_ c: Content) -> Bool {
         switch c {
         case .field, .giftBox: return true
@@ -380,18 +424,37 @@ struct ScreenView: View {
 
     /// ui.js tap(): a tap anywhere but on a control, once the prompt has armed.
     private func tap() {
-        guard let p = stage.prompts.last(where: { if case .tap = $0.ask { return true } else { return false } }),
-              p.sheet == (sheet != nil), t >= p.armAt else { return }
+        Self.goOn(stage, sheet: sheet != nil, t: t)
+    }
+
+    /// The open tap prompt of this layer (the sheet's, or the screens'), if any.
+    static func tapPrompt(_ stage: Stage, sheet: Bool) -> Prompt? {
+        stage.prompts.last { p in
+            if case .tap = p.ask { return p.sheet == sheet }
+            return false
+        }
+    }
+
+    /// Answers this layer's tap prompt, once it has armed (a tap on the screen, the hint's VoiceOver action, magic tap).
+    static func goOn(_ stage: Stage, sheet: Bool, t: StageMS) {
+        guard let p = tapPrompt(stage, sheet: sheet), t >= p.armAt else { return }
         stage.answer(p.id, .tap)
     }
 }
 
-/// The bottom of a live field, for the keyboard lift.
-struct FieldBottomKey: PreferenceKey {
+/// A live form's extent, for the keyboard lift: the top of its field, the foot of its last block.
+struct FormBounds: Equatable {
+    var top: Double
+    var bottom: Double
+}
+
+/// The form's blocks report here: the field its top and foot, the blocks after it their foot (top: infinity).
+struct FormBoundsKey: PreferenceKey {
     static let space = "stillburn.screen"
-    static var defaultValue: Double? { nil }
-    static func reduce(value: inout Double?, nextValue: () -> Double?) {
-        if let n = nextValue() { value = max(value ?? n, n) }
+    static var defaultValue: FormBounds? { nil }
+    static func reduce(value: inout FormBounds?, nextValue: () -> FormBounds?) {
+        guard let n = nextValue() else { return }
+        value = value.map { FormBounds(top: min($0.top, n.top), bottom: max($0.bottom, n.bottom)) } ?? n
     }
 }
 

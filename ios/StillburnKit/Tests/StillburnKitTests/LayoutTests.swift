@@ -103,12 +103,15 @@ private final class LayoutStage {
         #expect(RowFlow.lines(sizes, width: 400, spacing: 10).map(\.items) == [[0, 1, 2]])
     }
 
-    @Test func theKeyboardLiftsTheFieldClearOfIt() {
-        // The field's foot 16 above the keyboard; nothing moves without a keyboard or when the field is clear of it.
-        #expect(ScreenView.lift(fieldBottom: 600, keyboard: 300, height: 874) == 42)
-        #expect(ScreenView.lift(fieldBottom: 600, keyboard: 0, height: 874) == 0)
-        #expect(ScreenView.lift(fieldBottom: 400, keyboard: 300, height: 874) == 0)
-        #expect(ScreenView.lift(fieldBottom: nil, keyboard: 300, height: 874) == 0)
+    @Test func theKeyboardLiftsTheFormClearOfIt() {
+        // The form's foot 16 above the keyboard; nothing moves without a keyboard or when the form is clear of it; the
+        // field's top never rises past the top inset.
+        #expect(ScreenView.lift(form: FormBounds(top: 300, bottom: 600), keyboard: 300, height: 874, top: 62) == 42)
+        #expect(ScreenView.lift(form: FormBounds(top: 300, bottom: 600), keyboard: 0, height: 874, top: 62) == 0)
+        #expect(ScreenView.lift(form: FormBounds(top: 300, bottom: 400), keyboard: 300, height: 874, top: 62) == 0)
+        #expect(ScreenView.lift(form: nil, keyboard: 300, height: 874, top: 62) == 0)
+        #expect(ScreenView.lift(form: FormBounds(top: 120, bottom: 800), keyboard: 336, height: 874, top: 62) == 58)
+        #expect(ScreenView.lift(form: FormBounds(top: .infinity, bottom: 600), keyboard: 300, height: 874, top: 62) == 42)
     }
 
     @Test func theDateWheelsKnowTheMonths() {
@@ -447,5 +450,207 @@ private final class LayoutStage {
         #expect(AppModel.untilNextMinute(Date(timeIntervalSinceReferenceDate: 120)) == 60.25)
         #expect(AppModel.untilNextMinute(Date(timeIntervalSinceReferenceDate: 119.5)) == 0.75)
         #expect(AppModel.untilNextMinute(Date(timeIntervalSinceReferenceDate: 150)) == 30.25)
+    }
+}
+
+/// The review of the C and D merges (2026-12-10): what D's views and shell got wrong, pinned.
+@Suite struct ReviewChecks {
+    @Test func aHelpRowOpensItsLinkAsCopyJsWritesIt() {
+        // help.js opens a row's href as written: the text lines keep their keyword (`sms:741741?&body=HOME`, item 4).
+        let links = SystemLinks(base: URL(string: "https://127.0.0.1")!)
+        var bodies = 0
+        for c in [HelpCountry.US, .GB, .CA, .AU, .IE, .NZ, .other] {
+            for part in HelpBox.at(c).parts {
+                guard case .helpLine(let line) = part else { continue }
+                #expect(links.url(for: HelpView.target(line))?.absoluteString == line.href, "\(c): \(line.what)")
+                if line.href.contains("body=") { bodies += 1 }
+            }
+        }
+        #expect(bodies == 3)
+    }
+
+    @Test func aSheetClearedWithoutLeavingIsNotDrawn() {
+        // Item 2: Erase everything (or a restart) clears the stage with the sheet up and no leftAt. The sheet is not
+        // drawn at any later moment; a sheet that leaves fades from its stamp, still open, then closed, then is gone.
+        let clock = VirtualClock()
+        let stage = Stage(clock: clock, record: false)
+        _ = stage.openSheet(.keeping)
+        guard let s = stage.sheet else { Issue.record("no sheet"); return }
+        let at = s.screen.enteredAt
+        #expect(SheetFade.opacity(s, open: true, t: at) == 0)
+        #expect(SheetFade.opacity(s, open: true, t: at + Tempo.sheet) == 1)
+        #expect(SheetFade.cover(stage.sheet, t: at + Tempo.sheet) == 1)
+        stage.clear()
+        for later in [0.0, 1, 400, 10_000] { #expect(SheetFade.opacity(s, open: false, t: at + Tempo.sheet + later) == nil) }
+        #expect(SheetFade.cover(stage.sheet, t: at + Tempo.sheet) == 0)
+
+        _ = stage.openSheet(.keeping)
+        guard let left = stage.sheet else { Issue.record("no second sheet"); return }
+        stage.leaveSheet()
+        guard let from = left.screen.leftAt else { Issue.record("no stamp"); return }
+        #expect(SheetFade.opacity(left, open: true, t: from) == 1)
+        let half = SheetFade.opacity(left, open: true, t: from + 200) ?? -1
+        #expect(half > 0 && half < 1)
+        stage.closeSheet()
+        #expect(left.screen.leftAt == from)
+        #expect((SheetFade.opacity(left, open: false, t: from + 200) ?? -1) == half)
+        #expect(SheetFade.opacity(left, open: false, t: from + Tempo.sheet) == nil)
+    }
+
+    @Test func oneSaveTapAnswersTheChooseAndTheSheetFollows() async {
+        // Item 1: mark.js's loop, choose(Save, Next) then keep. The Save tap answers the choose (ButtonsView.press); the
+        // keep prompt that follows is the presenter's at once, with no second tap, and no row button is bound to it.
+        let d = LayoutStage()
+        let stage = d.stage
+        var row: Item?
+        var canvas: Item?
+        await d.run {
+            let s = try await stage.screen(.centred)
+            // Stands for the mark: MarkImage is E's, so a canvas that is no mark gives no picture.
+            let c = stage.add(s.main, .meta("the mark", red: false))
+            let r = stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Keep the mark"),
+                                                                     ButtonSpec(label: "Light the lamp", quiet: true)])))
+            canvas = c
+            row = r
+            _ = stage.spawn {
+                _ = try await stage.choose([(r.button(0), "save"), (r.button(1), "next")])
+                _ = try await stage.ask(.keep(mark: c.id))
+            }
+            try await stage.wait(10)
+        }
+        guard let row, let canvas, let choose = stage.prompts.last else { Issue.record("no choose"); return }
+        #expect(KeepShare.prompt(stage) == nil)
+        stage.answer(choose.id, .index(0))
+        await d.run { try await stage.wait(10) }
+        guard let keep = KeepShare.prompt(stage) else { Issue.record("no keep after one tap"); return }
+        #expect(keep.ask == .keep(mark: canvas.id))
+        #expect(Submit.bound(row, stage, drafts: Drafts()) == nil)
+        #expect(KeepShare.picture(keep, stage) == nil)
+    }
+
+    @Test func theTellingScreenKeepsItsNoteAndGiveAboveTheKeyboard() async {
+        // Item 3: asking.js tell, `screen('top')` with the anchor, the line, `textarea.tell`, the AI note and Give as
+        // blocks of their own (golden F02). Live, the editor keeps the web's 150 (ref 15-tell: textarea h 150) instead
+        // of the whole column, and the lift brings the note and Give, not just the field, above the keyboard (SE with
+        // QuickType about 260, Pro about 336, map-look 7.5), the field's top still below the top inset.
+        #expect(Faces.register())
+        for (m, keyboard) in [(Metrics.se, 260.0), (Metrics.pro, 336.0)] {
+            let d = LayoutStage()
+            var field: Item?, note: Item?, give: Item?
+            var screen: Screen?
+            await d.run {
+                let s = try await d.stage.screen(.top)
+                d.stage.add(s.main, .anchor("Losing the thread"))
+                d.stage.add(s.main, .voice(.small, sentences: ["Tell it the way you would to someone who already knows you."]))
+                field = d.stage.add(s.main, .field(FieldSpec(label: "Tell it", placeholder: "", maxLength: 600, multiline: true,
+                                                             initial: "I keep ", minWords: 4, kind: .tell)))
+                note = d.stage.add(s.main, .note("An AI model reads this, not a person.", plain: true))
+                give = d.stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Give it to me", disabled: true)])))
+                screen = s
+            }
+            guard let screen, let field, let note, let give else { Issue.record("no telling screen"); return }
+            #expect(ScreenView.form(screen.items) == [field.id, note.id, give.id])
+            final class Boxes { var all: [Int: CGRect] = [:] }
+            let boxes = Boxes()
+            let view = ScreenView(stage: d.stage, screen: screen, t: 10_000)
+                .environment(\.metrics, m)
+                .environment(\.drafts, Drafts())
+                .environment(\.renderMode, .live)
+                .frame(width: m.width, height: m.height)
+                .overlayPreferenceValue(ItemBoundsKey.self) { anchors in
+                    GeometryReader { g in
+                        let _ = { boxes.all = anchors.mapValues { g[$0] } }()
+                        Color.clear
+                    }
+                }
+            let r = ImageRenderer(content: view)
+            r.proposedSize = ProposedViewSize(width: m.width, height: m.height)
+            #expect(r.cgImage != nil)
+            guard let fb = boxes.all[field.id], let nb = boxes.all[note.id], let gb = boxes.all[give.id] else {
+                Issue.record("no boxes on \(m.height)"); return
+            }
+            #expect(abs(fb.height - FieldsView.tellHeight) < 0.5, "the field is \(fb.height) tall on \(m.height)")
+            #expect(nb.minY > fb.maxY && gb.minY > nb.maxY)
+            let lift = ScreenView.lift(form: FormBounds(top: fb.minY, bottom: gb.maxY), keyboard: keyboard, height: m.height, top: m.top)
+            let over = m.height - keyboard
+            #expect(gb.maxY - lift + 16 <= over + 0.5, "Give's foot at \(gb.maxY - lift) against the keyboard at \(over) on \(m.height)")
+            #expect(nb.maxY - lift <= over && fb.minY - lift >= m.top - 0.5)
+        }
+    }
+
+    @Test func aTapPromptGoesOnFromItsLayerAndItsHintIsItsButton() async {
+        // Item 8: ui.js tap(), the shadow's line on a `screen('top')`. The words' gesture is on only while a tap prompt
+        // of this layer is open; the hint is that prompt's button to VoiceOver; going on waits for the arming.
+        let d = LayoutStage()
+        let stage = d.stage
+        var region: Region?
+        await d.run {
+            let s = try await stage.screen(.top)
+            stage.say(s.main, "It keeps its distance, and you keep yours.")
+            region = s.main
+        }
+        guard let region else { Issue.record("no screen"); return }
+        #expect(ScreenView.tapPrompt(stage, sheet: false) == nil)
+        #expect(!HintView.goesOn(stage, text: INLINE.tapToGoOn, sheet: false))
+        let task = stage.spawn { try await stage.tap(region, delay: 0) }
+        await d.run { try await stage.wait(1) }
+        guard let p = ScreenView.tapPrompt(stage, sheet: false) else { Issue.record("no tap prompt"); return }
+        #expect(ScreenView.tapPrompt(stage, sheet: true) == nil)
+        #expect(HintView.goesOn(stage, text: INLINE.tapToGoOn, sheet: false))
+        #expect(!HintView.goesOn(stage, text: INLINE.tapToGoOn, sheet: true))
+        #expect(!HintView.goesOn(stage, text: "Hold to keep it", sheet: false))
+        ScreenView.goOn(stage, sheet: false, t: p.armAt - 1)
+        #expect(ScreenView.tapPrompt(stage, sheet: false) != nil)
+        ScreenView.goOn(stage, sheet: false, t: p.armAt)
+        await d.run { try await stage.wait(1) }
+        #expect(ScreenView.tapPrompt(stage, sheet: false) == nil)
+        #expect(task.result != nil)
+    }
+
+    @Test func theMenuIsOnEveryScreenAfterTheFirstRunAndNothingLiesOverASheet() async {
+        // Item 6 (E12): no entry before the first lamp; none where the web draws its own corner word; otherwise on the
+        // top screen, with its fade. Item 11: the entry and the no-person line both go under a sheet.
+        var phone = PhoneState()
+        #expect(!ChromeMenu.ranOnce(phone))
+        phone.past = [PastLamp(day: DayKey(y: 2026, m: 12, d: 1)!, outcome: .returned)]
+        #expect(ChromeMenu.ranOnce(phone))
+        #expect(ChromeMenu.word == KEEPING.entry)
+
+        let d = LayoutStage()
+        let stage = d.stage
+        var resting: Screen?
+        await d.run {
+            let s = try await stage.screen(.centred)
+            stage.add(Region(screen: s.id, slot: .corner), .corner(KEEPING.entry))
+            resting = s
+        }
+        guard let resting else { Issue.record("no resting screen"); return }
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: resting.enteredAt + Tempo.screen) == 0)
+        var telling: Screen?
+        await d.run {
+            let s = try await stage.screen(.top)
+            stage.add(s.main, .anchor("Losing the thread"))
+            telling = s
+            try await stage.wait(Tempo.screen)
+        }
+        guard let telling else { Issue.record("no telling screen"); return }
+        let settled = telling.enteredAt + Tempo.screen
+        #expect(ChromeMenu.opacity(stage, ranOnce: false, t: settled) == 0)
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: telling.enteredAt) == 0)
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: settled) == 1)
+
+        stage.raiseDisclosure()
+        guard let raised = stage.disclosureAt else { Issue.record("no line"); return }
+        await d.run { try await stage.wait(Tempo.fadeOn) }
+        let up = raised + Tempo.fadeOn
+        #expect(Disclosure.shown(stage, t: up) && Disclosure.opacity(stage, t: up) == 1)
+        _ = stage.openSheet(.keeping)
+        guard let sheet = stage.sheet else { Issue.record("no sheet"); return }
+        let rising = sheet.screen.enteredAt + Tempo.sheet / 2
+        let line = Disclosure.opacity(stage, t: rising), entry = ChromeMenu.opacity(stage, ranOnce: true, t: rising)
+        #expect(line > 0 && line < 1 && entry > 0 && entry < 1)
+        let open = sheet.screen.enteredAt + Tempo.sheet
+        #expect(!Disclosure.shown(stage, t: open) && Disclosure.opacity(stage, t: open) == 0)
+        #expect(ChromeMenu.opacity(stage, ranOnce: true, t: open) == 0)
     }
 }

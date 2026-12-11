@@ -464,8 +464,7 @@ final class CatalogBuilder {
         case "terms": return .terms
         case "healthData": return .healthData
         case "crisisPage": return .crisisPage
-        case let s where s.hasPrefix("tel:"): return .call(String(s.dropFirst(4)))
-        case let s where s.hasPrefix("sms:"): return .text(String(s.dropFirst(4)))
+        case let s where s.hasPrefix("tel:") || s.hasPrefix("sms:"): return .href(s)    // as written, as HelpView opens a row
         default: return .helpDirectory
         }
     }

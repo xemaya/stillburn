@@ -4,7 +4,8 @@
 // same parts in a column 18 apart, drawn here as the sheet's CSS has them (`.sheet h1` keeps its 4 below and `.sheet p`
 // is the sheet's 14.5, both written after `.help`'s). A row (`.help a`) is a card: a pearl .3 border, radius 12,
 // padding 16 x 18; what she taps in Inter 16 at the left, who answers in mono 11 at the right. The page link
-// (`a.more`) is underlined Inter 14, pearl-dim, 41 tall. Each opens with `\.stageActions.open`.
+// (`a.more`) is underlined Inter 14, pearl-dim, 41 tall. Each opens with `\.stageActions.open`: a row its own href as
+// copy.js writes it (help.js: `h('a', { href })`), so a text line keeps its body (`sms:741741?&body=HOME`).
 
 import SwiftUI
 import StillburnRules
@@ -64,7 +65,7 @@ struct HelpView: View {
     }
 
     private func row(_ line: HelpLine) -> some View {
-        Button { actions.open(Self.target(line.href)) } label: {
+        Button { actions.open(Self.target(line)) } label: {
             // `justify-content: space-between; gap: 12px`: one gap between the two, the rest of the room between them.
             HStack(alignment: .center, spacing: 12) {
                 RoleText(text: line.what, role: .helpLink, align: .leading)
@@ -94,10 +95,9 @@ struct HelpView: View {
         .accessibilityAddTraits(.isLink)
     }
 
-    /// The web's href as a link target: `tel:` calls, `sms:` texts, anything else is the help directory.
-    static func target(_ href: String) -> LinkTarget {
-        if href.hasPrefix("tel:") { return .call(String(href.dropFirst(4))) }
-        if href.hasPrefix("sms:") { return .text(String(href.dropFirst(4))) }
-        return .helpDirectory
+    /// Where a row goes: its href as written (S0 review A1; map-requirements: "the `tel:` and `sms:` URLs exactly as
+    /// `copy.js` writes them"). Rebuilt from digits, a text line lost its keyword (the review of 2026-12-10, item 4).
+    static func target(_ line: HelpLine) -> LinkTarget {
+        .href(line.href)
     }
 }

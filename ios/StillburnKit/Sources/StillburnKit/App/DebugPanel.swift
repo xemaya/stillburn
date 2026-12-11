@@ -30,7 +30,11 @@ public struct DebugPanel: View {
             }
             row("Restart") { Task { await host.restart() }; note = "restarted" }
             row("Fresh phone") {
+                // What Erase everything wipes, in its order (Keeping.swift): the phone, the queue with its refusals,
+                // the session. A queued call must never reach the next account (deviation erase-wipe; the review of
+                // 2026-12-10, item 10).
                 host.services.phone.clear()
+                host.services.outbox.clear()
                 host.services.tokens.clear()
                 Task { await host.restart() }
                 note = "phone cleared"

@@ -1,5 +1,5 @@
 // FieldsView (D; architecture.md 3.12, map-look 2.11, deviation privacy-cover): her words. `textarea.tell` (no box:
-// Cormorant 23 / 1.38, a hair underline, at least 150 tall, the caret cinnabar), and the lamp room's one-line gift
+// Cormorant 23 / 1.38, a hair underline, 150 tall, the caret cinnabar), and the lamp room's one-line gift
 // field (`input.gift`: Cormorant 21, centred, 320 wide at most, an italic faint placeholder), and the gate's invitation
 // code (`input.code`: mono 20, .3em, uppercase, centred, 12em wide). The text lives in the
 // stage's Drafts until a button gives it; Return in the gift field gives it too. Every field is privacySensitive.
@@ -77,7 +77,12 @@ struct FieldsView: View {
                 set: { drafts?.text[item.id] = String($0.prefix(spec.maxLength)) })
     }
 
-    // `textarea.tell`: width 100 %, min-height 150, padding 6 0 12, the underline at its foot.
+    /// `textarea.tell`'s height: `min-height: 150px` on four rows, and a textarea does not grow; the words scroll inside.
+    static let tellHeight: Double = 150
+
+    // `textarea.tell`: width 100 %, 150 tall whatever she writes, padding 6 0 12, the underline at its foot. Uncapped,
+    // the live editor took the whole column and pushed the note and Give under the keyboard (the review of 2026-12-10,
+    // item 3); the snapshot face is cut at the same box.
     @ViewBuilder private func tell(_ spec: FieldSpec) -> some View {
         let role = TextRole.tell
         Group {
@@ -88,6 +93,8 @@ struct FieldsView: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxHeight: Self.tellHeight - 18, alignment: .top)
+                    .clipped()
             } else {
                 TextEditor(text: text(spec))
                     .font(role.font(bold: access.boldText))
@@ -104,7 +111,7 @@ struct FieldsView: View {
         }
         .padding(.top, 6)
         .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: Self.tellHeight, maxHeight: Self.tellHeight, alignment: .topLeading)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.hairline(access)).frame(height: 1) }
     }
 
