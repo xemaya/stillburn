@@ -40,13 +40,13 @@ public struct FakeOracle {
         self.restateFallback = restateFallback
     }
 
-    /// A's rules. The prewritten restatement is the block's name until the generated words carry RESTATE_FALLBACK
-    /// (second gate: the tapes compare it).
+    /// A's rules, and copy.js RESTATE_FALLBACK[block] as the prewritten restatement, as the server answers it
+    /// (oracle.js; merge review 13).
     public static var rules: FakeOracle {
         FakeOracle(crisis: { Safety.flagsCrisis($0) }, decline: { Bounds.declineOf($0) },
                    shadow: { Rules.shadowOf($0, $1) }, block: { Rules.blockFor($0, $1) },
                    remedy: { Rules.chooseRemedy(candidates: $0, object: $1, pick: $2, still: $3) },
-                   restateFallback: { "The prewritten line for " + $0.rawValue + "." })
+                   restateFallback: { RESTATE_FALLBACK[$0] })
     }
 
     /// Fixed answers: "hurt myself" is a crisis, "my lawyer" a legal matter, every shadow's block follows its key, the
