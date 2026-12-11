@@ -125,15 +125,18 @@ func firstDifference(_ golden: String, _ mine: String) -> String {
 
 /// A buy names its pack (the bare outcome buys pack one); an approval is a step of its own; only the keeping sheet
 /// opens from a walk step (S0 review B1, C2).
-@Test func walkBuysNameAPackAndOnlyKeepingOpensFromAStep() throws {
+@Test func walkBuysNameAPackAndOnlyKeepingOrTheMarkOpenFromAStep() throws {
     let json = #"[{"buy": "pending"}, {"buy": {"product": "three", "outcome": "purchased"}}, {"approve": {}}]"#
     let answers = try JSONDecoder().decode([WalkAnswer].self, from: Data(json.utf8))
     #expect(answers == [.buy(.init(product: .one, outcome: .pending)), .buy(.init(product: .three, outcome: .purchased)), .approve])
     #expect(answers.map(\.isControl) == [false, false, true])
     #expect(try JSONDecoder().decode([WalkAnswer].self, from: JSONEncoder().encode(answers)) == answers)
     #expect(throws: (any Error).self) { try JSONDecoder().decode(WalkAnswer.self, from: Data(#"{"buy": {"product": "nine", "outcome": "pending"}}"#.utf8)) }
-    #expect(throws: (any Error).self) { try JSONDecoder().decode(WalkAnswer.self, from: Data(#"{"sheet": "mark"}"#.utf8)) }
+    // C-13: the resting lamp's mark opens from a step too; every other view opens from inside a sheet or a script.
+    #expect(try JSONDecoder().decode(WalkAnswer.self, from: Data(#"{"sheet": "mark"}"#.utf8)) == .sheet(.mark))
+    #expect(try JSONDecoder().decode(WalkAnswer.self, from: Data(#"{"sheet": {"open": "mark"}}"#.utf8)) == .sheet(.mark))
     #expect(throws: (any Error).self) { try JSONDecoder().decode(WalkAnswer.self, from: Data(#"{"sheet": {"open": "help"}}"#.utf8)) }
+    #expect(throws: (any Error).self) { try JSONDecoder().decode(WalkAnswer.self, from: Data(#"{"sheet": "notice"}"#.utf8)) }
 }
 
 /// The prompt under the sheet is answered after the menu's own run has ended, its dwell counted from then (S0 review B1).

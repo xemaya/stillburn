@@ -103,6 +103,12 @@ public struct MeResponse: Decodable, Sendable {
     public let appAccountToken: String?
 
     enum CodingKeys: String, CodingKey { case user, lamps, model, ai, consent, wallet, appAccountToken }
+    /// The same account with her new answer to the notice, as api.js keeps it after POST /api/consent
+    /// (`if (me) me.consent = r.consent`), so the answer shows without another GET /api/me (C-18). The memberwise
+    /// init is C's, beside `with(wallet:)` in HTTPStillburnAPI.swift.
+    public func with(consent: ConsentDTO?) -> MeResponse {
+        MeResponse(user: user, lamps: lamps, model: model, ai: ai, consent: consent, wallet: wallet, appAccountToken: appAccountToken)
+    }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         user = try c.decode(UserDTO.self, forKey: .user)

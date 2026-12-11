@@ -49,11 +49,20 @@ import StillburnRules
 
     // MARK: Sheets (keeping.js view(); prompts inside are tagged sheet)
 
+    /// Opens the sheet with its look. The line is `sheet open keeping` whatever the look: the oracle names every sheet
+    /// keeping (shim.mjs: `n._sheetKind || 'keeping'`, and nothing sets `_sheetKind`).
     public func openSheet(_ kind: Sheet) -> Screen {
         let s = Screen(id: nextID(), kind: .scroll, tags: [], at: clock.now)
         sheet = SheetStage(kind: kind, screen: s)
-        log("sheet open \(kind.rawValue)")
+        log("sheet open keeping")
         return s
+    }
+
+    /// A class on the open sheet itself (keeping.js noticeView: `el.classList.add('notice')`): the look changes, and
+    /// the oracle writes nothing for it.
+    public func setSheetLook(_ kind: Sheet) {
+        guard let open = sheet, open.kind != kind else { return }
+        open.kind = kind
     }
 
     public func closeSheet() {
@@ -129,11 +138,30 @@ import StillburnRules
         if isLive(i), i.fade == nil, c.signature != was { log("update " + ref(i.id) + " " + c.signature) }
     }
 
-    /// el.classList.add(flag). Adding a flag the item already has changes nothing, as on the web.
-    public func set(_ i: Item?, _ f: Flag) {
+    /// el.classList.add(flag). Adding a flag the item already has changes nothing, as on the web. `logged: false`: the
+    /// web puts the class on an element inside the item (the orb's gold and away, the ring's quiet, the gathered core's
+    /// done), and the oracle writes a line only for a class on the item itself (C-3).
+    public func set(_ i: Item?, _ f: Flag, logged: Bool = true) {
         guard let i, i.flags[f] == nil else { return }
         i.flags[f] = clock.now
-        if isLive(i) { log(f.rawValue + " " + ref(i.id)) }
+        if logged, isLive(i) { log(f.rawValue + " " + ref(i.id)) }
+    }
+
+    /// A style transition the web starts and does not wait for (the sealed paper dimming to .35, the knot fading): a
+    /// motion for the views, with no line and no wait (C-10). `animate` is the one that writes `fx` and waits.
+    public func style(_ i: Item, _ m: Motion, ms: StageMS) {
+        i.motion.append(MotionRun(motion: m, at: clock.now, ms: ms))
+    }
+
+    /// An element the web appends inside another item (reading.js's big lot, in the ring's centre). The oracle sees
+    /// only the host's signature, so the part is neither numbered nor written; the views draw it all the same (D's
+    /// `Bay.onRing`). Nil when the region's screen is gone (C-2).
+    @discardableResult public func addPart(_ r: Region, _ c: Content) -> Item? {
+        guard let s = screen(id: r.screen) else { return nil }
+        let item = Item(id: nextID(), region: r, at: clock.now, order: 0, content: c)
+        if transcript != nil { staged.append(c) }
+        s.items.append(item)
+        return item
     }
 
     /// el.classList.remove(flag).
@@ -562,7 +590,7 @@ extension BuyOutcome {
     }
 }
 
-public enum Sentences {
+nonisolated public enum Sentences {
     /// ui.js: t.match(/[^.!?]+[.!?]+["'’”]?|[^.!?]+$/g) || [t], trimmed as JS trims, empties dropped.
     public static func split(_ t: String) -> [String] {
         let ns = t as NSString
@@ -570,25 +598,8 @@ public enum Sentences {
         return (found.isEmpty ? [t] : found).map(jsTrim).filter { !$0.isEmpty }
     }
 
-    /// JS String.prototype.trim: the WhiteSpace and LineTerminator code points, not Foundation's set, which strips
-    /// U+0085 and keeps U+FEFF (S0 review SF3). Written numerically. A lead commit switches to A's JS.trim once it lands.
-    static func jsTrim(_ s: String) -> String {
-        let u = Array(s.unicodeScalars)
-        var a = 0
-        var b = u.count
-        while a < b, isJSSpace(u[a]) { a += 1 }
-        while b > a, isJSSpace(u[b - 1]) { b -= 1 }
-        var out = String.UnicodeScalarView()
-        out.append(contentsOf: u[a..<b])
-        return String(out)
-    }
-
-    /// The JS WhiteSpace and LineTerminator set (ECMA-262 12.2, 12.3).
-    static func isJSSpace(_ c: Unicode.Scalar) -> Bool {
-        switch c.value {
-        case 0x09...0x0D, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF: return true
-        default: return false
-        }
-    }
+    /// JS String.prototype.trim, A's JS.trim: the WhiteSpace and LineTerminator code points, not Foundation's set,
+    /// which strips U+0085 and keeps U+FEFF (S0 review SF3). Nonisolated, as `Content.signature` calls it.
+    static func jsTrim(_ s: String) -> String { JS.trim(s) }
     private static let pattern = try! NSRegularExpression(pattern: "[^.!?]+[.!?]+[\"'\u{2019}\u{201D}]?|[^.!?]+$")
 }

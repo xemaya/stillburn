@@ -66,11 +66,11 @@ extension Flow {
     /// The mark again, opened from the lamp at rest: lit as she traced it, with its day, over the lamp. She may keep the
     /// picture, or go back to the lamp. A sheet over the parked screen, opened by the chrome (FlowHost.openMark), as the
     /// corner opens Privacy & help; one at a time (the web's `showing`: no other sheet open). Ended from outside (the
-    /// sheet closed under it, or the run cancelled), it returns without touching the stage. The sheet is the keeping
-    /// sheet, as the oracle names every sheet (`sheet open keeping`).
+    /// sheet closed under it, or the run cancelled), it returns without touching the stage. Its look is mark.js's
+    /// `div.sheet-in.mark-again` (centred); the oracle names it keeping, as every sheet (`sheet open keeping`).
     public func showMark(_ mark: MarkGlyph) async {
         guard stage.sheet == nil else { return }
-        let sheet = stage.openSheet(.keeping)
+        let sheet = stage.openSheet(.mark)
         add(sheet.main, .meta(mark.stamp, red: false))
         let canvas = add(sheet.main, .mark(mark, traced: true))
         let row = add(sheet.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: MARK.save), ButtonSpec(label: MARK.back, quiet: true)])))

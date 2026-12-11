@@ -85,10 +85,12 @@ extension Flow {
         stage.say(r, text, style: style, stagger: stagger, before: before)
     }
 
-    @discardableResult public func add(_ r: Region, _ c: Content, before: Item? = nil) -> Item { stage.add(r, c, before: before) }
+    @discardableResult public func add(_ r: Region, _ c: Content, before: Item? = nil, fades: Bool = false) -> Item {
+        stage.add(r, c, before: before, fades: fades)
+    }
     @discardableResult public func replace(_ old: Item, with c: Content) -> Item { stage.replace(old, with: c) }
     public func update(_ i: Item, to c: Content) { stage.update(i, to: c) }
-    public func set(_ i: Item?, _ f: Flag) { stage.set(i, f) }
+    public func set(_ i: Item?, _ f: Flag, logged: Bool = true) { stage.set(i, f, logged: logged) }
     public func unset(_ i: Item?, _ f: Flag) { stage.unset(i, f) }
     public func vanish(_ items: Item?..., ms: StageMS = 600) async throws { try await stage.vanish(items, ms: ms) }
     public func remove(_ items: Item?...) { stage.remove(items) }

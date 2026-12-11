@@ -63,11 +63,16 @@ nonisolated public struct Region: Hashable, Sendable {
 
 /// The sheets above the stage: Privacy & help, its notice, help and erase views, the mark again.
 /// String raw values name them in transcripts (`sheet open keeping`) and in walk files (S0).
+/// The sheet's look: `keeping` (keeping.js's sheet), `mark` (mark.js's `div.sheet-in.mark-again`, centred), `notice`
+/// (keeping.js's noticeView adds `notice` to the open sheet while the notice shows). The oracle names every sheet
+/// keeping (`sheet open keeping`) and writes nothing for a class on the sheet itself, so the look never reaches the
+/// transcript (C-23, the review of 2026-12-10). `help` has no script; D's layout tests use it.
 nonisolated public enum Sheet: String, Equatable, Sendable { case keeping, notice, help, mark }
 
 /// A sheet is a screen of its own above the stage (R7).
 @Observable public final class SheetStage {
-    public let kind: Sheet
+    /// The look, changed in place by `Stage.setSheetLook(_:)`.
+    public internal(set) var kind: Sheet
     public let screen: Screen
     init(kind: Sheet, screen: Screen) { self.kind = kind; self.screen = screen }
 }

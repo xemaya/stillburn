@@ -105,7 +105,9 @@ extension Flow {
     // js: keeping.js#noticeView a129eaa2
     func noticeView(_ sheet: Screen) async throws -> KeepingStep {
         view(sheet)
+        stage.setSheetLook(.notice)
         _ = try await pendingNotice(sheet)
+        stage.setSheetLook(.keeping)
         return .main
     }
 

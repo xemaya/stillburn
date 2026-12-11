@@ -180,12 +180,17 @@ nonisolated public struct WalkSentinels: Codable, Sendable, Equatable {
 /// `{"ring": {"degPerMs": 0.8}}`, `{"keep": true}`, `{"buy": "purchased"}` or
 /// `{"buy": {"product": "three", "outcome": "pending"}}`, `{"sheet": {"open": "keeping"}}`, `{"approve": {}}`,
 /// `{"phase": "background"}`, `{"tick": "04:01"}`; `wipe`, `eyes`, `trace`, `swipe` and `gather` take `{}`.
+/// The sheets a walk step opens: `keeping`, the corner's entry (host.openMenu); `mark`, the resting lamp's "See your
+/// mark again" (host.openMark), whose sheet the oracle also names keeping (C-13).
+nonisolated public enum SheetStep: String, Codable, Sendable { case keeping, mark }
+
 nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
     case tap, choose(String), clicked(String), hold([Double]?), breath(ms: Double), take(object: WarmObject, first: WarmObject?)
     case dates(DayKey), text(String?), notice(ai: Bool, health: Bool), wipe, eyes, ring(degPerMs: Double), trace, swipe, gather
-    /// `sheet`: only `keeping` opens from a walk step (the corner entry); the other sheets open from inside it or
-    /// from the scripts, so a walk file naming them is refused when it is read (S0 review B1).
-    case keep(Bool), buy(Buy), sheet(Sheet)
+    /// `sheet`: a sheet the walk opens itself, as the user does: the corner's keeping sheet, or the resting lamp's
+    /// mark (C-13). Every other view opens from inside these or from the scripts, so a walk file naming one is refused
+    /// when it is read (S0 review B1).
+    case keep(Bool), buy(Buy), sheet(SheetStep)
     /// An Ask-to-Buy approval: FakePurchases yields the pending purchase on `updates()` (S0 review C2).
     case approve
     /// R5: background / inactive / active, within a launch.
@@ -280,13 +285,10 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
         guard c.allKeys.count == 1, let k = c.allKeys.first else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "an answer is an object with one key"))
         }
-        func sheet(_ name: String) throws -> Sheet {
-            guard let s = Sheet(rawValue: name) else {
-                throw DecodingError.dataCorruptedError(forKey: k, in: c, debugDescription: "no sheet \(name)")
-            }
-            guard s == .keeping else {
+        func sheet(_ name: String) throws -> SheetStep {
+            guard let s = SheetStep(rawValue: name) else {
                 throw DecodingError.dataCorruptedError(forKey: k, in: c,
-                                                       debugDescription: "sheet \(name): only keeping opens from a walk step")
+                                                       debugDescription: "sheet \(name): only keeping and mark open from a walk step")
             }
             return s
         }

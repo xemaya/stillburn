@@ -39,3 +39,11 @@ import StillburnTestSupport
     #expect(WalkWorld.runner(for: open).host.flags.invite == nil)
     #expect(WalkWorld.invite(for: open) == nil)
 }
+
+/// C-13: a walk step opens the resting lamp's mark; with no lamp, there is no mark, and the walk says so.
+@Test func aMarkStepWithNoMarkFailsTheWalk() async throws {
+    var walk = try Walk.load("S01")
+    walk.launches[0].answers.insert(.sheet(.mark), at: 0)
+    let result = await WalkWorld.runner(for: walk).run()
+    #expect(result.outcome == .failed("sheet mark: the lamp gave no mark"))
+}

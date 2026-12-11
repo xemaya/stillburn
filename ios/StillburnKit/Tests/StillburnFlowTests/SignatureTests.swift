@@ -187,8 +187,48 @@ import StillburnTestSupport
         h.stage.update(seal, to: .seal(SealSpec(bija: "c", small: true, stamped: true)))
         return true
     }
-    #expect(try #require(try r?.get()))
+    #expect(try #require(r).get())
     let updates = h.lines.filter { $0.contains(" update #") }
     #expect(updates.count == 1)
     #expect(updates.first?.hasSuffix(#"div.seal.small "c""#) == true)
+}
+
+// LEAD REQUESTS C-2, C-3, C-10 (2026-12-10): what the oracle never writes. A class on an element inside an item, a
+// style transition and an element appended inside another item change the views, and write no line.
+
+@Test func anInnerClassAStyleAndAPartWriteNothing() async throws {
+    let h = Harness()
+    let r = await h.run { () async throws -> Bool in
+        let s = try await h.stage.screen()
+        let orb = h.stage.add(s.main, .orb(.flicker))
+        h.stage.set(orb, .away, logged: false)
+        h.stage.set(orb, .on)
+        h.stage.style(orb, .fadeTo(0.35), ms: 400)
+        let lot = h.stage.addPart(s.main, .hexagram(HexagramSpec(lines: [1, 0, 1, 1, 0, 0], moving: 3, large: true)))
+        let after = h.stage.add(s.main, .meta("after", red: false))
+        return orb.flags[.away] != nil && orb.motion.count == 1 && lot?.order == 0 && after.order == 2
+    }
+    #expect(try #require(r).get())
+    #expect(!h.lines.contains { $0.contains("away") || $0.contains("hexagram") || $0.contains(" fx ") })
+    #expect(h.lines.contains { $0.hasSuffix("on #1") })
+    #expect(h.lines.contains { $0.hasSuffix(#"+ div.meta "after""#) })
+}
+
+/// Every sheet is `sheet open keeping` in the transcript, as the shim names it; the look (the mark's centred sheet,
+/// the notice's class on the sheet) changes the views only (the review of 2026-12-10).
+@Test func everySheetIsKeepingInTheTranscriptAndItsLookChangesNothing() async throws {
+    let h = Harness()
+    let r = await h.run { () async throws -> Bool in
+        _ = try await h.stage.screen()
+        _ = h.stage.openSheet(.mark)
+        let wasMark = h.stage.sheet?.kind == .mark
+        h.stage.setSheetLook(.notice)
+        let isNotice = h.stage.sheet?.kind == .notice
+        h.stage.closeSheet()
+        h.stage.setSheetLook(.keeping)
+        return wasMark && isNotice && h.stage.sheet == nil
+    }
+    #expect(try #require(r).get())
+    #expect(h.lines.contains { $0.hasSuffix("sheet open keeping") })
+    #expect(!h.lines.contains { $0.contains("sheet open mark") || $0.contains("notice") })
 }

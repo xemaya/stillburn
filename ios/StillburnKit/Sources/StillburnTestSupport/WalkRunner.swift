@@ -361,7 +361,11 @@ public final class WalkRunner {
         let id = clock.schedule(at: max(t, clock.now)) { [weak self] in
             guard let self else { return }
             switch a {
-            case .sheet: self.sheetRun = self.host.openMenu()
+            case .sheet(.keeping): self.sheetRun = self.host.openMenu()
+            case .sheet(.mark):
+                // lamp.js resting's "See your mark again": nothing to open when the lamp gave no mark (C-13).
+                guard let run = self.host.openMark() else { self.failure = "sheet mark: the lamp gave no mark"; return }
+                self.sheetRun = run
             case .approve: (self.host.services.purchases as? FakePurchases)?.approvePending()
             case .phase(let p): self.host.scene(p)
             case .tick(let s):

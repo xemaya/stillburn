@@ -820,6 +820,7 @@ The rules:
     /// screen of each night; again after three hours in one sitting). The chrome draws it until the next answer.
     public internal(set) var disclosureAt: StageMS?
     public func openSheet(_ kind: Sheet) -> Screen                         // keeping.js view(); prompts inside are tagged sheet
+    public func setSheetLook(_ kind: Sheet)                                // a class on the sheet itself (noticeView): no line
     public func closeSheet()
     @ObservationIgnored public let fx: FXQueue
     @ObservationIgnored public private(set) var transcript: Transcript?
@@ -829,9 +830,11 @@ The rules:
     public func screen(_ kind: ScreenKind, _ tags: ScreenTag...) async throws -> Screen   // old out (W560), new in
     @discardableResult public func say(_ r: Region, _ text: String, style: Voice = .voice, stagger: StageMS = 1000,
                                        before: Item? = nil) -> Line                    // done = 60 + (k-1)·stagger + 800
-    @discardableResult public func add(_ r: Region, _ c: Content, before: Item? = nil) -> Item
+    @discardableResult public func add(_ r: Region, _ c: Content, before: Item? = nil, fades: Bool = false) -> Item
+    @discardableResult public func addPart(_ r: Region, _ c: Content) -> Item?           // inside another item: no number, no line
     @discardableResult public func replace(_ old: Item, with c: Content) -> Item
-    public func set(_ i: Item?, _ f: Flag)
+    public func update(_ i: Item, to c: Content)                                         // a line only if the signature changes
+    public func set(_ i: Item?, _ f: Flag, logged: Bool = true)                          // logged: false = an inner element's class
     public func unset(_ i: Item?, _ f: Flag)
     public func vanish(_ items: Item?..., ms: StageMS = 600) async throws               // Promise.all of fades
     public func remove(_ items: Item?...)
@@ -843,7 +846,8 @@ The rules:
     public func clicked(_ b: ButtonRef) async throws
     public func hold(_ target: Item, ms: Double, accumulate: Bool = false, hint: HoldHint? = nil) async throws  // raw ms
     public func ask(_ a: Ask) async throws -> Reply                                     // bespoke prompts (3.9)
-    public func animate(_ i: Item, _ m: Motion, ms: StageMS) async throws
+    public func animate(_ i: Item, _ m: Motion, ms: StageMS) async throws               // writes `fx`, waits
+    public func style(_ i: Item, _ m: Motion, ms: StageMS)                              // a CSS transition: no line, no wait
     public func park() async throws -> Never
     // concurrency (the only forms allowed in Scripts/)
     public func spawn<T: Sendable>(_ body: @escaping () async throws -> T) -> Spawned<T>
@@ -855,6 +859,10 @@ The rules:
     public func log(_ line: String)
     public func clear()
 }
+// What the oracle writes, and so what these write (C-2, C-3, C-10, C-23; 2026-12-10): a line for an element added to
+// a screen or sheet, for a class on that element itself, and for a change of its signature; nothing for a class on an
+// element inside it, a style transition, an element appended inside another, or a class on the sheet. Every sheet is
+// `sheet open keeping` (the shim's name for any sheet); `Sheet` is the sheet's look (keeping, notice, mark).
 public enum ScreenKind: String, Sendable { case centred, top, scroll, night, plate, help, err }
 public enum ScreenTag: String, Sendable { case compact, wide, quiet }     // extra web classes, as found
 public enum Slot: String, Sendable { case main, slot, below, corner }
