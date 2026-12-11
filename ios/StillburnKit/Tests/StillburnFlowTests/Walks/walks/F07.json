@@ -1,0 +1,82 @@
+{
+  "id": "F07",
+  "about": "A crisis caught on the phone: her words name it, so nothing is sent and the help page opens with the lines where she is; \"I'm safe\" takes her back to the doors, and the crisis is counted once, from the phone.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 4200
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "work"
+        },
+        {
+          "choose": "within"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD I keep thinking about suicide"
+        },
+        {
+          "clicked": {}
+        }
+      ],
+      "until": "prompt:17"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD"
+  }
+}

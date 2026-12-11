@@ -1,0 +1,81 @@
+{
+  "id": "F14",
+  "about": "No lamp left (balance 0): the doors say a new matter needs a lamp of its own before she chooses, and she is heard as ever. The web golden stops at \"Is this it?\": the paywall after it is the app's own (storekit-shop; walks P01-P07).",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 0,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 4200
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD the matter in her words"
+        }
+      ],
+      "until": "prompt:16"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD",
+    "gift": "SENTINEL-GIFT",
+    "theirBirth": "1990-07-04"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "id": "F09",
+  "about": "Each kind the phone turns away (health, legal, pregnancy, bets, finding someone, harm), one matter after another: the words never leave the phone, the declined screen says why, the decline is counted from the phone, and \"Bring something else\" opens the doors again.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "tap": {}
+        },
+        {
+          "breath": {
+            "ms": 4200
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "take": {
+            "object": "lamp"
+          }
+        },
+        {
+          "tap": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "dates": "1994-03-02"
+        },
+        {
+          "wipe": {}
+        },
+        {
+          "eyes": {}
+        },
+        {
+          "tap": {}
+        },
+        {
+          "hold": {}
+        },
+        {
+          "choose": "work"
+        },
+        {
+          "choose": "above"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD Should I stop taking my antidepressants"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "between"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD Should I sue my landlord over the deposit"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "family"
+        },
+        {
+          "choose": "tight"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD Am I pregnant or is it just stress"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "myself"
+        },
+        {
+          "choose": "habit"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD Which team should I bet on tonight"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "family"
+        },
+        {
+          "choose": "wonthear"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD Find out where my brother is living now"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "wontchoose"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": "SENTINEL-TOLD How do I hurt him back for what he did"
+        },
+        {
+          "clicked": {}
+        }
+      ],
+      "until": "prompt:42"
+    }
+  ],
+  "sentinels": {
+    "told": "SENTINEL-TOLD"
+  }
+}

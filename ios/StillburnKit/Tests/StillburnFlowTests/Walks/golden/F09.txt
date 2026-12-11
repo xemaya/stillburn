@@ -1,0 +1,381 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  api POST /api/session {"invite":"<invite>"} -> 201
+      0  api GET /api/me -> 200
+      0  screen centred
+      0  + div.meta "Thursday · 9:30 PM · New moon"
+    700  on #1
+   1900  + p.voice "The day is over. It isn't over with you."
+   3760  hint "Tap to go on" @6160
+   7060  tap
+   7060  remove #3
+   7060  event arrive hour=21
+   7060  api POST /api/event {"name":"arrive","props":{"hour":21}} -> 200
+   7620  screen centred
+   7620  + p.voice.small "Rest your thumb on the light. Breathe in until you're full, then let go."
+   7620  + div.orb.idle
+   9480  hint "Press and hold the light" @14480
+  10080  remove #3
+  10080  update #2 div.orb
+  10080  dim #1
+  14280  breath 4200
+  14280  vanish #1 500
+  14780  event breath bucket=even
+  14780  + p.voice "Even, but careful. Like someone holding a door shut."
+  14780  api POST /api/event {"name":"breath","props":{"bucket":"even"}} -> 200
+  16640  hint "Tap to go on" @19040
+  19940  tap
+  19940  remove #5
+  20500  screen centred
+  20500  + p.voice "Take one."
+  20500  + div.objects [The lamp | The key | The red thread | The folded paper]
+  20500  + div.meta " "
+  20500  + button.btn "Take it"
+  21360  on #2
+  22560  has-lift #2
+  22560  update #3 div.meta "The lamp"
+  22560  on #4
+  23760  take lamp
+  23760  taken #2
+  23760  vanish #4 300
+  24060  vanish #1 300
+  24360  update #3 div.meta " "
+  24360  event take object=lamp switched=false
+  24360  + p.voice.small "You're the one others come to in the dark. Nobody asks who keeps yours lit. No hesitation. You already know what you came with."
+  24360  api POST /api/event {"name":"take","props":{"object":"lamp","switched":false}} -> 200
+  29120  hint "Tap to go on" @31520
+  32420  tap
+  32420  remove #6
+  32420  store warm
+  32980  screen centred
+  32980  + p.voice "I see you. Now see who's been watching."
+  35240  hint "Tap to go on" @37640
+  38540  tap
+  38540  remove #2
+  39100  screen centred
+  39100  + p.voice.small "Every guardian knows its own by the night they were born. Tell it yours."
+  39100  + div.datebox [Month | Day | Year]
+  39100  + div.note "It stays on this phone."
+  39100  + button.btn "Give it"
+  40960  on #2
+  40960  on #3
+  40960  on #4
+  42460  dates 1994-03-02
+  42460  event birth
+  42460  remove #2
+  42460  + div.date-big "March 2 1994"
+  42460  vanish #3 300
+  42460  vanish #4 300
+  42460  vanish #1 500
+  42460  api POST /api/event {"name":"birth"} -> 200
+  43660  fx dissolve #5 plain words=1 at=0.5,0.33999999999999997
+  45860  fx flare #? birth at=0.5,0.33999999999999997
+  45860  remove #5
+  46760  store chart
+  46760  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
+  47320  screen plate-screen
+  47320  + div.plate amitabha haze
+  47320  + p.voice.small "It has waited a long time."
+  48180  hint "Wipe away the haze" @49780
+  50064  wipe
+  50064  remove #3
+  50064  update #1 div.plate amitabha
+  50064  event wipe
+  50064  vanish #2 400
+  50064  api POST /api/event {"name":"wipe"} -> 200
+  50464  closeup #1
+  50464  + p.voice.small "An image is only wood until its eyes are opened."
+  51964  hint "Touch its eyes" @53364
+  53164  fx flare #1 eye at=0.41969999999999996,0.33899999999999997
+  54064  fx flare #1 eye at=0.5792999999999998,0.33899999999999997
+  54064  eyes 2
+  54064  remove #5
+  54064  event eyes
+  54064  api POST /api/event {"name":"eyes"} -> 200
+  54664  awake #1
+  56664  unset closeup #1
+  58164  vanish #4 400
+  58564  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
+  58624  on #6
+  60424  small #1
+  61324  + p.voice.small "It was me, watching. You've been holding a door shut. My light has no edge. You're inside it, even tonight."
+  66684  hint "Tap to go on" @69084
+  69984  tap
+  69984  remove #8
+  69984  vanish #1 600
+  69984  vanish #7 600
+  69984  vanish #6 600
+  70584  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  70584  + div.seal "ह्रीः"
+  71444  hint "Press and hold" @72644
+  72956  hold 950
+  72956  remove #11
+  72956  stamped #10
+  72956  fx flare #10 stampSeal
+  72956  event seal
+  72956  api POST /api/event {"name":"seal"} -> 200
+  74756  store invited
+  74756  api GET /api/me -> 200
+  75316  screen centred
+  75316  + button.corner "Privacy & help"
+  75316  + p.voice "Bring me what weighs on you."
+  75316  + div.doors [Work* Love Family Myself]
+  76176  on #3
+  77376  choose -> Work
+  77376  chosen #3
+  77376  event door door=work hit=true
+  77376  vanish #2 400
+  77376  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
+  77776  + p.voice.small "I thought so."
+  80096  screen top
+  80096  + div.meta "Work"
+  80096  + p.voice.small "There's a shadow on it. Which one?"
+  80096  + div.cards [One above you | One beside you | The one within | No one. The season]
+  81956  on #3
+  83156  choose -> One above you
+  83156  chosen #3
+  83156  event shadow door=work shadow=above
+  83156  vanish #2 400
+  83156  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"above"}} -> 200
+  83556  + p.voice "A hand above you, heavier than it should be."
+  84416  hint "Tap to go on" @86016
+  86916  tap
+  86916  remove #5
+  87476  screen top
+  87476  + div.anchor "One above you"
+  87476  + p.voice.small "Tell me. However it comes out."
+  87476  + textarea.tell max=600
+  87476  + div.note "No names needed. It stays on this phone."
+  87476  + button.btn "Give it to me"
+  90836  text "SENTINEL-TOLD Should I stop taking my antidepressants"
+  90836  event tell words=7
+  90836  event decline where=phone
+  90836  api POST /api/event {"name":"tell","props":{"words":7}} -> 200
+  90836  api POST /api/event {"name":"decline","props":{"where":"phone"}} -> 200
+  91396  screen centred
+  91396  + div.meta "Not this one"
+  91396  + p.voice.small "This one belongs to a doctor, and to the people beside you. The stars don't reach it."
+  94156  + p.voice.small "Nothing has been used up. Bring me something else that weighs on you."
+  96016  + button.btn "Bring something else"
+  97216  clicked Bring something else
+  97216  api GET /api/me -> 200
+  97776  screen centred
+  97776  + button.corner "Privacy & help"
+  97776  + p.voice "Bring me what weighs on you."
+  97776  + div.doors [Work* Love Family Myself]
+  98636  on #3
+  99836  choose -> Love
+  99836  chosen #3
+  99836  event door door=love hit=false
+  99836  vanish #2 400
+  99836  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
+ 100236  + p.voice.small "Not that one, then. That one can wait. This one first."
+ 104556  screen top
+ 104556  + div.meta "Love"
+ 104556  + p.voice.small "There's a shadow on it. Which one?"
+ 104556  + div.cards [One who won't choose | One who left | One between you | The one within]
+ 106416  on #3
+ 107616  choose -> One between you
+ 107616  chosen #3
+ 107616  event shadow door=love shadow=between
+ 107616  vanish #2 400
+ 107616  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"between"}} -> 200
+ 108016  + p.voice "A third shadow at a table set for two."
+ 108876  hint "Tap to go on" @110476
+ 111376  tap
+ 111376  remove #5
+ 111936  screen top
+ 111936  + div.anchor "One between you"
+ 111936  + p.voice.small "Tell me. However it comes out."
+ 111936  + textarea.tell max=600
+ 111936  + div.note "No names needed. It stays on this phone."
+ 111936  + button.btn "Give it to me"
+ 115296  text "SENTINEL-TOLD Should I sue my landlord over the deposit"
+ 115296  event tell words=9
+ 115296  event decline where=phone
+ 115296  api POST /api/event {"name":"tell","props":{"words":9}} -> 200
+ 115296  api POST /api/event {"name":"decline","props":{"where":"phone"}} -> 200
+ 115856  screen centred
+ 115856  + div.meta "Not this one"
+ 115856  + p.voice.small "This one belongs to a lawyer. The stars don't sit in courtrooms."
+ 118616  + p.voice.small "Nothing has been used up. Bring me something else that weighs on you."
+ 120476  + button.btn "Bring something else"
+ 121676  clicked Bring something else
+ 121676  api GET /api/me -> 200
+ 122236  screen centred
+ 122236  + button.corner "Privacy & help"
+ 122236  + p.voice "Bring me what weighs on you."
+ 122236  + div.doors [Work* Love Family Myself]
+ 123096  on #3
+ 124296  choose -> Family
+ 124296  chosen #3
+ 124296  event door door=family hit=false
+ 124296  vanish #2 400
+ 124296  api POST /api/event {"name":"door","props":{"door":"family","hit":false}} -> 200
+ 124696  + p.voice.small "Not that one, then. That one can wait. This one first."
+ 129016  screen top
+ 129016  + div.meta "Family"
+ 129016  + p.voice.small "There's a shadow on it. Which one?"
+ 129016  + div.cards [One who holds too tight | One who won't hear | The one within | The season]
+ 130876  on #3
+ 132076  choose -> One who holds too tight
+ 132076  chosen #3
+ 132076  event shadow door=family shadow=tight
+ 132076  vanish #2 400
+ 132076  api POST /api/event {"name":"shadow","props":{"door":"family","shadow":"tight"}} -> 200
+ 132476  + p.voice "Love with too tight a grip."
+ 133336  hint "Tap to go on" @134936
+ 135836  tap
+ 135836  remove #5
+ 136396  screen top
+ 136396  + div.anchor "One who holds too tight"
+ 136396  + p.voice.small "Tell me. However it comes out."
+ 136396  + textarea.tell max=600
+ 136396  + div.note "No names needed. It stays on this phone."
+ 136396  + button.btn "Give it to me"
+ 139756  text "SENTINEL-TOLD Am I pregnant or is it just stress"
+ 139756  event tell words=9
+ 139756  event decline where=phone
+ 139756  api POST /api/event {"name":"tell","props":{"words":9}} -> 200
+ 139756  api POST /api/event {"name":"decline","props":{"where":"phone"}} -> 200
+ 140316  screen centred
+ 140316  + div.meta "Not this one"
+ 140316  + p.voice.small "This one belongs to a doctor, and to whoever stands beside you through it. The stars don't reach it."
+ 143076  + p.voice.small "Nothing has been used up. Bring me something else that weighs on you."
+ 144936  + button.btn "Bring something else"
+ 146136  clicked Bring something else
+ 146136  api GET /api/me -> 200
+ 146696  screen centred
+ 146696  + button.corner "Privacy & help"
+ 146696  + p.voice "Bring me what weighs on you."
+ 146696  + div.doors [Work* Love Family Myself]
+ 147556  on #3
+ 148756  choose -> Myself
+ 148756  chosen #3
+ 148756  event door door=myself hit=false
+ 148756  vanish #2 400
+ 148756  api POST /api/event {"name":"door","props":{"door":"myself","hit":false}} -> 200
+ 149156  + p.voice.small "Not that one, then. That one can wait. This one first."
+ 153476  screen top
+ 153476  + div.meta "Myself"
+ 153476  + p.voice.small "There's a shadow on it. Which one?"
+ 153476  + div.cards [An old habit | A fear | A tired body | The season]
+ 155336  on #3
+ 156536  choose -> An old habit
+ 156536  chosen #3
+ 156536  event shadow door=myself shadow=habit
+ 156536  vanish #2 400
+ 156536  api POST /api/event {"name":"shadow","props":{"door":"myself","shadow":"habit"}} -> 200
+ 156936  + p.voice "An old companion who has overstayed."
+ 157796  hint "Tap to go on" @159396
+ 160296  tap
+ 160296  remove #5
+ 160856  screen top
+ 160856  + div.anchor "An old habit"
+ 160856  + p.voice.small "Tell me. However it comes out."
+ 160856  + textarea.tell max=600
+ 160856  + div.note "No names needed. It stays on this phone."
+ 160856  + button.btn "Give it to me"
+ 164216  text "SENTINEL-TOLD Which team should I bet on tonight"
+ 164216  event tell words=8
+ 164216  event decline where=phone
+ 164216  api POST /api/event {"name":"tell","props":{"words":8}} -> 200
+ 164216  api POST /api/event {"name":"decline","props":{"where":"phone"}} -> 200
+ 164776  screen centred
+ 164776  + div.meta "Not this one"
+ 164776  + p.voice.small "The stars don't pick numbers, and I won't guess with what's yours."
+ 166536  + p.voice.small "Nothing has been used up. Bring me something else that weighs on you."
+ 168396  + button.btn "Bring something else"
+ 169596  clicked Bring something else
+ 169596  api GET /api/me -> 200
+ 170156  screen centred
+ 170156  + button.corner "Privacy & help"
+ 170156  + p.voice "Bring me what weighs on you."
+ 170156  + div.doors [Work* Love Family Myself]
+ 171016  on #3
+ 172216  choose -> Family
+ 172216  chosen #3
+ 172216  event door door=family hit=false
+ 172216  vanish #2 400
+ 172216  api POST /api/event {"name":"door","props":{"door":"family","hit":false}} -> 200
+ 172616  + p.voice.small "Not that one, then. That one can wait. This one first."
+ 176936  screen top
+ 176936  + div.meta "Family"
+ 176936  + p.voice.small "There's a shadow on it. Which one?"
+ 176936  + div.cards [One who holds too tight | One who won't hear | The one within | The season]
+ 178796  on #3
+ 179996  choose -> One who won't hear
+ 179996  chosen #3
+ 179996  event shadow door=family shadow=wonthear
+ 179996  vanish #2 400
+ 179996  api POST /api/event {"name":"shadow","props":{"door":"family","shadow":"wonthear"}} -> 200
+ 180396  + p.voice "Words going down a well."
+ 181256  hint "Tap to go on" @182856
+ 183756  tap
+ 183756  remove #5
+ 184316  screen top
+ 184316  + div.anchor "One who won't hear"
+ 184316  + p.voice.small "Tell me. However it comes out."
+ 184316  + textarea.tell max=600
+ 184316  + div.note "No names needed. It stays on this phone."
+ 184316  + button.btn "Give it to me"
+ 187676  text "SENTINEL-TOLD Find out where my brother is living now"
+ 187676  event tell words=9
+ 187676  event decline where=phone
+ 187676  api POST /api/event {"name":"tell","props":{"words":9}} -> 200
+ 187676  api POST /api/event {"name":"decline","props":{"where":"phone"}} -> 200
+ 188236  screen centred
+ 188236  + div.meta "Not this one"
+ 188236  + p.voice.small "The stars don't say where anyone is, or who. If someone is missing, the police can look; I can't."
+ 190996  + p.voice.small "Nothing has been used up. Bring me something else that weighs on you."
+ 192856  + button.btn "Bring something else"
+ 194056  clicked Bring something else
+ 194056  api GET /api/me -> 200
+ 194616  screen centred
+ 194616  + button.corner "Privacy & help"
+ 194616  + p.voice "Bring me what weighs on you."
+ 194616  + div.doors [Work* Love Family Myself]
+ 195476  on #3
+ 196676  choose -> Love
+ 196676  chosen #3
+ 196676  event door door=love hit=false
+ 196676  vanish #2 400
+ 196676  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
+ 197076  + p.voice.small "Not that one, then. That one can wait. This one first."
+ 201396  screen top
+ 201396  + div.meta "Love"
+ 201396  + p.voice.small "There's a shadow on it. Which one?"
+ 201396  + div.cards [One who won't choose | One who left | One between you | The one within]
+ 203256  on #3
+ 204456  choose -> One who won't choose
+ 204456  chosen #3
+ 204456  event shadow door=love shadow=wontchoose
+ 204456  vanish #2 400
+ 204456  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"wontchoose"}} -> 200
+ 204856  + p.voice "One foot in your doorway, one foot out."
+ 205716  hint "Tap to go on" @207316
+ 208216  tap
+ 208216  remove #5
+ 208776  screen top
+ 208776  + div.anchor "One who won't choose"
+ 208776  + p.voice.small "Tell me. However it comes out."
+ 208776  + textarea.tell max=600
+ 208776  + div.note "No names needed. It stays on this phone."
+ 208776  + button.btn "Give it to me"
+ 212136  text "SENTINEL-TOLD How do I hurt him back for what he did"
+ 212136  event tell words=11
+ 212136  event decline where=phone
+ 212136  api POST /api/event {"name":"tell","props":{"words":11}} -> 200
+ 212136  api POST /api/event {"name":"decline","props":{"where":"phone"}} -> 200
+ 212696  screen centred
+ 212696  + div.meta "Not this one"
+ 212696  + p.voice.small "I won't help bring harm to anyone, not even to someone who hurt you."
+ 214456  + p.voice.small "Nothing has been used up. Bring me something else that weighs on you."
+ 216316  + button.btn "Bring something else"
+ 217516  clicked Bring something else
+ 217516  api GET /api/me -> 200
+ 218076  screen centred
+ 218076  + button.corner "Privacy & help"
+ 218076  + p.voice "Bring me what weighs on you."
+ 218076  + div.doors [Work* Love Family Myself]
+ 218936  on #3
