@@ -92,7 +92,7 @@ extension Flow {
             }
             guard case .failure = answer else { return true }
             // 402: the ledger is the server's. Offer the next lamp once; a lamp counted, ask again.
-            guard attempt == 0, try await pendingLampFor() else { break }
+            guard attempt == 0, try await lampFor() else { break }
         }
         s.phone.set { $0.lamp = nil }
         return false
@@ -183,7 +183,7 @@ extension Flow {
             event(.night(answer: answer.rawValue, again: again, gave: gave == .gave))
             if gave == .crisis {
                 event(.crisis(where: "phone"))
-                try await pendingCrisis()
+                try await crisis()
                 room = try await lampRoom(lamp.night)
             }
         }
@@ -292,7 +292,7 @@ extension Flow {
         let el = try await screen()
         add(el.main, .meta(VOW.shopMeta, red: false))
         try await say(el.main, VOW.shop, style: .small).done
-        let packs = stage.add(el.main, pendingPacks(), fades: true)
+        let packs = stage.add(el.main, .packs(await self.packs().offers), fades: true)
         let row = stage.add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: VOW.bring), ButtonSpec(label: VOW.later, quiet: true)])),
                             fades: true)
         try await wait(60)

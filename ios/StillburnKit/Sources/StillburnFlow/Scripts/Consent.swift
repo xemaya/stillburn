@@ -11,8 +11,8 @@ import StillburnWire
 extension Flow {
     // js: consent.js#aiAllowed 15600a40
     /// consent.js aiAllowed is Flow.aiAllowed (native: notice-version). This is the same test with the answer she has
-    /// just given in place of the account's: api.js writes that answer into its cache (`me.consent = r.consent`), and
-    /// until MeResponse can be copied with a new consent (LEAD REQUEST: `with(consent:)`), beforeTelling reads it here.
+    /// just given in place of the account's, for beforeTelling: answerNotice puts it on `me` too, as api.js does, but
+    /// with no account cached there is nothing to put it on, and her answer still counts.
     func aiAllowed(given c: ConsentDTO) -> Bool {
         guard let me, me.ai.on, c.granted, me.ai.version == AI_NOTICE.version else { return false }
         #if DEBUG
@@ -74,13 +74,20 @@ extension Flow {
         guard case .notice(let ai, let health) = reply else { throw StageError.unexpected(reply) }
         let yes = ai && health
         let version = account.map { $0.ai.version.isEmpty ? AI_NOTICE.version : $0.ai.version } ?? AI_NOTICE.version
-        do {
-            let kept = try await s.api.answerNotice(ConsentRequest(version: version, ai: yes, health: yes))
-            return (yes, kept.consent)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            return (false, nil)
+        guard let kept = try await answerNotice(version: version, yes: yes) else { return (false, nil) }
+        return (yes, kept.consent)
+    }
+
+    /// api.js consent(): her answer to the server, and the cached account with it (`if (me) me.consent = r.consent`,
+    /// MeResponse.with(consent:)), so the answer shows without another GET /api/me. The request outlives a caller that
+    /// is ended meanwhile (the sheet closed), as a web request does. The server's answer, nil if it could not be kept.
+    /// Also keeping.js's stop view: her words stay here from now on.
+    func answerNotice(version: String, yes: Bool) async throws -> ConsentResponse? {
+        let api = s.api
+        let kept: ConsentResponse? = try await commit("consent") {
+            try? await api.answerNotice(ConsentRequest(version: version, ai: yes, health: yes))
         }
+        if let kept { me = me?.with(consent: kept.consent) }
+        return kept
     }
 }
