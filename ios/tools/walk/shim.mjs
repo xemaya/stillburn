@@ -559,9 +559,6 @@ export function createShim({ log, noticeVersion }) {
     if (tag === 'div' && has('notice-body')) return `div.notice-body ${q(noticeVersion)}`;
     if (tag === 'div' && has('links')) return `div.links ${list(el.children.map((a) => a.textContent.trim()))}`;
     if (tag === 'div' && has('rule')) return 'div.rule';
-    if (tag === 'div' && has('helpbox') && el._help) {
-      return `div.help.helpbox ${el._help.where} ${list(el._help.lines)} emergency=${el._help.sos.join(',')}`;
-    }
     if (tag === 'canvas' && has('knot')) return 'canvas.knot';
     if (tag === 'div' && has('packs')) return `div.packs ${list(el.children.map((p) => p.querySelector('.pack-name')?.textContent ?? ''))}`;
     return generic(el);

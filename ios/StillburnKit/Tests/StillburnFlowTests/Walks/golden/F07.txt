@@ -153,7 +153,13 @@
   90836  api POST /api/event {"name":"tell","props":{"words":6}} -> 200
   90836  api POST /api/event {"name":"crisis","props":{"where":"phone"}} -> 200
   91396  screen top.help
-  91396  + div.help.helpbox US [Call or text 988 | Text HOME to 741741] emergency=911
+  91396  + h1 "You don't have to carry this alone tonight."
+  91396  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
+  91396  + a ["Call or text 988" | span "988 Lifeline"]
+  91396  + a ["Text HOME to 741741" | span "Crisis Text Line"]
+  91396  + p "If you are in danger right now:"
+  91396  + a ["Call 911" | span "Emergency"]
+  91396  + a.more "Lines in other countries"
   91396  + button.btn.quiet "I'm safe. Take me back."
   92596  clicked I'm safe. Take me back.
   92596  api GET /api/me -> 200

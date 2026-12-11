@@ -218,7 +218,13 @@
  128499  tap
  128499  remove #8
  129059  screen top.help
- 129059  + div.help.helpbox US [Call or text 988 | Text HOME to 741741] emergency=911
+ 129059  + h1 "You don't have to carry this alone tonight."
+ 129059  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
+ 129059  + a ["Call or text 988" | span "988 Lifeline"]
+ 129059  + a ["Text HOME to 741741" | span "Crisis Text Line"]
+ 129059  + p "If you are in danger right now:"
+ 129059  + a ["Call 911" | span "Emergency"]
+ 129059  + a.more "Lines in other countries"
  129059  + button.btn.quiet "I'm safe. Take me back."
  130259  clicked I'm safe. Take me back.
  130259  api GET /api/me -> 200
@@ -261,7 +267,13 @@
  148899  + div.orb.idle
  148899  api POST /api/restate {"door":"love","rejected":[],"shadow":"left","text":"SENTINEL-TOLD the same thing again tonight","today":"2026-12-10"} -> 200
  151259  screen top.help
- 151259  + div.help.helpbox US [Call or text 988 | Text HOME to 741741] emergency=911
+ 151259  + h1 "You don't have to carry this alone tonight."
+ 151259  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
+ 151259  + a ["Call or text 988" | span "988 Lifeline"]
+ 151259  + a ["Text HOME to 741741" | span "Crisis Text Line"]
+ 151259  + p "If you are in danger right now:"
+ 151259  + a ["Call 911" | span "Emergency"]
+ 151259  + a.more "Lines in other countries"
  151259  + button.btn.quiet "I'm safe. Take me back."
  152459  clicked I'm safe. Take me back.
  152459  api GET /api/me -> 200

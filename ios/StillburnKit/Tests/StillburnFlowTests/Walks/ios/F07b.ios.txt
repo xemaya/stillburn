@@ -37,7 +37,14 @@
   15520  event tell words=6
   15520  event crisis where=phone
   16080  screen top.help
-  16080  + div.help.helpbox other [Call or text 988 | Text HOME to 741741 | Find a line where you are] emergency=911
+  16080  + h1 "You don't have to carry this alone tonight."
+  16080  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
+  16080  + a ["Call or text 988" | span "988 Lifeline"]
+  16080  + a ["Text HOME to 741741" | span "Crisis Text Line"]
+  16080  + a ["Find a line where you are" | span "Find A Helpline"]
+  16080  + p "If you are in danger right now:"
+  16080  + a ["Call 911" | span "Emergency"]
+  16080  + a.more "Lines in other countries"
   16080  + button.btn.quiet "I'm safe. Take me back."
   17280  clicked I'm safe. Take me back.
   17280  api GET /api/me -> 200
