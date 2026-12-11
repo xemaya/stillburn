@@ -223,7 +223,12 @@ extension Flow {
         event(.vow(yes: gave))
         var kept = lamp
         kept.vow = gave ? "yes" : "no"
-        s.phone.set { [kept] in $0.lamp = kept }
+        // The web keeps `{...lamp, vow}`: here only what that changes, the vow, on this lamp only, so an id the outbox
+        // filled in since the night read the lamp stays (the review of 2026-12-10).
+        s.phone.set { [kept] st in
+            guard st.lamp?.local == kept.local else { return }
+            st.lamp?.vow = kept.vow
+        }
         if !gave { closeLamp(kept, .tied, today) }
         try await speak(room, gave ? NIGHTLY.saidYes : NIGHTLY.saidNo)
         try await tap(room.el.main, text: INLINE.rest)
@@ -479,12 +484,16 @@ extension Flow {
     // native: outbox
     /// tend's server-then-phone step, shielded from a restart (Flow.commit): the server's count when it answers, else
     /// one more here, and the call waits in the outbox (a lamp without a server id waits for its lightLamp there).
+    /// The night read the lamp at launch; the outbox (a lightLamp answered) or Reconcile may have given it its server
+    /// id since. So the id is the phone's, and only the night, lastDay and lastAt are written, on this lamp only: the
+    /// id stays, and a lamp closed meanwhile does not come back (the review of 2026-12-10).
     func countNight(_ lamp: StoredLamp, _ today: DayKey, _ now: Date) async throws -> StoredLamp {
         let api = s.api, phone = s.phone, outbox = s.outbox
         let nowMS = Self.epochMS(now)
+        let local = lamp.local
         return try await commit("tend") {
             var night = lamp.night + 1
-            if let id = lamp.id {
+            if let id = phone.get().lamp.flatMap({ $0.local == local ? $0.id : nil }) ?? lamp.id {
                 do {
                     switch try await api.tend(TendRequest(id: id, day: today)) {
                     case .tended(let n, _), .already(let n): night = n
@@ -496,11 +505,16 @@ extension Flow {
             } else {
                 outbox.enqueue(.tend(TendRequest(id: "", day: today), lamp: lamp.local, at: now))
             }
-            var next = lamp
+            phone.set { st in
+                guard st.lamp?.local == local else { return }
+                st.lamp?.night = night
+                st.lamp?.lastDay = today
+                st.lamp?.lastAt = nowMS
+            }
+            var next = phone.get().lamp.flatMap { $0.local == local ? $0 : nil } ?? lamp
             next.night = night
             next.lastDay = today
             next.lastAt = nowMS
-            phone.set { [next] in $0.lamp = next }
             return next
         }
     }

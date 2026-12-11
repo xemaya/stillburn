@@ -273,6 +273,53 @@ func renumbered(_ lines: [String]) -> [String] {
 // MARK: - The harness of these tests
 
 /// The API here: one answer for `reading` (nil: offline), NullAPI for the rest. Keeps what was asked.
+// The review of 2026-12-10 (C05, C11): night 1's lightLamp failed and waits in the outbox, so night 2 reads the lamp
+// without a server id. Mid-night the outbox's lightLamp is answered and gives the phone's lamp its id. When she tends,
+// the tend goes out with that id and the phone keeps it: nothing waits as "no lamp id", the server counts night 2, and
+// the next night is the third.
+@Test func anIDGivenMidNightIsKeptAndTheTendCarriesIt() async throws {
+    let h = Harness()
+    let day = WalkDayClock(start: Date(timeIntervalSince1970: 1_796_938_200), zone: TimeZone(identifier: "UTC")!, clock: h.clock)
+    let tokens = MemoryTokenStore(), phone = MemoryPhoneStore()
+    let server = FakeServer(FakeServerConfig(ai: false), day: day, clock: h.clock, tokens: tokens, oracle: .standIn)
+    _ = try await server.join(invite: FakeServer.inviteCode)
+    let outbox = Outbox(store: MemoryOutboxStore(), api: server, day: day)
+    outbox.attach(phone: phone)
+    let services = Services(api: server, tokens: tokens, phone: phone, outbox: outbox, day: day, purchases: NoPurchases(),
+                            haptics: SilentHaptics(), links: RecordingLinks(), storefront: FixedStorefront("USA"),
+                            languages: ["en-US"], session: .invite)
+    let flow = Flow(stage: h.stage, services: services, flags: FlowFlags())
+    let today = Civil.night(of: day.now(), in: day.zone)
+    let lot = ReadingLot(number: 46, upper: 0, lower: 0, moving: 0, lines: [], grade: .tight, name: "", poem: [], gradeName: "",
+                         clause: "")
+    let composed = ComposedReading(sealedDay: Rules.addDays(today, -1), dateLabel: "", line: "Her line.", lot: lot, block: .hiddenHand,
+                                   blockName: "", verdict: [], special: nil, still: false, loosen: Loosen(night: 5, kind: .origin),
+                                   loosenText: "", when: nil, between: nil, remedy: .seal, foretold: nil, guardianLine: "",
+                                   bija: "", byChart: "", door: .work, shadow: .above, source: "local")
+    let reading = StoredReading(composed, plan: .plain, matter: nil, mark: nil)
+    // Night 1: lit on the phone, its lightLamp failed and was queued.
+    let lamp = StoredLamp(id: nil, night: 1, lastDay: Rules.addDays(today, -1), lastAt: 0, vow: nil, reading: reading)
+    phone.set { $0.lamp = lamp }
+    let request = LampRequest(sealedDay: reading.sealedDay, door: reading.door, shadow: reading.shadow, block: reading.block,
+                              remedy: reading.remedy, lot: reading.lot.number, grade: reading.lot.grade,
+                              loosenNight: reading.loosen.night, matter: reading.matter)
+    outbox.enqueue(.lightLamp(request, lamp: lamp.local, at: day.now()))
+    // Night 2 reads the lamp as it stands: no id. Then the outbox's lightLamp is answered (the minute tick, a return).
+    let read = try #require(phone.get().lamp)
+    #expect(await outbox.flush(force: true) == [.lightLamp: 1])
+    let id = try #require(phone.get().lamp?.id)
+    // She tends.
+    let tended = try #require(try await h.run { try await flow.countNight(read, today, day.now()) }?.get())
+    #expect(tended.id == id && tended.night == 2)
+    #expect(phone.get().lamp?.id == id && phone.get().lamp?.night == 2 && phone.get().lamp?.lastDay == today)
+    #expect(outbox.isEmpty && !outbox.dropped.contains { $0.1 == "no lamp id" })
+    #expect(try await server.me()?.litLamp?.night == 2)
+    // The next night counts as the third.
+    let third = try #require(try await h.run { try await flow.countNight(tended, Rules.addDays(today, 1), day.now().addingTimeInterval(86_400)) }?.get())
+    #expect(third.night == 3 && phone.get().lamp?.id == id)
+    #expect(try await server.me()?.litLamp?.night == 3)
+}
+
 nonisolated final class BackAPI: StillburnAPI, @unchecked Sendable {
     private let lock = NSLock()
     private let null = NullAPI()
