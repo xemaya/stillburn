@@ -7,7 +7,8 @@
 // lamp, so a tend never overtakes an earlier one (400 input) and a close never goes before its tends. A lightLamp goes
 // behind the queued closes of other lamps, since the server takes no lamp while another burns (409 lit); refused as
 // lit for a lamp whose close cannot land, it is dropped ("lit", the review of 2026-12-10). A record is
-// dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, or a 400 the server will always give), or
+// dropped on a definitive answer (2xx, `already`, `lampNotFound`, `notYet`, a 409 for a lamp the server has closed, or a
+// 400 the server will always give), or
 // once it is 14 days old. Within a launch a record is tried at once, then after 30 s, 2 min and
 // 10 min; after that only once per launch. A flush that is forced (at launch, on .active, after any successful call)
 // also sends a record whose last try found no network, whatever its backoff. The outbox flushes at launch, on
@@ -430,6 +431,9 @@ public final class Outbox {
             case .server(.auth): return .keep(offline: false, stop: true)
             case .server(.lampNotFound): return .drop("lampNotFound")
             case .server(.notYet): return .drop("notYet")
+            // A tend for a lamp the server has closed (409 lapsed, tied or returned, server 1eb0923): it tends no more.
+            case .server(.unexpected(status: 409, code: let code)) where ["lapsed", "tied", "returned"].contains(code ?? ""):
+                return .drop("closed")
             // The server will give the same answer to the same body: the record can never be delivered.
             case .server(.input): return .drop("input")
             case .server(.badJSON): return .drop("bad json")

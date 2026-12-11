@@ -102,14 +102,15 @@ func aLampThePhoneLetGoIsNotAdoptedBackAndItsLostCloseIsSentAgain(_ gone: PastOu
 // A close the server would refuse is not queued at each return, only to be dropped (`notYet`, `input`); the lamp is
 // still not adopted back, and stays lit there until it lapses.
 @Test func aLampThePhoneLetGoIsLeftAloneWhenItsCloseWouldBeRefused() async throws {
-    // Below its seventh night on the server: her tends were refused past day 14 while the phone counted on (walk N13).
+    // Below its seventh night on the server: her tends never reached it while the phone counted on.
     let d = try await Desk(seed: "lit")
     let lit = try #require(try await me(d).litLamp)
     d.phone.set { $0.past = [PastLamp(day: lit.sealedDay, outcome: .tied)] }
     #expect(try await reconcile(d).isEmpty, "409 not yet")
     #expect(d.phone.get().lamp == nil && d.outbox.isEmpty)
 
-    // The days after its last tend the server takes: from the next (returned) or the same (tied), to the thirtieth.
+    // The days after its last tend the server takes: from the next (returned) or the same (tied), however late (server
+    // 1eb0923).
     let e = try await Desk(seed: "seventh")
     let seventh = try #require(try await me(e).litLamp)
     let last = seventh.lastDay
@@ -118,10 +119,10 @@ func aLampThePhoneLetGoIsNotAdoptedBackAndItsLostCloseIsSentAgain(_ gone: PastOu
         return Reconcile.plan(phone: e.phone.get(), me: try await me(e), today: today)
     }
     #expect(try await plan(.returned, on: last.plus(30)) == [.closeAgain(seventh, .returned, day: last.plus(30))])
-    #expect(try await plan(.returned, on: last.plus(31)).isEmpty, "400 input")
+    #expect(try await plan(.returned, on: last.plus(31)) == [.closeAgain(seventh, .returned, day: last.plus(31))], "no latest day")
     #expect(try await plan(.returned, on: last).isEmpty, "400 input: a vow is returned on a night after the seventh")
     #expect(try await plan(.tied, on: last) == [.closeAgain(seventh, .tied, day: last)])
-    #expect(try await plan(.tied, on: last.plus(31)).isEmpty, "400 input")
+    #expect(try await plan(.tied, on: last.plus(31)) == [.closeAgain(seventh, .tied, day: last.plus(31))])
     // Archived as lapsed, or with an outcome this build does not know: nothing to send, and not adopted.
     #expect(try await plan(.lapsed, on: e.today).isEmpty)
     #expect(try await plan(.unknown, on: e.today).isEmpty)

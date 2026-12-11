@@ -210,7 +210,9 @@ public final class HTTPStillburnAPI: StillburnAPI, @unchecked Sendable {
 
     public nonisolated(nonsending) func me() async throws -> MeResponse? {
         let (http, data) = try await exchange(.me, body: nil)
-        guard (200..<300).contains(http.statusCode) else { return nil }
+        // api.js me() (3915f62): only a 401 says there is no account. Any other answer is a server that could not
+        // answer for now, and throws (APIFailure.server), so the boot asks again instead of sending her to the door.
+        if http.statusCode == 401 { return nil }
         return try WireCodec.decode(MeResponse.self, status: http.statusCode, data: data)
     }
 
