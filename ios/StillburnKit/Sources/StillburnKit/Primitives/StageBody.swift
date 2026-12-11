@@ -514,7 +514,7 @@ struct ItemLook: Equatable {
     /// some screens and not on others: the script says so with `Item.fades` (`Stage.add(_:_:before:fades:)`).
     static func fades(_ c: Content) -> Bool {
         switch c {
-        case .doors, .cards, .objects, .dates, .notice, .noticeRest, .packs, .guardianName, .caption, .giftBox: return true
+        case .doors, .cards, .objects, .dates, .notice, .noticeRest, .packs, .guardianName, .caption, .giftBox, .ask: return true
         case .giftWords(_, let vow): return vow     // the vow night's `div.giftwords.fade`
         default: return false
         }

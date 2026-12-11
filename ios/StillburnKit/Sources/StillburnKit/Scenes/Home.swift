@@ -264,12 +264,18 @@ struct HomeLampView: View {
     var body: some View {
         if case .homeLamp(let lamp) = item.content {
             let row = HStack(spacing: 12) {
-                Canvas { ctx, size in
-                    let beat = lamp.orb == .flicker && !access.reduceMotion ? Loop.flicker(ms: t - item.at) : 1
-                    OrbLook.draw(&ctx, at: CGPoint(x: size.width / 2, y: size.height / 2), scale: 0.8 * beat,
-                                 fill: lamp.orb == .out ? .out : .lit, opacity: 1)
-                }
-                .frame(width: 30, height: 30)
+                // `.lamp-orb` is 30 x 30; the orb's glow goes past it, as the web's box-shadow does.
+                Color.clear
+                    .frame(width: 30, height: 30)
+                    .overlay {
+                        Canvas { ctx, size in
+                            let beat = lamp.orb == .flicker && !access.reduceMotion ? Loop.flicker(ms: t - item.at) : 1
+                            OrbLook.draw(&ctx, at: CGPoint(x: size.width / 2, y: size.height / 2), scale: 0.8 * beat,
+                                         fill: lamp.orb == .out ? .out : .lit, opacity: 1)
+                        }
+                        .frame(width: OrbLook.canvasSide(0.8 * 1.07), height: OrbLook.canvasSide(0.8 * 1.07))
+                        .allowsHitTesting(false)
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     RoleText(text: lamp.label, role: .meta, color: Palette.pearlFaint, align: .leading)
                     if !lamp.due, let line = lamp.forLine {
@@ -278,7 +284,9 @@ struct HomeLampView: View {
                             .foregroundStyle(Palette.pearlDim)
                             .lineLimit(1)
                             .truncationMode(.tail)
+                            // `max-width: 16em`: as wide as it is, cut with an ellipsis past 240.
                             .frame(maxWidth: 15 * 16, alignment: .leading)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
             }
@@ -301,7 +309,7 @@ struct HomeLampView: View {
     }
 }
 
-/// `.ask`: the quiet way in, italic, a hairline under it, at the foot of the screen; it fades in (`.fade.on`).
+/// `.ask`: the quiet way in, italic, a hairline under it, at the foot of the screen.
 struct AskEntryView: View {
     let stage: Stage
     let item: Item
@@ -311,8 +319,8 @@ struct AskEntryView: View {
 
     var body: some View {
         if case .ask(let label) = item.content {
-            let on = item.flags[.on]
-            let k = on.map { Ease.css(Since.k(t, from: $0, ms: 600)) } ?? 0
+            // It fades in as any `.fade` does (ItemLook); until it is on it takes no taps (`.fade:not(.on)`).
+            let on = item.flags[.on].map { $0 <= t } ?? false
             Button {
                 if let c = HomeChoice.of(stage, item) { stage.answer(c.prompt, c.reply) }
             } label: {
@@ -325,8 +333,7 @@ struct AskEntryView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .opacity(k)
-            .allowsHitTesting(k > 0.5)
+            .allowsHitTesting(on)
         }
     }
 }

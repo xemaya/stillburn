@@ -38,6 +38,33 @@ public struct DebugPanel: View {
         return "appearing"
     }
 
+    /// A main screen made up from sample parts (STILLBURN_HOME=<dust 0-3>[,lamp|due]), to look at its layout and the
+    /// dust before the flow draws it. The words are placeholders, not copy.
+    @MainActor static func homePreview(_ host: FlowHost, _ spec: String) {
+        let stage = host.stage
+        let parts = spec.split(separator: ",").map(String.init)
+        let dust = Int(parts.first ?? "0") ?? 0
+        let lamp = parts.dropFirst().first
+        Task { @MainActor in
+            guard let s = try? await stage.screen(.home) else { return }
+            stage.add(s.main, .meta("Saturday · December 12", red: false))
+            let card = stage.add(s.main, .homeCard(HomeCard(guardian: .manjushri, dust: dust)))
+            stage.add(s.main, .cardName("Manjushri"))
+            if let lamp {
+                stage.add(s.main, .homeLamp(HomeLamp(night: 3, due: lamp == "due", label: lamp == "due" ? "Tend the lamp" : "Night 3 of 7",
+                                                     forLine: lamp == "due" ? nil : "for the thing on her mind", orb: lamp == "due" ? .out : .flicker)))
+            } else {
+                let ask = stage.add(s.main, .ask("Something on your mind?"), fades: true)
+                try? await Task.sleep(for: .milliseconds(700))
+                stage.set(ask, .on)
+            }
+            if dust >= 2 { stage.hint(s.slot, "Touch the card", delay: 1800) }
+            if dust >= 3 { stage.add(s.slot, .note("You were away a while.", plain: false)) }
+            stage.say(s.slot, "A sample of tonight's line. It comes in sentence by sentence.", style: .line, stagger: 1100)
+            if dust >= 3 { stage.fx.post(.flowers(avoid: [card.id], count: 44)) }
+        }
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: "DEBUG").font(Faces.mono(10)).foregroundStyle(Palette.pearlDim)
@@ -101,7 +128,12 @@ struct DebugCorner: View {
                 // STILLBURN_APPEAR=1 in the launch environment: the card on screen appears once, 2 s in (to look at
                 // the light from a script, where a long press is unreliable).
                 .task {
-                    guard ProcessInfo.processInfo.environment["STILLBURN_APPEAR"] == "1" else { return }
+                    let env = ProcessInfo.processInfo.environment
+                    if let home = env["STILLBURN_HOME"] {
+                        try? await Task.sleep(for: .seconds(2))
+                        DebugPanel.homePreview(model.host, home)
+                    }
+                    guard env["STILLBURN_APPEAR"] == "1" else { return }
                     try? await Task.sleep(for: .seconds(2))
                     _ = DebugPanel.appear(model.host)
                 }
