@@ -316,6 +316,13 @@ final class CatalogBuilder {
         case "div" where n.has("ring-wrap"):
             let labels = n.all { $0.tag == "text" }.map(\.text)
             add(n, r, .ring(RingSpec(natal: 0, tonight: 0, labels: labels)), key: false)
+            // The big lot in the ring's centre (`.ring-center > .hex`): its lines bottom first, as the DOM lists them.
+            // Where it sits is D's (StageBody's onRing); what it looks like is E's.
+            if let hex = n.first({ $0.has("hex") }) {
+                let lines = hex.kids.filter { $0.has("ln") }
+                let moving = (lines.firstIndex { $0.has("moving") } ?? 0) + 1
+                add(hex, r, .hexagram(HexagramSpec(lines: lines.map { $0.has("whole") ? 1 : 0 }, moving: moving, large: true)))
+            }
         case "div" where n.has("paperline"):
             add(n, r, .paper(PaperSpec(lines: [n.text])), key: false)
         case "canvas" where n.has("knot"):

@@ -15,6 +15,9 @@ struct MetaView: View {
     @Environment(\.metrics) private var m
     @Environment(\.place) private var place
     @Environment(\.access) private var access
+    @Environment(\.renderMode) private var mode
+    /// Live: the date has begun to dissolve, remembered (see `dissolving`).
+    @State private var dissolved = false
 
     var body: some View {
         let align: TextAlignment = place.family.left && !centredOnNotice ? .leading : .center
@@ -46,7 +49,10 @@ struct MetaView: View {
             RoleText(text: text, role: .matter(m), align: align, balanced: true)
                 .privacySensitive()
         case .bigDate(let text):
+            let gone = Self.dissolving(stage, item.id, t: t)
             RoleText(text: text, role: .dateBig, align: align)
+                .opacity(gone || (mode == .live && dissolved) ? 0 : 1)
+                .onChange(of: gone) { _, now in if now { dissolved = true } }
         case .caption(let text):
             caption(text)
         case .rule:
@@ -63,6 +69,17 @@ struct MetaView: View {
             .accessibilityElement(children: .combine)
         default:
             EmptyView()
+        }
+    }
+
+    /// fx.js dissolveToPoint: the element goes to opacity 0 as its dots take over, and stays so until the flow removes
+    /// it (opening.js and asking.js, the date that turns to light). One line, no stagger (DissolveStyle.plain), so the
+    /// whole date hides at the post. The queue drops the post when the dots arrive, a moment before the flow removes
+    /// the date, so live the view remembers it (`dissolved`); a snapshot at a fixed time reads the post.
+    static func dissolving(_ stage: Stage, _ id: Int, t: StageMS) -> Bool {
+        stage.fx.posted.contains { p in
+            if case .dissolve(let i, _, _, _, _) = p.fx { return i == id && p.at <= t }
+            return false
         }
     }
 

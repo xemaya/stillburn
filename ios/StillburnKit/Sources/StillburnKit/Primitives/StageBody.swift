@@ -146,7 +146,7 @@ struct Bay: Identifiable {
 
     /// The blocks of a screen at `t`, in the web's DOM order.
     static func of(_ s: Screen, _ f: Family, sheet: Sheet?) -> [Bay] {
-        let flow = s.items.filter { $0.region.slot != .corner && !Self.absolute($0) }
+        let flow = s.items.filter { $0.region.slot != .corner && !Self.absolute($0) && !Self.onRing($0, in: s) }
         let mains = flow.filter { $0.region.slot == .main }
         let slot = flow.filter { $0.region.slot == .slot }
         let below = flow.filter { $0.region.slot == .below }
@@ -177,6 +177,13 @@ struct Bay: Identifiable {
             prev = k
         }
         return out
+    }
+
+    /// Drawn over the ring, not in the column: the big lot on the sky screen. The web puts it in the ring's own box
+    /// (`.ring-wrap > .ring-center > .hex`, reading.js turnSky), centred on it (ref 25-sky-lot).
+    static func onRing(_ i: Item, in s: Screen) -> Bool {
+        guard case .hexagram(let h) = i.content, h.large else { return false }
+        return s.items.contains { if case .ring = $0.content { return true } else { return false } }
     }
 
     /// Positioned by the screen box, not the column: the hint (`.hint { position: absolute }`).
@@ -284,7 +291,14 @@ struct ScreenView: View {
     @ViewBuilder private func block(_ b: Bay, _ f: Family) -> some View {
         switch b.kind {
         case .item(let it):
-            itemView(it, f)
+            if case .ring = it.content {
+                itemView(it, f)
+                    .overlay {
+                        ForEach(screen.items.filter { Bay.onRing($0, in: screen) }) { lot in itemView(lot, f) }
+                    }
+            } else {
+                itemView(it, f)
+            }
         case .slot(let items):
             // `.slot`: min 7.4em (118.4), `.slot.talk` 6.6em (105.6); its content sits at its bottom, 8 apart.
             VStack(spacing: 8) {
