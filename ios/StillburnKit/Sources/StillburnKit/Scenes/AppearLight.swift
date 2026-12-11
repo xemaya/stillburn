@@ -35,7 +35,7 @@ struct AppearLight: View {
                         Image(decorative: still, scale: 1).resizable()
                     }
                 } else if into < rec.seconds + 0.5 {
-                    LightPlayer(url: rec.video, from: into)
+                    LightPlayer(asset: rec.asset, from: into)
                 }
             }
             .frame(width: frame.width, height: frame.height)
@@ -63,6 +63,8 @@ struct LightRecord: Decodable {
     let fps: Double
     let frames: Int
     var video: URL = URL(fileURLWithPath: "/")
+    /// Opened once and kept, its tracks loading from the first look (fx.js preloadLight), so the light starts on time.
+    var asset: AVURLAsset = AVURLAsset(url: URL(fileURLWithPath: "/"))
     var seconds: Double { Double(frames) / fps }
 
     enum CodingKeys: String, CodingKey { case rect, crop, fps, frames }
@@ -76,13 +78,16 @@ struct LightRecord: Decodable {
               let data = try? Data(contentsOf: json),
               var r = try? JSONDecoder().decode(LightRecord.self, from: data) else { return nil }
         r.video = video
+        r.asset = AVURLAsset(url: video)
+        let asset = r.asset
+        Task { _ = try? await asset.load(.tracks, .isPlayable) }
         cache[g] = r
         return r
     }
 
     /// The frame `seconds` in, for snapshots.
     func frame(at seconds: Double) -> CGImage? {
-        let gen = AVAssetImageGenerator(asset: AVURLAsset(url: video))
+        let gen = AVAssetImageGenerator(asset: asset)
         gen.requestedTimeToleranceBefore = .zero
         gen.requestedTimeToleranceAfter = .zero
         return try? gen.copyCGImage(at: CMTime(seconds: min(seconds, self.seconds - 1 / fps), preferredTimescale: 600), actualTime: nil)
@@ -94,14 +99,14 @@ import UIKit
 
 /// The video with its alpha, over whatever is beneath it. Starts `from` seconds in, once; never loops.
 private struct LightPlayer: UIViewRepresentable {
-    let url: URL
+    let asset: AVURLAsset
     let from: Double
 
     func makeUIView(context: Context) -> PlayerView {
         let v = PlayerView()
         v.backgroundColor = .clear
         v.isUserInteractionEnabled = false
-        let player = AVPlayer(url: url)
+        let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
         player.isMuted = true
         player.preventsDisplaySleepDuringVideoPlayback = false
         v.playerLayer.player = player
@@ -128,13 +133,13 @@ private struct LightPlayer: UIViewRepresentable {
 import AppKit
 
 private struct LightPlayer: NSViewRepresentable {
-    let url: URL
+    let asset: AVURLAsset
     let from: Double
 
     func makeNSView(context: Context) -> NSView {
         let v = NSView()
         v.wantsLayer = true
-        let layer = AVPlayerLayer(player: AVPlayer(url: url))
+        let layer = AVPlayerLayer(player: AVPlayer(playerItem: AVPlayerItem(asset: asset)))
         layer.videoGravity = .resize
         layer.backgroundColor = .clear
         v.layer = layer

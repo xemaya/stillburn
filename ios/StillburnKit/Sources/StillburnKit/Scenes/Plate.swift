@@ -57,6 +57,8 @@ struct PlateView: View, GestureScene {
         .opacity(look.opacity)
         // The light goes out past the card into the dark, so it is drawn over the card, unclipped.
         .overlay(alignment: .topLeading) { AppearLight(stage: stage, item: item, t: t, guardian: spec.guardian, card: size) }
+        // A card not yet seen will appear with its light: open the light's video now (fx.js preloadLight).
+        .onAppear { if item.flags[.appearing] == nil && item.flags[.awake] == nil { _ = LightRecord.of(spec.guardian) } }
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
