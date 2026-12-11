@@ -7,6 +7,8 @@
 // - ui.js's primitives (hint, vanish, tap, choose, clicked, hold) are wrapped by the walk's ui hooks, inside the
 //   module, so its own calls (tap's hint, holdHint's hints) go through them too; lamp.js resting()'s endless promise
 //   is the walk's park, and main.js's boot (with its error screen) is the launch's main task.
+// - help.js helpLines builds its lines in one `div.help.helpbox`, which it puts on the screen last, and says what it
+//   chose (the country, the lines, the emergency numbers): the Stage's `.helpLines` is one item.
 // - server/src, server/test/helpers and the web modules the server imports (no launch) read the walk's Date.
 //
 // Every rewrite keeps line numbers: prologues are on line 1 and nothing adds a newline.
@@ -63,6 +65,18 @@ function hookUi(src) {
   return src;
 }
 
+/** help.js helpLines: into a box of its own, which goes on `el` once it is full. */
+function hookHelp(src) {
+  const f = 'help.js';
+  src = replaceOnce(src, 'export function helpLines(el, {', 'export function helpLines(__into, {', f);
+  src = replaceOnce(src, '  const where = countryOf();',
+    "  const where = countryOf(); const el = h('div.help.helpbox'); el._help = { where, lines: [], sos: CRISIS.emergency[where] || [] };", f);
+  src = replaceOnce(src, ' el.append(line(what, who, href));', ' { el._help.lines.push(what); el.append(line(what, who, href)); }', f);
+  src = replaceOnce(src, "  el.append(h('a.more', { href: '/crisis.html', ...away }, CRISIS.everywhere));",
+    "  el.append(h('a.more', { href: '/crisis.html', ...away }, CRISIS.everywhere)); __into.append(el);", f);
+  return src;
+}
+
 const launchOf = (url) => {
   try { return new URL(url).searchParams.get('launch'); } catch { return null; }
 };
@@ -91,6 +105,7 @@ export async function load(url, context, next) {
   if (web && launchOf(url)) {
     const file = plain.slice(roots.web.length);
     if (file === 'ui.js') src = hookUi(src);
+    if (file === 'help.js') src = hookHelp(src);
     if (file === 'lamp.js') src = replaceOnce(src, 'return new Promise(() => {});', 'return globalThis.__walk.park();', file);
     // The boot's run, error screen included, is the launch's main task (WalkRunner: host.main).
     if (file === 'main.js') src = replaceOnce(src, 'boot().catch(', 'globalThis.__walk.main(boot()).catch(', file);

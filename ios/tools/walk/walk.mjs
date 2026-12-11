@@ -272,8 +272,8 @@ W.ui = {
   },
 };
 
-// The gestures the web listens for itself (opening.js, clearing.js, mark.js): a prompt when the listener goes on.
-// policy/back.mjs is asked first, so the back half can claim an element by its context.
+// The gestures the web listens for itself (opening.js, clearing.js, mark.js) and help.js crisis()'s way back: a prompt
+// when the listener goes on. policy/back.mjs is asked first, so the back half can claim an element by its context.
 shim.hooks.listener.push((el, type) => {
   if (inHold) return;
   const claimed = back.listen?.(el, type, ctx);
@@ -288,6 +288,8 @@ shim.hooks.listener.push((el, type) => {
   } else if (type === 'pointerdown' && is(el, 'div', 'plate')) post({ kind: 'eyes', plate: el });
   else if (type === 'pointerdown' && is(el, 'canvas', 'mark')) post({ kind: 'trace', el });
   else if (type === 'pointerdown' && is(el, 'div', 'paperline')) post({ kind: 'swipe', el });
+  else if (type === 'click' && is(el, 'button', 'btn') && el.parentNode && shim.isScreen(el.parentNode)
+    && el.parentNode._cls.includes('help')) post({ kind: 'clicked', button: el, label: labelOf(el), scope: el.parentNode });
 });
 
 // fx-stub.mjs: the haze and the ring are prompts.
