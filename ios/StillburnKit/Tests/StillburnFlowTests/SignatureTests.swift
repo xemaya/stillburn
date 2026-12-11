@@ -17,6 +17,14 @@ import StillburnTestSupport
     #expect(Content.spacer(20).signature == "div")
 }
 
+@Test func thePaperIsItsOneLineAsText() {
+    // F02's golden, line 255: the send-off's paper (clearing.js builds `h('div.paperline', {}, line)`).
+    let line = "The one above you takes your work into rooms you are not in, and you have gone quiet."
+    let paper = Content.paper(PaperSpec(lines: [line]))
+    #expect(paper.signature == "div.paperline \"" + line + "\"")
+    #expect(paper.strings == [line])
+}
+
 @Test func theSkysRingAndCaptionsAreWrittenAsTheOracleWritesThem() {
     #expect(Content.ring(RingSpec(natal: 15, tonight: nil, labels: [])).signature == "svg.ring natal=15")
     #expect(Content.ring(RingSpec(natal: 15, tonight: 19, labels: [])).signature == "svg.ring natal=15 tonight=19")

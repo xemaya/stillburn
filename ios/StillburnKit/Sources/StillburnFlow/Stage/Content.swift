@@ -108,7 +108,8 @@ nonisolated public enum Content: Equatable, Sendable {
         case .ring(let r): return "svg.ring natal=\(r.natal)" + (r.tonight.map { " tonight=\($0)" } ?? "")
         case .plate(let p): return "div.plate " + p.guardian.rawValue + (p.haze ? " haze" : "")
         case .readingPart(let p): return p.signature
-        case .paper(let p): return "div.paperline " + list(p.lines)
+        // clearing.js builds the paper with its one line as text (`h('div.paperline', {}, line)`), as .poem and .verdict.
+        case .paper(let p): return "div.paperline " + q(p.lines.joined(separator: " "))
         case .knot: return "canvas.knot"
         case .lights(let n): return "div.lights n=\(n)"
         case .mark(let m, let traced): return "canvas.mark" + (traced ? ".lit" : "") + " " + q(m.label)
