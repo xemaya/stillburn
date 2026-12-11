@@ -11,7 +11,7 @@ import StillburnTestSupport
 
 /// The walks the ported scripts run as their goldens say, every launch: KillTests works through these. It grows with
 /// Scripts/ and goes away once every walk runs.
-let runnableWalks: Set<String> = ["F16"]
+nonisolated let runnableWalks: Set<String> = Set(["F04b", "F07", "F09", "F14", "F16"] + "abcdefghijklmnop".map { "F01\($0)" })
 
 /// The walk with its first launch only.
 func firstLaunch(_ id: String) throws -> Walk {
@@ -57,18 +57,30 @@ func aWalkMatchesItsGolden(_ id: String) async throws {
     #expect(one == two)
 }
 
-/// F02 runs the front scripts as its golden says, up to the reading: until C's back scripts land here, the reading's
-/// stand-in parks (Scripts/BackStubs.swift). Goes once F02 is a runnable walk.
-@Test func f02RunsTheFrontAsItsGoldenSays() async throws {
-    let walk = try Walk.load("F02")
+/// The walks that run on past the front into C's back scripts, with the last line the front writes in each. Until
+/// C's ports land here, the reading's stand-in parks there (Scripts/BackStubs.swift); each walk then moves to
+/// runnableWalks.
+nonisolated let frontOfWalks: [String: String] = [
+    "F01": "104016  remove #3",
+    "F02": "109136  remove #3",
+    "F03": "109136  remove #3",
+    "F04": "114116  remove #3",
+    "F05": "117036  remove #3",
+    "F06": "112056  remove #3",
+    "F08": "109136  remove #3",
+]
+
+/// The front scripts write such a walk's golden line for line, through the plan, the last screen before the sky turns.
+@Test(arguments: frontOfWalks.keys.sorted())
+func aWalkRunsTheFrontAsItsGoldenSays(_ id: String) async throws {
+    let walk = try Walk.load(id)
     let result = await WalkWorld.runner(for: walk).run()
     var mine = result.transcript.render().split(separator: "\n").map(String.init)
     #expect(mine.last?.hasSuffix("  park") == true)
     mine.removeLast()
     let golden = try walk.golden().split(separator: "\n").map(String.init)
     #expect(Array(golden.prefix(mine.count)) == mine, "\(firstDifference(golden.joined(separator: "\n"), mine.joined(separator: "\n")))")
-    // Through the plan, the last screen before the sky turns.
-    #expect(mine.last?.trimmingCharacters(in: .whitespaces) == "109136  remove #3")
+    #expect(mine.last?.trimmingCharacters(in: .whitespaces) == frontOfWalks[id])
 }
 
 /// A minor is stopped before anything about the birth leaves the phone, and nothing is kept (age-day).
