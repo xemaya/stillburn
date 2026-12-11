@@ -1,6 +1,6 @@
 {
   "id": "F17d",
-  "about": "Each remedy act (F17), lamp: the lamp taken foretells it, and one touch lights the wick: from the door to the first lamp at rest.",
+  "about": "Each remedy act (F17), lamp: the lamp taken foretells it, and one touch lights the wick: from the door to the first lamp, lit on the main screen.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -47,16 +47,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "work"

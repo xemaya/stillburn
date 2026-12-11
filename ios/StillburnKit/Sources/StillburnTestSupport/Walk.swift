@@ -187,6 +187,8 @@ nonisolated public enum SheetStep: String, Codable, Sendable { case keeping, mar
 nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
     case tap, choose(String), clicked(String), hold([Double]?), breath(ms: Double), take(object: WarmObject, first: WarmObject?)
     case dates(DayKey), text(String?), notice(ai: Bool, health: Bool), wipe, eyes, ring(degPerMs: Double), trace, swipe, gather
+    /// The main screen's thick dust (home.js dustOn): her taps on the card, as the policy times them.
+    case dust
     /// `sheet`: a sheet the walk opens itself, as the user does: the corner's keeping sheet, or the resting lamp's
     /// mark (C-13). Every other view opens from inside these or from the scripts, so a walk file naming one is refused
     /// when it is read (S0 review B1).
@@ -243,6 +245,7 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
         case .text: return "text"
         case .notice: return "notice"
         case .wipe: return "wipe"
+        case .dust: return "dust"
         case .eyes: return "eyes"
         case .ring: return "ring"
         case .trace: return "trace"
@@ -308,6 +311,7 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
             let n = try c.decode(Notice.self, forKey: k)
             self = .notice(ai: n.ai, health: n.health)
         case "wipe": self = .wipe
+        case "dust": self = .dust
         case "eyes": self = .eyes
         case "ring":
             if let v = try? c.decode(Double.self, forKey: k) { self = .ring(degPerMs: v) } else { self = .ring(degPerMs: try c.decode(Ring.self, forKey: k).degPerMs) }
@@ -330,7 +334,7 @@ nonisolated public enum WalkAnswer: Codable, Sendable, Equatable {
         var c = encoder.container(keyedBy: Key.self)
         let k = Key(kind)
         switch self {
-        case .tap, .wipe, .eyes, .trace, .swipe, .gather, .approve: try c.encode(Empty(), forKey: k)
+        case .tap, .wipe, .eyes, .dust, .trace, .swipe, .gather, .approve: try c.encode(Empty(), forKey: k)
         case .choose(let v), .clicked(let v), .tick(let v): try c.encode(v, forKey: k)
         case .hold(let presses): if let presses { try c.encode(presses, forKey: k) } else { try c.encode(Empty(), forKey: k) }
         case .breath(let ms): try c.encode(Ms(ms: ms), forKey: k)

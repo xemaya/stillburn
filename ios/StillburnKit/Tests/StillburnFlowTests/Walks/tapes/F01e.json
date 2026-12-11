@@ -1,6 +1,6 @@
 {
   "id": "F01e",
-  "sources": "99ada33664990d0dc3bb49aa77fa06b3f095438cb7f0abc4fe360e567a1ae2b4",
+  "sources": "a1773d2c267e29b74d492f5b293dad6fb476abdc711ce3196f61dcf983e8459b",
   "server": {
     "ai": false,
     "model": null,
@@ -102,6 +102,24 @@
     },
     {
       "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"appear\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/profile",
       "body": "{\"guardian\":\"vairocana\",\"mansion\":7}",
       "status": 200,
@@ -112,7 +130,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"wipe\"}",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
         "ok": true
@@ -121,16 +139,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"eyes\"}",
-      "status": 200,
-      "response": {
-        "ok": true
-      }
-    },
-    {
-      "method": "POST",
-      "path": "/api/event",
-      "body": "{\"name\":\"seal\"}",
+      "body": "{\"name\":\"ask\"}",
       "status": 200,
       "response": {
         "ok": true

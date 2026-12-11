@@ -1,6 +1,6 @@
 {
   "id": "F13b",
-  "sources": "2cbee527426be3682d6d9f232ca3ecc8dc1a53cda0044695fe78cb23e449f93e",
+  "sources": "44ca86a55686f24b9390f08d4d16ad7c124aeaecd5ba83efac47e4d5fe46a78b",
   "server": {
     "ai": true,
     "model": "fake",
@@ -103,6 +103,24 @@
     },
     {
       "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"appear\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/profile",
       "body": "{\"guardian\":\"amitabha\",\"mansion\":15}",
       "status": 200,
@@ -113,7 +131,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"wipe\"}",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
         "ok": true
@@ -122,16 +140,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"eyes\"}",
-      "status": 200,
-      "response": {
-        "ok": true
-      }
-    },
-    {
-      "method": "POST",
-      "path": "/api/event",
-      "body": "{\"name\":\"seal\"}",
+      "body": "{\"name\":\"ask\"}",
       "status": 200,
       "response": {
         "ok": true
@@ -199,7 +208,7 @@
       "response": {
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -264,7 +273,7 @@
         "appAccountToken": "<acct>",
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -354,6 +363,15 @@
       "method": "POST",
       "path": "/api/event",
       "body": "{\"name\":\"lamp\",\"props\":{\"night\":1}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"lit\"}}",
       "status": 200,
       "response": {
         "ok": true

@@ -16,7 +16,7 @@
         { "take": { "object": "lamp" } }, { "tap": {} },
         { "tap": {} },
         { "dates": "1994-03-02" },
-        { "wipe": {} }, { "eyes": {} }, { "tap": {} }, { "hold": {} },
+        { "tap": {} }, { "hold": {} }, { "clicked": {} },
         { "choose": "love" }, { "choose": "left" }, { "tap": {} },
         { "notice": { "ai": true, "health": true } },
         { "text": "SENTINEL-TOLD the matter in her words" },

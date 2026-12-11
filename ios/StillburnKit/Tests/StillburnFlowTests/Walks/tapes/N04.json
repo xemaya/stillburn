@@ -1,6 +1,6 @@
 {
   "id": "N04",
-  "sources": "4c28f9c7d3b3b10e081d65d9360bc52b63ce874e6abea2959fc080cb222dcb31",
+  "sources": "2d57ad6677da606917047b7af3d465d775f8439e01d42b83b70e942acc3f083e",
   "server": {
     "ai": true,
     "model": "fake",
@@ -103,6 +103,24 @@
     },
     {
       "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"appear\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/profile",
       "body": "{\"guardian\":\"amitabha\",\"mansion\":15}",
       "status": 200,
@@ -113,7 +131,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"wipe\"}",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
         "ok": true
@@ -122,16 +140,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"eyes\"}",
-      "status": 200,
-      "response": {
-        "ok": true
-      }
-    },
-    {
-      "method": "POST",
-      "path": "/api/event",
-      "body": "{\"name\":\"seal\"}",
+      "body": "{\"name\":\"ask\"}",
       "status": 200,
       "response": {
         "ok": true
@@ -199,7 +208,7 @@
       "response": {
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -264,7 +273,7 @@
         "appAccountToken": "<acct>",
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -368,6 +377,15 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"lit\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/me",
       "body": null,
@@ -381,7 +399,7 @@
         "appAccountToken": "<acct>",
         "consent": {
           "ai": true,
-          "at": 1796956292036,
+          "at": 1796956295472,
           "current": true,
           "granted": true,
           "health": true,
@@ -430,6 +448,24 @@
     {
       "method": "POST",
       "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":2,\"lamp\":\"due\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"dust\",\"props\":{\"level\":2}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
       "body": "{\"name\":\"night\",\"props\":{\"again\":false,\"answer\":\"better\",\"gave\":false}}",
       "status": 200,
       "response": {
@@ -450,6 +486,15 @@
       "method": "POST",
       "path": "/api/event",
       "body": "{\"name\":\"tend\",\"props\":{\"night\":2}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"lit\"}}",
       "status": 200,
       "response": {
         "ok": true

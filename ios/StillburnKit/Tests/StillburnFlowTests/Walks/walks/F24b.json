@@ -1,6 +1,6 @@
 {
   "id": "F24b",
-  "about": "The error screen restarts (err-retry). As F24, the account can't be read after the invitation, and the error screen shows. A tap restarts: the account still can't be read, and the error screen shows again. She leaves the app and comes back (background, then active): it restarts, the account is read, and the night begins.",
+  "about": "The error screen restarts (err-retry). As F24, the account can't be read after the invitation, and the error screen shows. A tap restarts: the account still can't be read, though it is asked again after 1, 2, 4 and 8 s, and the error screen shows again. She leaves the app and comes back (background, then active): it restarts, the account is read, and the night begins.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -21,6 +21,18 @@
       "call": "me",
       "status": 401,
       "error": "auth"
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
     },
     {
       "call": "me",

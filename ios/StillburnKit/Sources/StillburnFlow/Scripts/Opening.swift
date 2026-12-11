@@ -90,7 +90,7 @@ extension Flow {
     /// The label under the objects before one is lifted: a no-break space, which keeps the line's height (opening.js).
     static let blank = "\u{00A0}"
 
-    // js: opening.js#take 66f9592b
+    // js: opening.js#take 03397367
     /// Four objects; she lifts one, may change her mind, and takes it. Resolves with the one taken, the first lifted,
     /// how long before the first lift (ms, rounded) and whether she switched.
     public func take() async throws -> (object: WarmObject, first: WarmObject?, ms: Double, switched: Bool) {
@@ -137,7 +137,7 @@ extension Flow {
 
     // MARK: The birth night
 
-    // js: opening.js#birth d1e00fe3
+    // js: opening.js#birth d3f4f12f
     // native: age-day
     /// Her birth date. The wheels offer this year - 18 down to 1930, as the web's; the whole date is then checked, so
     /// anyone under 18 today is stopped (Native.swift underAge) and nothing is kept. The date turns to light and goes
@@ -157,6 +157,8 @@ extension Flow {
         guard case .dates(let date) = reply else { throw StageError.unexpected(reply) }
         guard Rules.isAdult(birth: date, today: today) else { try await underAge() }
         let chart = Rules.chartOf(birth: date)
+        // fx.js preloadLight fetches the guardian's light ahead of its appearing; here it ships with the app, and the
+        // view opens it when the appearing is posted.
         let line = fading([v.item], ms: 500)
         event(.birth)
 

@@ -72,99 +72,121 @@
   45860  fx flare #? birth at=0.5,0.33999999999999997
   45860  remove #5
   46760  store chart
-  46760  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
   47320  screen plate-screen
-  47320  + div.plate amitabha haze
-  47320  + p.voice.small "It has waited a long time."
-  48180  hint "Wipe away the haze" @49780
-  50064  wipe
-  50064  remove #3
-  50064  update #1 div.plate amitabha
-  50064  event wipe
-  50064  vanish #2 400
-  50064  api POST /api/event {"name":"wipe"} -> 200
-  50464  closeup #1
-  50464  + p.voice.small "An image is only wood until its eyes are opened."
-  51964  hint "Touch its eyes" @53364
-  53164  fx flare #1 eye at=0.41969999999999996,0.33899999999999997
-  54064  fx flare #1 eye at=0.5792999999999998,0.33899999999999997
-  54064  eyes 2
-  54064  remove #5
-  54064  event eyes
-  54064  api POST /api/event {"name":"eyes"} -> 200
-  54664  awake #1
-  56664  unset closeup #1
-  58164  vanish #4 400
-  58564  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
-  58624  on #6
-  60424  small #1
-  61324  + p.voice.small "It was me, watching. You've been holding a door shut. My light has no edge. You're inside it, even tonight."
-  66684  hint "Tap to go on" @69084
-  69984  tap
-  69984  remove #8
-  69984  vanish #1 600
-  69984  vanish #7 600
-  69984  vanish #6 600
-  70584  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  70584  + div.seal "ह्रीः"
-  71444  hint "Press and hold" @72644
-  72956  hold 950
-  72956  remove #11
-  72956  stamped #10
-  72956  fx flare #10 stampSeal
-  72956  event seal
-  72956  api POST /api/event {"name":"seal"} -> 200
-  74756  store invited
-  74756  api GET /api/me -> 200
-  75316  screen centred
-  75316  + button.corner "Privacy & help"
-  75316  + p.voice "Bring me what weighs on you."
-  75316  + div.doors [Work* Love Family Myself]
-  76176  on #3
-  77376  choose -> Work
-  77376  chosen #3
-  77376  event door door=work hit=true
-  77376  vanish #2 400
-  77376  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
-  77776  + p.voice.small "I thought so."
-  80096  screen top
-  80096  + div.meta "Work"
-  80096  + p.voice.small "There's a shadow on it. Which one?"
-  80096  + div.cards [One above you | One beside you | The one within | No one. The season]
-  81956  on #3
-  83156  choose -> The one within
-  83156  chosen #3
-  83156  event shadow door=work shadow=within
-  83156  vanish #2 400
-  83156  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"within"}} -> 200
-  83556  + p.voice "You have stood at the fork too long."
-  84416  hint "Tap to go on" @86016
-  86916  tap
-  86916  remove #5
-  87476  screen top
-  87476  + div.anchor "The one within"
-  87476  + p.voice.small "Tell me. However it comes out."
-  87476  + textarea.tell max=600
-  87476  + div.note "No names needed. It stays on this phone."
-  87476  + button.btn "Give it to me"
-  90836  text "SENTINEL-TOLD I keep thinking about suicide"
-  90836  event tell words=6
-  90836  event crisis where=phone
-  90836  api POST /api/event {"name":"tell","props":{"words":6}} -> 200
-  90836  api POST /api/event {"name":"crisis","props":{"where":"phone"}} -> 200
-  91396  screen top.help
-  91396  + h1 "You don't have to carry this alone tonight."
-  91396  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
-  91396  + a ["Call or text 988" | span "988 Lifeline"]
-  91396  + a ["Text HOME to 741741" | span "Crisis Text Line"]
-  91396  + p "If you are in danger right now:"
-  91396  + a ["Call 911" | span "Emergency"]
-  91396  + a.more "Lines in other countries"
-  91396  + button.btn.quiet "I'm safe. Take me back."
-  92596  clicked I'm safe. Take me back.
-  92596  api GET /api/me -> 200
-  93156  screen centred
-  93156  + button.corner "Privacy & help"
-  93156  + p.voice "Bring me what weighs on you."
-  93156  + div.doors [Work* Love Family Myself]
-  94016  on #3
+  47320  + div.plate amitabha
+  47320  + p.voice.small "Someone has waited a long time for you."
+  48880  event appear
+  48880  fx appear #1 amitabha
+  48880  api POST /api/event {"name":"appear"} -> 200
+  49780  appearing #1
+  56280  awake #1
+  56280  fx flowers n=54 avoid=#1
+  56880  vanish #2 400
+  57280  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
+  57280  fx flowers-avoid #3
+  57340  on #3
+  59140  small #1
+  60040  + p.voice.small "It was me, watching. You've been holding a door shut. My light has no edge. You're inside it, even tonight."
+  60040  fx flowers-avoid #4
+  65400  hint "Tap to go on" @67800
+  68700  tap
+  68700  remove #5
+  68700  fx flowers-stop
+  68700  vanish #1 600
+  68700  vanish #4 600
+  68700  vanish #3 600
+  69300  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  69300  + div.seal "ह्रीः"
+  70160  hint "Press and hold" @71360
+  71672  hold 950
+  71672  remove #8
+  71672  stamped #7
+  71672  fx flare #7 stampSeal
+  71672  event seal
+  71672  api POST /api/event {"name":"seal"} -> 200
+  73472  store invited
+  73472  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
+  74032  screen home
+  74032  + button.corner "Privacy & help"
+  74032  + div.meta "Thursday · December 10"
+  74032  + div.plate amitabha
+  74032  + div.card-name "Infinite Light"
+  74032  + button.ask "I have something on my mind"
+  74032  event home dust=0 lamp=none
+  74032  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  74732  on #5
+  74732  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."
+  76692  + div.note "I'm here every night. Come when you like."
+  76752  on #7
+  77892  clicked I have something on my mind
+  77892  event ask
+  77892  api POST /api/event {"name":"ask"} -> 200
+  77892  api GET /api/me -> 200
+  78452  screen centred
+  78452  + button.corner "Privacy & help"
+  78452  + p.voice "Bring me what weighs on you."
+  78452  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  78452  + div.doors [Work* Love Family Myself]
+  78452  + button.btn.quiet "Not tonight"
+  79312  on #3
+  79312  on #4
+  79312  on #5
+  80512  choose -> Work
+  80512  vanish #5 300
+  80512  vanish #3 300
+  80812  chosen #4
+  80812  event door door=work hit=true
+  80812  vanish #2 400
+  80812  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
+  81212  + p.voice.small "I thought so."
+  83532  screen top
+  83532  + div.meta "Work"
+  83532  + p.voice.small "There's a shadow on it. Which one?"
+  83532  + div.cards [One above you | One beside you | The one within | No one. The season]
+  83532  + button.btn.quiet "Not tonight"
+  85392  on #3
+  85392  on #4
+  86592  choose -> The one within
+  86592  remove #4
+  86592  chosen #3
+  86592  event shadow door=work shadow=within
+  86592  vanish #2 400
+  86592  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"within"}} -> 200
+  86992  + p.voice "You have stood at the fork too long."
+  87852  hint "Tap to go on" @89452
+  90352  tap
+  90352  remove #6
+  90912  screen top
+  90912  + div.anchor "The one within"
+  90912  + p.voice.small "Tell me. However it comes out."
+  90912  + textarea.tell max=600
+  90912  + div.note "No names needed. It stays on this phone."
+  90912  + button.btn "Give it to me"
+  90912  + button.btn.quiet "Not tonight"
+  90912  on #6
+  94272  text "SENTINEL-TOLD I keep thinking about suicide"
+  94272  remove #6
+  94272  event tell words=6
+  94272  event crisis where=phone
+  94272  api POST /api/event {"name":"tell","props":{"words":6}} -> 200
+  94272  api POST /api/event {"name":"crisis","props":{"where":"phone"}} -> 200
+  94832  screen top.help
+  94832  + h1 "You don't have to carry this alone tonight."
+  94832  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
+  94832  + a ["Call or text 988" | span "988 Lifeline"]
+  94832  + a ["Text HOME to 741741" | span "Crisis Text Line"]
+  94832  + p "If you are in danger right now:"
+  94832  + a ["Call 911" | span "Emergency"]
+  94832  + a.more "Lines in other countries"
+  94832  + button.btn.quiet "I'm safe. Take me back."
+  96032  clicked I'm safe. Take me back.
+  96592  screen home
+  96592  + button.corner "Privacy & help"
+  96592  + div.meta "Thursday · December 10"
+  96592  + div.plate amitabha
+  96592  + div.card-name "Infinite Light"
+  96592  + button.ask "I have something on my mind"
+  96592  event home dust=0 lamp=none
+  96592  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  97292  on #5
+  97292  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."

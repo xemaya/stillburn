@@ -47,16 +47,13 @@
           "dates": "1988-07-14"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "work"
@@ -68,7 +65,7 @@
           "tap": {}
         }
       ],
-      "until": "prompt:15"
+      "until": "prompt:14"
     }
   ]
 }

@@ -1,0 +1,287 @@
+{
+  "id": "F25",
+  "sources": "b1ac5de03aa0126ff6a230a7fce9556b8a795b396a614515c05cfea2ef04d7da",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 401,
+      "response": {
+        "error": "auth"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/session",
+      "body": "{\"invite\":\"<invite>\"}",
+      "status": 201,
+      "response": {
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"ask\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"notnow\",\"props\":{\"where\":\"door\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"ask\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"door\",\"props\":{\"door\":\"love\",\"hit\":false}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"notnow\",\"props\":{\"where\":\"shadow\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"ask\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "body": null,
+      "status": 200,
+      "response": {
+        "ai": {
+          "on": false,
+          "provider": "Example Model Co",
+          "version": "ai-2026-12-09"
+        },
+        "appAccountToken": "<acct>",
+        "lamps": [],
+        "model": false,
+        "user": {
+          "id": "<id:1>",
+          "since": 1796956200000
+        },
+        "wallet": {
+          "balance": 1,
+          "bought": 0,
+          "free": 1,
+          "gift": true,
+          "given": 0,
+          "products": [
+            "stillburn.lamp.one",
+            "stillburn.lamp.three"
+          ],
+          "purchases": true,
+          "refunded": 0,
+          "used": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"door\",\"props\":{\"door\":\"love\",\"hit\":false}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"shadow\",\"props\":{\"door\":\"love\",\"shadow\":\"left\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"notnow\",\"props\":{\"where\":\"tell\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    }
+  ]
+}

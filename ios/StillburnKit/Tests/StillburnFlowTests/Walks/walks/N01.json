@@ -1,6 +1,6 @@
 {
   "id": "N01",
-  "about": "Same-night relaunch: the lamp lit on the first night is at rest when she opens the app again that night.",
+  "about": "Same-night relaunch: the lamp lit on the first night is lit on the main screen, with nothing to tend, when she opens the app again that night.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -47,16 +47,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"

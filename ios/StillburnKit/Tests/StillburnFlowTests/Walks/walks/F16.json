@@ -1,6 +1,6 @@
 {
   "id": "F16",
-  "about": "Under 18 by days (age-day). Born 29 February 2008: on 28 February 2026 not yet 18, so the opening stops and nothing is kept. The next night, born 2 March 2008: under 18 by a day, stopped again. Then born 29 February 2008 once more: 18 on 1 March in a common year, so the guardian is invited and the doors open.",
+  "about": "Under 18 by days (age-day). Born 29 February 2008: on 28 February 2026 not yet 18, so the opening stops and nothing is kept. The next night, born 2 March 2008: under 18 by a day, stopped again. Then born 29 February 2008 once more: 18 on 1 March in a common year, so the guardian is invited and the main screen opens.",
   "start": "2026-02-28T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -110,19 +110,13 @@
           "dates": "2008-02-29"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
         }
       ],
-      "until": "prompt:12"
+      "until": "prompt:10"
     }
   ]
 }

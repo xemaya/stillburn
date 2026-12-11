@@ -37,6 +37,9 @@
     {
       "answers": [
         {
+          "clicked": {}
+        },
+        {
           "choose": "love"
         },
         {
@@ -52,7 +55,7 @@
           "choose": "#0"
         }
       ],
-      "until": "prompt:6"
+      "until": "prompt:7"
     }
   ],
   "sentinels": {

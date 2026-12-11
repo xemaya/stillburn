@@ -73,78 +73,95 @@
   53860  fx flare #? birth at=0.5,0.33999999999999997
   53860  remove #5
   54760  store chart
-  54760  api POST /api/profile {"guardian":"akasagarbha","mansion":13} -> 200
   55320  screen plate-screen
-  55320  + div.plate akasagarbha haze
-  55320  + p.voice.small "It has waited a long time."
-  56180  hint "Wipe away the haze" @57780
-  58064  wipe
-  58064  remove #3
-  58064  update #1 div.plate akasagarbha
-  58064  event wipe
-  58064  vanish #2 400
-  58064  api POST /api/event {"name":"wipe"} -> 200
-  58464  closeup #1
-  58464  + p.voice.small "An image is only wood until its eyes are opened."
-  59964  hint "Touch its eyes" @61364
-  61164  fx flare #1 eye at=0.4328,0.363
-  62064  fx flare #1 eye at=0.5672,0.363
-  62064  eyes 2
-  62064  remove #5
-  62064  event eyes
-  62064  api POST /api/event {"name":"eyes"} -> 200
-  62664  awake #1
-  64664  unset closeup #1
-  66164  vanish #4 400
-  66564  + div.fade [h1.title "The Sky Vault" | div.deva "ॐ आकाशगर्भ"]
-  66624  on #6
-  68424  small #1
-  69324  + p.voice.small "It was me, watching. You hold on a long time. I saw. I'm as wide as the sky, and I keep everything. Nothing you've given is lost."
-  76184  hint "Tap to go on" @78584
-  79484  tap
-  79484  remove #8
-  79484  vanish #1 600
-  79484  vanish #7 600
-  79484  vanish #6 600
-  80084  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  80084  + div.seal "त्राः"
-  80944  hint "Press and hold" @82144
-  82456  hold 950
-  82456  remove #11
-  82456  stamped #10
-  82456  fx flare #10 stampSeal
-  82456  event seal
-  82456  api POST /api/event {"name":"seal"} -> 200
-  84256  store invited
-  84256  api GET /api/me -> 200
-  84816  screen centred
-  84816  + button.corner "Privacy & help"
-  84816  + p.voice "Bring me what weighs on you."
-  84816  + div.doors [Work Love Family Myself*]
-  85676  on #3
-  86876  choose -> Myself
-  86876  chosen #3
-  86876  event door door=myself hit=true
-  86876  vanish #2 400
-  86876  api POST /api/event {"name":"door","props":{"door":"myself","hit":true}} -> 200
-  87276  + p.voice.small "I thought so."
-  89596  screen top
-  89596  + div.meta "Myself"
-  89596  + p.voice.small "There's a shadow on it. Which one?"
-  89596  + div.cards [An old habit | A fear | A tired body | The season]
-  91456  on #3
-  92656  choose -> The season
-  92656  chosen #3
-  92656  event shadow door=myself shadow=season
-  92656  vanish #2 400
-  92656  api POST /api/event {"name":"shadow","props":{"door":"myself","shadow":"season"}} -> 200
-  93056  + p.voice "The tide is out. It is not you."
-  94916  hint "Tap to go on" @96516
-  97416  tap
-  97416  remove #5
-  97976  screen top
-  97976  + div.anchor "The season"
-  97976  + p.voice.small "Tell me. However it comes out."
-  97976  + textarea.tell max=600
-  97976  + div.note "No names needed. It stays on this phone."
-  97976  + button.btn "Give it to me"
+  55320  + div.plate akasagarbha
+  55320  + p.voice.small "Someone has waited a long time for you."
+  56880  event appear
+  56880  fx appear #1 akasagarbha
+  56880  api POST /api/event {"name":"appear"} -> 200
+  57780  appearing #1
+  63880  awake #1
+  63880  fx flowers n=54 avoid=#1
+  64480  vanish #2 400
+  64880  + div.fade [h1.title "The Sky Vault" | div.deva "ॐ आकाशगर्भ"]
+  64880  fx flowers-avoid #3
+  64940  on #3
+  66740  small #1
+  67640  + p.voice.small "It was me, watching. You hold on a long time. I saw. I'm as wide as the sky, and I keep everything. Nothing you've given is lost."
+  67640  fx flowers-avoid #4
+  74500  hint "Tap to go on" @76900
+  77800  tap
+  77800  remove #5
+  77800  fx flowers-stop
+  77800  vanish #1 600
+  77800  vanish #4 600
+  77800  vanish #3 600
+  78400  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  78400  + div.seal "त्राः"
+  79260  hint "Press and hold" @80460
+  80772  hold 950
+  80772  remove #8
+  80772  stamped #7
+  80772  fx flare #7 stampSeal
+  80772  event seal
+  80772  api POST /api/event {"name":"seal"} -> 200
+  82572  store invited
+  82572  api POST /api/profile {"guardian":"akasagarbha","mansion":13} -> 200
+  83132  screen home
+  83132  + button.corner "Privacy & help"
+  83132  + div.meta "Saturday · December 12"
+  83132  + div.plate akasagarbha
+  83132  + div.card-name "The Sky Vault"
+  83132  + button.ask "I have something on my mind"
+  83132  event home dust=0 lamp=none
+  83132  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  83832  on #5
+  83832  + p.voice.small "Up here, the hours before a big day are just more sky."
+  84692  + div.note "I'm here every night. Come when you like."
+  84752  on #7
+  85892  clicked I have something on my mind
+  85892  event ask
+  85892  api POST /api/event {"name":"ask"} -> 200
+  85892  api GET /api/me -> 200
+  86452  screen centred
+  86452  + button.corner "Privacy & help"
+  86452  + p.voice "Bring me what weighs on you."
+  86452  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  86452  + div.doors [Work Love Family Myself*]
+  86452  + button.btn.quiet "Not tonight"
+  87312  on #3
+  87312  on #4
+  87312  on #5
+  88512  choose -> Myself
+  88512  vanish #5 300
+  88512  vanish #3 300
+  88812  chosen #4
+  88812  event door door=myself hit=true
+  88812  vanish #2 400
+  88812  api POST /api/event {"name":"door","props":{"door":"myself","hit":true}} -> 200
+  89212  + p.voice.small "I thought so."
+  91532  screen top
+  91532  + div.meta "Myself"
+  91532  + p.voice.small "There's a shadow on it. Which one?"
+  91532  + div.cards [An old habit | A fear | A tired body | The season]
+  91532  + button.btn.quiet "Not tonight"
+  93392  on #3
+  93392  on #4
+  94592  choose -> The season
+  94592  remove #4
+  94592  chosen #3
+  94592  event shadow door=myself shadow=season
+  94592  vanish #2 400
+  94592  api POST /api/event {"name":"shadow","props":{"door":"myself","shadow":"season"}} -> 200
+  94992  + p.voice "The tide is out. It is not you."
+  96852  hint "Tap to go on" @98452
+  99352  tap
+  99352  remove #6
+  99912  screen top
+  99912  + div.anchor "The season"
+  99912  + p.voice.small "Tell me. However it comes out."
+  99912  + textarea.tell max=600
+  99912  + div.note "No names needed. It stays on this phone."
+  99912  + button.btn "Give it to me"
+  99912  + button.btn.quiet "Not tonight"
+  99912  on #6

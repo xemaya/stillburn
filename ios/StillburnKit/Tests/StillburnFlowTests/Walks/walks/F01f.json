@@ -47,16 +47,13 @@
           "dates": "1985-09-09"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"
@@ -68,7 +65,7 @@
           "tap": {}
         }
       ],
-      "until": "prompt:15"
+      "until": "prompt:14"
     }
   ]
 }

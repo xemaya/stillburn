@@ -79,8 +79,10 @@ nonisolated public final class TapeAPI: StillburnAPI, @unchecked Sendable {
 
     public func me() async throws -> MeResponse? {
         let a = try await exchange("GET", "/api/me", nil)
-        guard (200..<300).contains(a.status) else { return nil }
-        return try decode(MeResponse.self, a)
+        // As HTTPStillburnAPI (api.js me()): nil only on a 401, the server's word that there is no account; any other
+        // error throws, so the boot asks again.
+        if a.status == 401 { return nil }
+        return try value(a)
     }
 
     public func answerNotice(_ r: ConsentRequest) async throws -> ConsentResponse {

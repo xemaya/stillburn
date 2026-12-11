@@ -1,6 +1,6 @@
 {
   "id": "F07",
-  "sources": "892cfbdc325c581ce400f6dd435c51486e0d8a993d776c5522ce4e6cea79179e",
+  "sources": "39350363fff04e82d985f910106c8117b06632a6f67bbb9e12761db8cac3d72a",
   "server": {
     "ai": false,
     "model": null,
@@ -102,6 +102,24 @@
     },
     {
       "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"appear\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"seal\"}",
+      "status": 200,
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
       "path": "/api/profile",
       "body": "{\"guardian\":\"amitabha\",\"mansion\":15}",
       "status": 200,
@@ -112,7 +130,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"wipe\"}",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
         "ok": true
@@ -121,16 +139,7 @@
     {
       "method": "POST",
       "path": "/api/event",
-      "body": "{\"name\":\"eyes\"}",
-      "status": 200,
-      "response": {
-        "ok": true
-      }
-    },
-    {
-      "method": "POST",
-      "path": "/api/event",
-      "body": "{\"name\":\"seal\"}",
+      "body": "{\"name\":\"ask\"}",
       "status": 200,
       "response": {
         "ok": true
@@ -209,39 +218,12 @@
       }
     },
     {
-      "method": "GET",
-      "path": "/api/me",
-      "body": null,
+      "method": "POST",
+      "path": "/api/event",
+      "body": "{\"name\":\"home\",\"props\":{\"dust\":0,\"lamp\":\"none\"}}",
       "status": 200,
       "response": {
-        "ai": {
-          "on": false,
-          "provider": "Example Model Co",
-          "version": "ai-2026-12-09"
-        },
-        "appAccountToken": "<acct>",
-        "lamps": [],
-        "model": false,
-        "user": {
-          "guardian": "amitabha",
-          "id": "<id:1>",
-          "mansion": 15,
-          "since": 1796956200000
-        },
-        "wallet": {
-          "balance": 1,
-          "bought": 0,
-          "free": 1,
-          "gift": true,
-          "given": 0,
-          "products": [
-            "stillburn.lamp.one",
-            "stillburn.lamp.three"
-          ],
-          "purchases": true,
-          "refunded": 0,
-          "used": 0
-        }
+        "ok": true
       }
     }
   ]

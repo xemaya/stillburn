@@ -1,0 +1,3 @@
+      0  fx dust true
+  15000  screen centred
+  15000  + p.voice.small "Something went quiet. Come back in a moment."

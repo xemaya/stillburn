@@ -73,78 +73,95 @@
   53860  fx flare #? birth at=0.5,0.33999999999999997
   53860  remove #5
   54760  store chart
-  54760  api POST /api/profile {"guardian":"sahasrabhuja","mansion":5} -> 200
   55320  screen plate-screen
-  55320  + div.plate sahasrabhuja haze
-  55320  + p.voice.small "It has waited a long time."
-  56180  hint "Wipe away the haze" @57780
-  58064  wipe
-  58064  remove #3
-  58064  update #1 div.plate sahasrabhuja
-  58064  event wipe
-  58064  vanish #2 400
-  58064  api POST /api/event {"name":"wipe"} -> 200
-  58464  closeup #1
-  58464  + p.voice.small "An image is only wood until its eyes are opened."
-  59964  hint "Touch its eyes" @61364
-  61164  fx flare #1 eye at=0.42719999999999997,0.363
-  62064  fx flare #1 eye at=0.5728,0.363
-  62064  eyes 2
-  62064  remove #5
-  62064  event eyes
-  62064  api POST /api/event {"name":"eyes"} -> 200
-  62664  awake #1
-  64664  unset closeup #1
-  66164  vanish #4 400
-  66564  + div.fade [h1.title "Thousand Arms" | div.deva "ॐ सहस्रभुज"]
-  66624  on #6
-  68424  small #1
-  69324  + p.voice.small "It was me, watching. You hold on a long time. I saw. A thousand hands, and one of them is on your shoulder right now."
-  74684  hint "Tap to go on" @77084
-  77984  tap
-  77984  remove #8
-  77984  vanish #1 600
-  77984  vanish #7 600
-  77984  vanish #6 600
-  78584  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  78584  + div.seal "ह्रीः"
-  79444  hint "Press and hold" @80644
-  80956  hold 950
-  80956  remove #11
-  80956  stamped #10
-  80956  fx flare #10 stampSeal
-  80956  event seal
-  80956  api POST /api/event {"name":"seal"} -> 200
-  82756  store invited
-  82756  api GET /api/me -> 200
-  83316  screen centred
-  83316  + button.corner "Privacy & help"
-  83316  + p.voice "Bring me what weighs on you."
-  83316  + div.doors [Work Love* Family Myself]
-  84176  on #3
-  85376  choose -> Love
-  85376  chosen #3
-  85376  event door door=love hit=true
-  85376  vanish #2 400
-  85376  api POST /api/event {"name":"door","props":{"door":"love","hit":true}} -> 200
-  85776  + p.voice.small "I thought so."
-  88096  screen top
-  88096  + div.meta "Love"
-  88096  + p.voice.small "There's a shadow on it. Which one?"
-  88096  + div.cards [One who won't choose | One who left | One between you | The one within]
-  89956  on #3
-  91156  choose -> The one within
-  91156  chosen #3
-  91156  event shadow door=love shadow=within
-  91156  vanish #2 400
-  91156  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"within"}} -> 200
-  91556  + p.voice "Part of you is still guarding the door."
-  92416  hint "Tap to go on" @94016
-  94916  tap
-  94916  remove #5
-  95476  screen top
-  95476  + div.anchor "The one within"
-  95476  + p.voice.small "Tell me. However it comes out."
-  95476  + textarea.tell max=600
-  95476  + div.note "No names needed. It stays on this phone."
-  95476  + button.btn "Give it to me"
+  55320  + div.plate sahasrabhuja
+  55320  + p.voice.small "Someone has waited a long time for you."
+  56880  event appear
+  56880  fx appear #1 sahasrabhuja
+  56880  api POST /api/event {"name":"appear"} -> 200
+  57780  appearing #1
+  64480  awake #1
+  64480  fx flowers n=54 avoid=#1
+  65080  vanish #2 400
+  65480  + div.fade [h1.title "Thousand Arms" | div.deva "ॐ सहस्रभुज"]
+  65480  fx flowers-avoid #3
+  65540  on #3
+  67340  small #1
+  68240  + p.voice.small "It was me, watching. You hold on a long time. I saw. A thousand hands, and one of them is on your shoulder right now."
+  68240  fx flowers-avoid #4
+  73600  hint "Tap to go on" @76000
+  76900  tap
+  76900  remove #5
+  76900  fx flowers-stop
+  76900  vanish #1 600
+  76900  vanish #4 600
+  76900  vanish #3 600
+  77500  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  77500  + div.seal "ह्रीः"
+  78360  hint "Press and hold" @79560
+  79872  hold 950
+  79872  remove #8
+  79872  stamped #7
+  79872  fx flare #7 stampSeal
+  79872  event seal
+  79872  api POST /api/event {"name":"seal"} -> 200
+  81672  store invited
+  81672  api POST /api/profile {"guardian":"sahasrabhuja","mansion":5} -> 200
+  82232  screen home
+  82232  + button.corner "Privacy & help"
+  82232  + div.meta "Friday · December 11"
+  82232  + div.plate sahasrabhuja
+  82232  + div.card-name "Thousand Arms"
+  82232  + button.ask "I have something on my mind"
+  82232  event home dust=0 lamp=none
+  82232  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  82932  on #5
+  82932  + p.voice.small "The lotus in my hand closes when it's ready. Nobody hurries it."
+  84892  + div.note "I'm here every night. Come when you like."
+  84952  on #7
+  86092  clicked I have something on my mind
+  86092  event ask
+  86092  api POST /api/event {"name":"ask"} -> 200
+  86092  api GET /api/me -> 200
+  86652  screen centred
+  86652  + button.corner "Privacy & help"
+  86652  + p.voice "Bring me what weighs on you."
+  86652  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  86652  + div.doors [Work Love* Family Myself]
+  86652  + button.btn.quiet "Not tonight"
+  87512  on #3
+  87512  on #4
+  87512  on #5
+  88712  choose -> Love
+  88712  vanish #5 300
+  88712  vanish #3 300
+  89012  chosen #4
+  89012  event door door=love hit=true
+  89012  vanish #2 400
+  89012  api POST /api/event {"name":"door","props":{"door":"love","hit":true}} -> 200
+  89412  + p.voice.small "I thought so."
+  91732  screen top
+  91732  + div.meta "Love"
+  91732  + p.voice.small "There's a shadow on it. Which one?"
+  91732  + div.cards [One who won't choose | One who left | One between you | The one within]
+  91732  + button.btn.quiet "Not tonight"
+  93592  on #3
+  93592  on #4
+  94792  choose -> The one within
+  94792  remove #4
+  94792  chosen #3
+  94792  event shadow door=love shadow=within
+  94792  vanish #2 400
+  94792  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"within"}} -> 200
+  95192  + p.voice "Part of you is still guarding the door."
+  96052  hint "Tap to go on" @97652
+  98552  tap
+  98552  remove #6
+  99112  screen top
+  99112  + div.anchor "The one within"
+  99112  + p.voice.small "Tell me. However it comes out."
+  99112  + textarea.tell max=600
+  99112  + div.note "No names needed. It stays on this phone."
+  99112  + button.btn "Give it to me"
+  99112  + button.btn.quiet "Not tonight"
+  99112  on #6

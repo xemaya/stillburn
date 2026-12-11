@@ -1,6 +1,6 @@
 {
   "id": "N16",
-  "about": "The mark again from the lamp at rest (R11). The model hears an occasion two days off, so the first lamp comes with a mark, For Saturday, traced once. At rest she opens it again from the lamp, keeps the picture (the share sheet answered kept) and goes back to the lamp; relaunched the same night, the lamp rests and she opens it once more, then goes back.",
+  "about": "The mark again from the main screen (R11). The model hears an occasion two days off, so the first lamp comes with a mark, For Saturday, traced once. On the main screen she opens it again from its button, keeps the picture (the share sheet answered kept) and goes back; relaunched the same night, the lamp is lit with nothing to tend, and she opens it once more, then goes back.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": ["en-US"],
@@ -17,7 +17,7 @@
         { "take": { "object": "lamp" } }, { "tap": {} },
         { "tap": {} },
         { "dates": "1994-03-02" },
-        { "wipe": {} }, { "eyes": {} }, { "tap": {} }, { "hold": {} },
+        { "tap": {} }, { "hold": {} }, { "clicked": {} },
         { "choose": "love" }, { "choose": "left" }, { "tap": {} },
         { "notice": { "ai": true, "health": true } },
         { "text": "SENTINEL-TOLD the matter in her words" },

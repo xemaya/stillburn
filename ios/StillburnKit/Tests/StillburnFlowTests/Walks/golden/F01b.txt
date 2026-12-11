@@ -73,78 +73,95 @@
   47660  fx flare #? birth at=0.5,0.33999999999999997
   47660  remove #5
   48560  store chart
-  48560  api POST /api/profile {"guardian":"samantabhadra","mansion":5} -> 200
   49120  screen plate-screen
-  49120  + div.plate samantabhadra haze
-  49120  + p.voice.small "It has waited a long time."
-  49980  hint "Wipe away the haze" @51580
-  51864  wipe
-  51864  remove #3
-  51864  update #1 div.plate samantabhadra
-  51864  event wipe
-  51864  vanish #2 400
-  51864  api POST /api/event {"name":"wipe"} -> 200
-  52264  closeup #1
-  52264  + p.voice.small "An image is only wood until its eyes are opened."
-  53764  hint "Touch its eyes" @55164
-  54964  fx flare #1 eye at=0.4383999999999999,0.33899999999999997
-  55864  fx flare #1 eye at=0.5616000000000001,0.33899999999999997
-  55864  eyes 2
-  55864  remove #5
-  55864  event eyes
-  55864  api POST /api/event {"name":"eyes"} -> 200
-  56464  awake #1
-  58464  unset closeup #1
-  59964  vanish #4 400
-  60364  + div.fade [h1.title "The All-Good" | div.deva "ॐ समन्तभद्र"]
-  60424  on #6
-  62224  small #1
-  63124  + p.voice.small "It was me, watching. Your breath has been short for days. I keep my vows slowly, and I keep them. So will you."
-  68484  hint "Tap to go on" @70884
-  71784  tap
-  71784  remove #8
-  71784  vanish #1 600
-  71784  vanish #7 600
-  71784  vanish #6 600
-  72384  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  72384  + div.seal "अं"
-  73244  hint "Press and hold" @74444
-  74756  hold 950
-  74756  remove #11
-  74756  stamped #10
-  74756  fx flare #10 stampSeal
-  74756  event seal
-  74756  api POST /api/event {"name":"seal"} -> 200
-  76556  store invited
-  76556  api GET /api/me -> 200
-  77116  screen centred
-  77116  + button.corner "Privacy & help"
-  77116  + p.voice "Bring me what weighs on you."
-  77116  + div.doors [Work* Love Family Myself]
-  77976  on #3
-  79176  choose -> Work
-  79176  chosen #3
-  79176  event door door=work hit=true
-  79176  vanish #2 400
-  79176  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
-  79576  + p.voice.small "I thought so."
-  81896  screen top
-  81896  + div.meta "Work"
-  81896  + p.voice.small "There's a shadow on it. Which one?"
-  81896  + div.cards [One above you | One beside you | The one within | No one. The season]
-  83756  on #3
-  84956  choose -> One beside you
-  84956  chosen #3
-  84956  event shadow door=work shadow=beside
-  84956  vanish #2 400
-  84956  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"beside"}} -> 200
-  85356  + p.voice "Two tigers, one bowl."
-  86216  hint "Tap to go on" @87816
-  88716  tap
-  88716  remove #5
-  89276  screen top
-  89276  + div.anchor "One beside you"
-  89276  + p.voice.small "Tell me. However it comes out."
-  89276  + textarea.tell max=600
-  89276  + div.note "No names needed. It stays on this phone."
-  89276  + button.btn "Give it to me"
+  49120  + div.plate samantabhadra
+  49120  + p.voice.small "Someone has waited a long time for you."
+  50680  event appear
+  50680  fx appear #1 samantabhadra
+  50680  api POST /api/event {"name":"appear"} -> 200
+  51580  appearing #1
+  57880  awake #1
+  57880  fx flowers n=54 avoid=#1
+  58480  vanish #2 400
+  58880  + div.fade [h1.title "The All-Good" | div.deva "ॐ समन्तभद्र"]
+  58880  fx flowers-avoid #3
+  58940  on #3
+  60740  small #1
+  61640  + p.voice.small "It was me, watching. Your breath has been short for days. I keep my vows slowly, and I keep them. So will you."
+  61640  fx flowers-avoid #4
+  67000  hint "Tap to go on" @69400
+  70300  tap
+  70300  remove #5
+  70300  fx flowers-stop
+  70300  vanish #1 600
+  70300  vanish #4 600
+  70300  vanish #3 600
+  70900  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  70900  + div.seal "अं"
+  71760  hint "Press and hold" @72960
+  73272  hold 950
+  73272  remove #8
+  73272  stamped #7
+  73272  fx flare #7 stampSeal
+  73272  event seal
+  73272  api POST /api/event {"name":"seal"} -> 200
+  75072  store invited
+  75072  api POST /api/profile {"guardian":"samantabhadra","mansion":5} -> 200
+  75632  screen home
+  75632  + button.corner "Privacy & help"
+  75632  + div.meta "Thursday · December 10"
+  75632  + div.plate samantabhadra
+  75632  + div.card-name "The All-Good"
+  75632  + button.ask "I have something on my mind"
+  75632  event home dust=0 lamp=none
+  75632  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  76332  on #5
+  76332  + p.voice.small "My pond is small, and on a still day the whole sky fits in it."
+  77192  + div.note "I'm here every night. Come when you like."
+  77252  on #7
+  78392  clicked I have something on my mind
+  78392  event ask
+  78392  api POST /api/event {"name":"ask"} -> 200
+  78392  api GET /api/me -> 200
+  78952  screen centred
+  78952  + button.corner "Privacy & help"
+  78952  + p.voice "Bring me what weighs on you."
+  78952  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  78952  + div.doors [Work* Love Family Myself]
+  78952  + button.btn.quiet "Not tonight"
+  79812  on #3
+  79812  on #4
+  79812  on #5
+  81012  choose -> Work
+  81012  vanish #5 300
+  81012  vanish #3 300
+  81312  chosen #4
+  81312  event door door=work hit=true
+  81312  vanish #2 400
+  81312  api POST /api/event {"name":"door","props":{"door":"work","hit":true}} -> 200
+  81712  + p.voice.small "I thought so."
+  84032  screen top
+  84032  + div.meta "Work"
+  84032  + p.voice.small "There's a shadow on it. Which one?"
+  84032  + div.cards [One above you | One beside you | The one within | No one. The season]
+  84032  + button.btn.quiet "Not tonight"
+  85892  on #3
+  85892  on #4
+  87092  choose -> One beside you
+  87092  remove #4
+  87092  chosen #3
+  87092  event shadow door=work shadow=beside
+  87092  vanish #2 400
+  87092  api POST /api/event {"name":"shadow","props":{"door":"work","shadow":"beside"}} -> 200
+  87492  + p.voice "Two tigers, one bowl."
+  88352  hint "Tap to go on" @89952
+  90852  tap
+  90852  remove #6
+  91412  screen top
+  91412  + div.anchor "One beside you"
+  91412  + p.voice.small "Tell me. However it comes out."
+  91412  + textarea.tell max=600
+  91412  + div.note "No names needed. It stays on this phone."
+  91412  + button.btn "Give it to me"
+  91412  + button.btn.quiet "Not tonight"
+  91412  on #6

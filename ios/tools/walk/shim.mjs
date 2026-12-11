@@ -2,9 +2,10 @@
 // docs/rebuild/proto-script/js/dom-shim.mjs. It writes the lines the Swift Stage writes for the same moment:
 //
 //   screen <classes>     a section.screen put in #stage (its classes but `screen` and `in`, or `centred`)
-//   + <signature>        an item put on a live screen: a child of the screen, of a region (div.slot, div.below) or of
-//                        an open sheet's div.sheet-in. Items are numbered #1, #2, ... in order of appearance on their
-//                        screen; a region is not an item. A hint is an item but writes its own line (ui hooks)
+//   + <signature>        an item put on a live screen: a child of the screen, of a region (div.slot, div.below, the main
+//                        screen's div.home-words) or of an open sheet's div.sheet-in. Items are numbered #1, #2, ... in
+//                        order of appearance on their screen; a region is not an item. A hint is an item but writes its
+//                        own line (ui hooks)
 //   <class> #n           a class added to an item after it appeared ("unset <class> #n" for one taken off)
 //   update #n <sig>      an item whose signature changed in place (its text, its parts)
 //   remove #n            an item taken off a live screen, unless ui.js vanish() already wrote `vanish #n <ms>`
@@ -367,7 +368,8 @@ export function createShim({ log, noticeVersion }) {
   // ---------------------------------------------------------------- items
 
   const isScreen = (el) => el instanceof Element && el.localName === 'section' && el._cls.includes('screen');
-  const isRegion = (el) => el instanceof Element && el.localName === 'div' && (el._cls.includes('slot') || el._cls.includes('below'));
+  const isRegion = (el) => el instanceof Element && el.localName === 'div'
+    && (el._cls.includes('slot') || el._cls.includes('below') || el._cls.includes('home-words'));
   const isSheetIn = (el) => el instanceof Element && el._cls.includes('sheet-in');
 
   /** The screen or sheet record the items of `el` (a container element) are numbered in, if it is live. */
@@ -520,6 +522,8 @@ export function createShim({ log, noticeVersion }) {
     if (tag === 'button' && has('corner')) return `button.corner ${q(el.textContent.trim())}`;
     if (tag === 'h1' && has('title')) return `h1.title ${q(el.textContent)}`;
     if (tag === 'button' && has('btn')) return btnSig(el);
+    // home.js `button.ask.fade`: Content.ask, which writes no fade (as btnSig).
+    if (tag === 'button' && has('ask')) return `button.ask ${q(el.textContent.trim())}`;
     if (tag === 'div' && (has('row') || has('stack') || has('answers'))) {
       const bs = el.children.filter((b) => b.localName === 'button');
       if (bs.length && bs.length === el.children.length) {

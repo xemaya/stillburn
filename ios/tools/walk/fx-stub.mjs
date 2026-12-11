@@ -1,9 +1,13 @@
 // fx.js, headless (architecture.md 5.3 step 3): each effect is logged the way the Swift FXQueue logs its request,
-// and resolves after the duration the Swift flow waits. The gestures fx.js owns (the haze, the ring's drag) are
-// prompts here, answered by the walk policy. Loaded in place of web/js/fx.js by loader.mjs, one copy per launch.
+// and resolves after the duration the Swift flow waits. The gesture fx.js owns (the ring's drag) is a prompt here,
+// answered by the walk policy. Loaded in place of web/js/fx.js by loader.mjs, one copy per launch. The guardians'
+// lights (web/js/lights) are drawn by the real fx.js only; here each is its request and its duration (lights/*.js ms).
 //
 // Where an effect lands is read back from the point the script computed (shim.mjs `pointAt`): the centre of an item,
 // a ring's star, or a point in an item's (or the screen's) unit square.
+
+import { META } from '../../../web/js/lights/index.js';
+import { APPEAR_MS } from '../../../web/js/lights/paint.js';
 
 const W = () => globalThis.__walk;
 /** policy/back.mjs may stand in for any effect here, by name (policy/index.mjs). */
@@ -14,7 +18,8 @@ const FLARES = [
   ['star', 30, '#FFF4DE', 1100], ['birth', 36, '#FFF4DE', 1100], ['eye', 18, '#FF8E7E', 800],
   ['stampSeal', 70, '#C8372D', 900], ['stampMatter', 40, '#C8372D', 800], ['stampVow', 60, '#C8372D', 900],
   ['lamp', 60, '#FFF4DE', 1100], ['callBack', 70, '#FFF4DE', 1100], ['gift', 44, '#F6C9A8', 1100],
-  ['mark', 46, '#F6C9A8', 1100], ['gold', 70, '#F4CF7E', 1100],
+  ['mark', 46, '#F6C9A8', 1100], ['gold', 70, '#F4CF7E', 1100], ['dust', 16, '#FFF4DE', 600],
+  ['dustDrift', 12, '#FFF4DE', 500],
 ];
 // DissolveStyle (FX.swift), by duration.
 const DISSOLVES = { 2200: 'plain', 1900: 'gift', 2000: 'vow' };
@@ -96,17 +101,52 @@ export function scattered(center, n = 70) {
   return { pull, done, homeCount: () => home, total: n };
 }
 
-/** The haze over the plate: a `wipe` prompt. Resolves 900 ms after enough of it is gone (fx.js finish). */
-export function haze(canvas, need = 0.55) {
-  if (theirs('haze')) return theirs('haze')(...arguments);
+/** The item an element belongs to, as `#n` (`#?` when it is on no live screen). */
+function refOf(el) {
   const w = W();
-  return w.prompt('wipe', { el: canvas, need }, (p) => new Promise((resolve) => {
-    p.finish = () => {
-      canvas.style.opacity = '0';
-      w.clock.setTimeout(() => { w.answered(p); resolve(); }, 900);
-    };
-  }));
+  const item = el ? w.shim.itemOf(el) : null;
+  return item ? w.shim.ref(item) : '#?';
 }
+
+/** fx.js preloadLight: reading the card's engraving early. Nothing to see. */
+export function preloadLight() {}
+
+/**
+ * A guardian appearing (lights/*.js): `appear #plate <guardian>`, done after that guardian's light lasts. The plate is
+ * the item the brow point was made from.
+ */
+export function appearLight(guardian, origin, rect) {
+  if (theirs('appearLight')) return theirs('appearLight')(...arguments);
+  const w = W();
+  const key = META[guardian] ? guardian : 'vairocana';
+  const at = w.shim.pointAt(origin.x, origin.y);
+  w.fx(`appear ${at?.item ? w.shim.ref(at.item) : '#?'} ${key}`);
+  const ms = META[key].ms || APPEAR_MS;
+  return new Promise((resolve) => w.clock.setTimeout(resolve, ms));
+}
+
+/** A light over the card once its dust is gone: `sheen #card`. Nothing waits for it. */
+export function sheen(rect) {
+  if (theirs('sheen')) return theirs('sheen')(...arguments);
+  const w = W();
+  const at = w.shim.pointAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  w.fx(`sheen ${at?.item ? w.shim.ref(at.item) : '#?'}`);
+}
+
+/** Petals: `flowers n=<n> avoid=#a,#b`; avoid(el) is `flowers-avoid #n`, stop() `flowers-stop`. */
+export function flowers({ n = 54, avoid = null } = {}) {
+  if (theirs('flowers')) return theirs('flowers')(...arguments);
+  const w = W();
+  const refs = [].concat(avoid || []).map(refOf);
+  w.fx(`flowers n=${n}${refs.length ? ` avoid=${refs.join(',')}` : ''}`);
+  return {
+    stop: () => w.fx('flowers-stop'),
+    avoid: (el) => w.fx(`flowers-avoid ${refOf(el)}`),
+  };
+}
+
+/** ui.js screen(): the petals of the screen left settle. The views do this themselves; nothing is logged. */
+export function settleFlowers() {}
 
 /** The knot: drawn by the hold that loosens it. */
 export function knot(canvas) {

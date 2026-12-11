@@ -1,0 +1,48 @@
+{
+  "id": "F24d",
+  "about": "The server out of reach at launch (main.js accountOrNone): /api/me is lost on the way, and asked again after 1, 2, 4 and 8 s; the fifth try is lost too, so the boot gives up on the quiet screen, \"Something went quiet. Come back in a moment.\", and never sends her to the invitation.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "faults": [
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    },
+    {
+      "call": "me",
+      "offline": true
+    }
+  ],
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [],
+      "until": "prompt:1"
+    }
+  ]
+}

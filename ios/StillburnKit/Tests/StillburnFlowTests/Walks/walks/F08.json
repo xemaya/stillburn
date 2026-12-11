@@ -1,6 +1,6 @@
 {
   "id": "F08",
-  "about": "Crises the server finds. The first restate is lost on the way, so the prewritten line is sealed; the reading then comes back a crisis (the model's), and the help page opens with nothing sent from the phone. Back at the doors, a second matter's restate is a crisis too. The server counts both; the phone never sends crisis.",
+  "about": "Crises the server finds. The first restate is lost on the way, so the prewritten line is sealed; the reading then comes back a crisis (the model's), and the help page opens with nothing sent from the phone. Back on the main screen she brings a second matter, and its restate is a crisis too. The server counts both; the phone never sends crisis.",
   "start": "2026-12-10T21:30:00",
   "zone": "America/New_York",
   "languages": [
@@ -47,16 +47,13 @@
           "dates": "1994-03-02"
         },
         {
-          "wipe": {}
-        },
-        {
-          "eyes": {}
-        },
-        {
           "tap": {}
         },
         {
           "hold": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "choose": "love"
@@ -87,6 +84,9 @@
         },
         {
           "tap": {}
+        },
+        {
+          "clicked": {}
         },
         {
           "clicked": {}

@@ -1,0 +1,142 @@
+      0  fx dust true
+      0  api GET /api/me -> 401
+      0  api POST /api/session {"invite":"<invite>"} -> 201
+      0  api GET /api/me -> 200
+      0  screen home
+      0  + button.corner "Privacy & help"
+      0  + div.meta "Thursday · December 10"
+      0  + div.plate amitabha
+      0  + div.card-name "Infinite Light"
+      0  + button.ask "I have something on my mind"
+      0  event home dust=0 lamp=none
+      0  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+    700  on #5
+    700  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."
+   2660  + div.note "I'm here every night. Come when you like."
+   2720  on #7
+   3860  clicked I have something on my mind
+   3860  event ask
+   3860  api POST /api/event {"name":"ask"} -> 200
+   3860  api GET /api/me -> 200
+   4420  screen centred
+   4420  + button.corner "Privacy & help"
+   4420  + p.voice "Bring me what weighs on you."
+   4420  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+   4420  + div.doors [Work* Love Family Myself]
+   4420  + button.btn.quiet "Not tonight"
+   5280  on #3
+   5280  on #4
+   5280  on #5
+   6480  choose -> Not tonight
+   6480  event notnow where=door
+   6480  api POST /api/event {"name":"notnow","props":{"where":"door"}} -> 200
+   7040  screen home
+   7040  + button.corner "Privacy & help"
+   7040  + div.meta "Thursday · December 10"
+   7040  + div.plate amitabha
+   7040  + div.card-name "Infinite Light"
+   7040  + button.ask "I have something on my mind"
+   7040  event home dust=0 lamp=none
+   7040  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+   7740  on #5
+   7740  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."
+  10900  clicked I have something on my mind
+  10900  event ask
+  10900  api POST /api/event {"name":"ask"} -> 200
+  10900  api GET /api/me -> 200
+  11460  screen centred
+  11460  + button.corner "Privacy & help"
+  11460  + p.voice "Bring me what weighs on you."
+  11460  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  11460  + div.doors [Work* Love Family Myself]
+  11460  + button.btn.quiet "Not tonight"
+  12320  on #3
+  12320  on #4
+  12320  on #5
+  13520  choose -> Love
+  13520  vanish #5 300
+  13520  vanish #3 300
+  13820  chosen #4
+  13820  event door door=love hit=false
+  13820  vanish #2 400
+  13820  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
+  14220  + p.voice.small "Not that one, then. That one can wait. This one first."
+  18540  screen top
+  18540  + div.meta "Love"
+  18540  + p.voice.small "There's a shadow on it. Which one?"
+  18540  + div.cards [One who won't choose | One who left | One between you | The one within]
+  18540  + button.btn.quiet "Not tonight"
+  20400  on #3
+  20400  on #4
+  21600  choose -> Not tonight
+  21600  event notnow where=shadow
+  21600  api POST /api/event {"name":"notnow","props":{"where":"shadow"}} -> 200
+  22160  screen home
+  22160  + button.corner "Privacy & help"
+  22160  + div.meta "Thursday · December 10"
+  22160  + div.plate amitabha
+  22160  + div.card-name "Infinite Light"
+  22160  + button.ask "I have something on my mind"
+  22160  event home dust=0 lamp=none
+  22160  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  22860  on #5
+  22860  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."
+  26020  clicked I have something on my mind
+  26020  event ask
+  26020  api POST /api/event {"name":"ask"} -> 200
+  26020  api GET /api/me -> 200
+  26580  screen centred
+  26580  + button.corner "Privacy & help"
+  26580  + p.voice "Bring me what weighs on you."
+  26580  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  26580  + div.doors [Work* Love Family Myself]
+  26580  + button.btn.quiet "Not tonight"
+  27440  on #3
+  27440  on #4
+  27440  on #5
+  28640  choose -> Love
+  28640  vanish #5 300
+  28640  vanish #3 300
+  28940  chosen #4
+  28940  event door door=love hit=false
+  28940  vanish #2 400
+  28940  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
+  29340  + p.voice.small "Not that one, then. That one can wait. This one first."
+  33660  screen top
+  33660  + div.meta "Love"
+  33660  + p.voice.small "There's a shadow on it. Which one?"
+  33660  + div.cards [One who won't choose | One who left | One between you | The one within]
+  33660  + button.btn.quiet "Not tonight"
+  35520  on #3
+  35520  on #4
+  36720  choose -> One who left
+  36720  remove #4
+  36720  chosen #3
+  36720  event shadow door=love shadow=left
+  36720  vanish #2 400
+  36720  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"left"}} -> 200
+  37120  + p.voice "Someone gone, and a door still open."
+  37980  hint "Tap to go on" @39580
+  40480  tap
+  40480  remove #6
+  41040  screen top
+  41040  + div.anchor "One who left"
+  41040  + p.voice.small "Tell me. However it comes out."
+  41040  + textarea.tell max=600
+  41040  + div.note "No names needed. It stays on this phone."
+  41040  + button.btn "Give it to me"
+  41040  + button.btn.quiet "Not tonight"
+  41040  on #6
+  44400  text null
+  44400  event notnow where=tell
+  44400  api POST /api/event {"name":"notnow","props":{"where":"tell"}} -> 200
+  44960  screen home
+  44960  + button.corner "Privacy & help"
+  44960  + div.meta "Thursday · December 10"
+  44960  + div.plate amitabha
+  44960  + div.card-name "Infinite Light"
+  44960  + button.ask "I have something on my mind"
+  44960  event home dust=0 lamp=none
+  44960  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  45660  on #5
+  45660  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."

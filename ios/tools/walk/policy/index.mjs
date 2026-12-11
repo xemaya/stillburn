@@ -17,7 +17,8 @@
 //
 //   tap       max(armed, posted + delay + 900)        armed = posted + 350 (ui.js tap)
 //   choose    posted + 1200                           clicked, notice: the same
-//   text      posted + 1500                           dates: the same
+//   text      posted + 1500                           dates: the same. Null on tell is "Not tonight".
+//   dust      max(1, level) taps on the card's centre, 600 apart from posted + 900; done 600 after the last (dustDoneAt)
 //   hold      first press at posted + 600; presses as given (default one of ms + 50); 500 ms between presses.
 //             The hold itself runs on the clock's frames (ui.js hold), so it completes at the frame where the time
 //             held reaches ms: press + 16 * ceil(ms / 16) for one long press
@@ -88,6 +89,14 @@ const speedOf = (a) => (typeof a.ring === 'number' ? a.ring : Number(a.ring?.deg
 export const SWIPE_STEP = 10;
 export const SWIPE_PAST = 70;
 export const swipeMoves = (past) => Math.floor(past / SWIPE_STEP) + 1;
+
+/**
+ * The card's dust (home.js, dust.js): max(1, level) taps on the card's centre, the first at posted + 900 and then 600
+ * apart (dust.js knocks off a share at each, and all of it at the last); the field is done 600 ms after the last tap.
+ * The first tap comes after the hint has shown (home.js puts it up at 1800 ms), so the two never fall at the same
+ * moment.
+ */
+export const dustDoneAt = (p) => p.at + 900 + 600 * Math.max(1, p.level);
 
 /** The wipe's last move: the first sixth move whose share k / 40 reaches `need`. */
 export function wipeMoves(need) {
@@ -160,7 +169,12 @@ export function steps(p, a, ctx) {
     case 'text': {
       const s = a.text;
       return [{ at: p.at + 1500, act: () => {
-        if (s === null) return fail('text null: no skip button is ported yet');
+        if (s === null) {
+          // asking.js tell's "Not tonight": the field answered with nothing.
+          if (!p.away) return fail('text null: this field has no way back');
+          log('text null');
+          return click(p.away, 'text');
+        }
         // `<invite>` is the server's code, as the tape writes it (the gate).
         p.field.value = s === '<invite>' && ctx.invite ? ctx.invite : String(s);
         shim.dispatch(p.field, 'input', {});
@@ -237,6 +251,15 @@ export function steps(p, a, ctx) {
     case 'wipe': {
       const k = wipeMoves(p.need);
       return [{ at: p.at + 600 + FRAME_MS * k, act: () => p.finish() }];
+    }
+
+    case 'dust': {
+      // dust.js: max(1, level) taps clear it; each is a tap on the card's centre.
+      const taps = Math.max(1, p.level);
+      const out = [];
+      for (let k = 0; k < taps; k++) out.push({ at: p.at + 900 + 600 * k, act: () => p.tap() });
+      out.push({ at: dustDoneAt(p), act: () => p.finish() });
+      return out;
     }
 
     case 'ring': {

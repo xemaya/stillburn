@@ -72,272 +72,305 @@
   45860  fx flare #? birth at=0.5,0.33999999999999997
   45860  remove #5
   46760  store chart
-  46760  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
   47320  screen plate-screen
-  47320  + div.plate amitabha haze
-  47320  + p.voice.small "It has waited a long time."
-  48180  hint "Wipe away the haze" @49780
-  50064  wipe
-  50064  remove #3
-  50064  update #1 div.plate amitabha
-  50064  event wipe
-  50064  vanish #2 400
-  50064  api POST /api/event {"name":"wipe"} -> 200
-  50464  closeup #1
-  50464  + p.voice.small "An image is only wood until its eyes are opened."
-  51964  hint "Touch its eyes" @53364
-  53164  fx flare #1 eye at=0.41969999999999996,0.33899999999999997
-  54064  fx flare #1 eye at=0.5792999999999998,0.33899999999999997
-  54064  eyes 2
-  54064  remove #5
-  54064  event eyes
-  54064  api POST /api/event {"name":"eyes"} -> 200
-  54664  awake #1
-  56664  unset closeup #1
-  58164  vanish #4 400
-  58564  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
-  58624  on #6
-  60424  small #1
-  61324  + p.voice.small "It was me, watching. You've been holding a door shut. My light has no edge. You're inside it, even tonight."
-  66684  hint "Tap to go on" @69084
-  69984  tap
-  69984  remove #8
-  69984  vanish #1 600
-  69984  vanish #7 600
-  69984  vanish #6 600
-  70584  + p.voice.small "Press here, and I'll stand at your door from tonight."
-  70584  + div.seal "ह्रीः"
-  71444  hint "Press and hold" @72644
-  72956  hold 950
-  72956  remove #11
-  72956  stamped #10
-  72956  fx flare #10 stampSeal
-  72956  event seal
-  72956  api POST /api/event {"name":"seal"} -> 200
-  74756  store invited
-  74756  api GET /api/me -> 200
-  75316  screen centred
-  75316  + button.corner "Privacy & help"
-  75316  + p.voice "Bring me what weighs on you."
-  75316  + div.doors [Work Love Family Myself*]
-  76176  on #3
-  77376  choose -> Love
-  77376  chosen #3
-  77376  event door door=love hit=false
-  77376  vanish #2 400
-  77376  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
-  77776  + p.voice.small "Not that one, then. That one can wait. This one first."
-  82096  screen top
-  82096  + div.meta "Love"
-  82096  + p.voice.small "There's a shadow on it. Which one?"
-  82096  + div.cards [One who won't choose | One who left | One between you | The one within]
-  83956  on #3
-  85156  choose -> One who left
-  85156  chosen #3
-  85156  event shadow door=love shadow=left
-  85156  vanish #2 400
-  85156  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"left"}} -> 200
-  85556  + p.voice "Someone gone, and a door still open."
-  86416  hint "Tap to go on" @88016
-  88916  tap
-  88916  remove #5
-  89476  screen scroll.notice
-  89476  + div.meta "Before you tell me"
-  89476  + p.voice.small "What you write next is read by an AI."
-  89476  + div.notice-body "ai-2026-12-09"
-  89476  + div.fade.notice-rest [button.tick [span.box | span "I agree to my words being sent to Example Model Co to write those lines."] | button.tick [span.box | span "I understand that what I write may say something about my health or how I feel, and I agree to it being used for this alone."] | div.links [Privacy notice | Health data | Terms] | div.row [Agree | Keep my words here] | p.notice-foot "If you keep them here, nothing you write leaves this phone, and the lines you see are written ones. You can change this at any time under Privacy & help."]
-  90336  on #3
-  90836  on #4
-  92036  notice ai=true health=true
-  92036  api POST /api/consent {"ai":true,"health":true,"version":"ai-2026-12-09"} -> 200
-  92596  screen top
-  92596  + div.anchor "One who left"
-  92596  + p.voice.small "Tell me. However it comes out."
-  92596  + textarea.tell max=600
-  92596  + div.note.plain "An AI model reads this, not a person. No names needed, and Stillburn keeps none of it."
-  92596  + button.btn "Give it to me"
-  95956  text "SENTINEL-TOLD the matter in her words"
-  95956  event tell words=6
-  95956  api POST /api/event {"name":"tell","props":{"words":6}} -> 200
-  96516  screen centred
-  96516  + div.meta "Listening"
-  96516  + div.orb.idle
-  96516  api POST /api/restate {"door":"love","rejected":[],"shadow":"left","text":"SENTINEL-TOLD the matter in her words","today":"2027-02-06"} -> 200
-  98316  event restate attempt=1 source=model
-  98316  api POST /api/event {"name":"restate","props":{"attempt":1,"source":"model"}} -> 200
-  98876  screen top
-  98876  + div.meta "Is this the matter?"
-  98876  + p.matter "The one above you takes your work into rooms you are not in, and you have gone quiet."
-  98876  + div.row [This is it | Not quite]
-  99736  on #3
- 100936  choose -> This is it
- 100936  event confirm attempt=1 edited=false
- 100936  api POST /api/event {"name":"confirm","props":{"attempt":1,"edited":false}} -> 200
- 101496  screen centred
- 101496  + div.meta "The matter"
- 101496  + p.matter "The one above you takes your work into rooms you are not in, and you have gone quiet."
- 101496  + div.seal.small "ह्रीः"
- 102396  stamped #3
- 102396  fx flare #3 stampMatter
- 102396  + p.voice.small "Then this is the matter."
- 103956  api GET /api/me -> 200
- 104516  screen centred
- 104516  + div.meta "Here's what we'll do"
- 104516  + div.plan []
- 104516  update #2 div.plan [We'll cast your lot. It names what holds you.]
- 106076  update #2 div.plan [We'll cast your lot. It names what holds you. | Then you'll break its hold, and I'll keep the lamp.]
- 107636  event plan act=none occasion=false route=knot
- 107636  hint "Tap to go on" @108236
- 107636  api POST /api/event {"name":"plan","props":{"act":"none","occasion":false,"route":"knot"}} -> 200
- 109136  tap
- 109136  remove #3
- 109136  api POST /api/reading {"door":"love","grade":"helping","line":"The one above you takes your work into rooms you are not in, and you have gone quiet.","matter":"<id:1>","object":"lamp","shadow":"left","still":false,"text":"SENTINEL-TOLD the matter in her words"} -> 200
- 109696  screen centred
- 109696  + svg.ring natal=15
- 109696  + div.fade [div.meta "Your star" | div.note "Antares, the red star of Scorpius"]
- 109696  + p.voice.small "The night you were born, the sky stood at The Heart."
- 109776  on #1
- 110556  fx flare #1 star star=15
- 110556  on #2
- 112756  vanish #3 500
- 113256  + p.voice "Turn the sky."
- 114116  hint "Swipe the ring" @115916
- 115116  ring 1.2
- 115116  remove #5
- 115116  event turn
- 115116  unset on #2
- 115116  fx spin #1 -200 786.6666666666666 4178.666666666667
- 115116  api POST /api/event {"name":"turn"} -> 200
- 119295  update #1 svg.ring natal=15 tonight=22
- 119295  fx flare #1 star star=22
- 119295  vanish #4 400
- 119695  + p.voice.small "Tonight the sky stands at The Hall. For you, a Friend night."
- 124875  remove #2
- 124875  + div.fade [div.meta "Lot 45 · Gathering" | div.meta "Cast from the night, your star, and your words"]
- 124935  on #7
- 126335  hint "Tap to go on" @127534.66666666667
- 128435  tap
- 128435  remove #8
- 128435  event reading grade=helping lot=45 source=model
- 128435  api POST /api/event {"name":"reading","props":{"grade":"helping","lot":45,"source":"model"}} -> 200
- 128995  screen scroll.reading
- 128995  + div.meta "Your reading · Feb 6"
- 128995  + div.lotline [svg.hexagram [0 0 0 1 1 0] moving=2 | div [div.meta "Lot 45 · Gathering" | div.meta.red "A Helping Wind" | div.note "Help is near. Something is moving on your side."]]
- 128995  + p.poem "The waters gather in the lake. Gather yourself. The scattered parts come home."
- 128995  + div.rule
- 128995  + h1.blockname "The Hollow on your project"
- 128995  + p.verdict "There is a hollow where an answer should be, and you keep calling into it. You came on a Friend night. Help is nearer than it looks. Your work went up the stairs under another name, and it is not the measure of you."
- 128995  + div.meta "When it gives"
- 128995  + p.gives "It gives on the sixth night, an Ease night. Keep the lamp to the seventh, then return the vow."
- 128995  + div.rule
- 128995  + div.bija-mark "ह्रीः"
- 128995  + p.guardian "My light reaches past the Hollow. It has not left you once."
- 128995  + button.btn "Send it off"
- 128995  + div.meta "Your star The Heart · Tonight The Hall · Friend night"
- 128995  + div
- 129245  on #1
- 129895  on #2
- 130545  on #3
- 131195  on #4
- 131845  on #5
- 132495  on #6
- 132745  on #7
- 133395  on #8
- 134045  on #9
- 134695  on #10
- 135345  on #11
- 135995  on #12
- 136245  on #13
- 136895  on #14
- 138095  clicked Send it off
- 138655  screen centred
- 138655  + p.voice.small "See it out like an old guest, with courtesy. Send it on its way."
- 138655  + div.paperline "The one above you takes your work into rooms you are not in, and you have gone quiet."
- 140515  hint "Swipe it up and away" @141714.6666666667
- 141115  remove #3
- 141243  swipe
- 141243  away #2
- 143443  remove #2
- 143443  event clear remedy=sendoff
- 143443  vanish #1 500
- 143443  api POST /api/event {"name":"clear","props":{"remedy":"sendoff"}} -> 200
- 143943  + p.voice "Seen off. The old goes, and the new can come."
- 145803  hint "Tap to go on" @148202.6666666667
- 149103  tap
- 149103  remove #5
- 149663  screen centred
- 149663  + div.orb.flicker
- 149663  + div.meta "Night 1 of 7"
- 149663  + div.nights lit=1
- 149663  api POST /api/lamp {"block":"hollow","door":"love","grade":"helping","loosenNight":6,"lot":45,"matter":"<id:1>","remedy":"sendoff","sealedDay":"2027-02-06","shadow":"left"} -> 201
- 149663  store lamp
- 149663  event lamp night=1
- 149663  + p.voice.small "I'll keep it lit while you sleep. Come back tomorrow night, and we'll tend it. You took the lamp before you knew why."
- 149663  api POST /api/event {"name":"lamp","props":{"night":1}} -> 200
- 153323  hint "Rest" @155722.6666666667
- 156623  tap
- 156623  remove #5
- 157183  screen centred
- 157183  + button.corner "Privacy & help"
- 157183  + div.orb.flicker
- 157183  + div.meta "Night 1 of 7"
- 157183  + div.nights lit=1
- 157183  + p.voice.small "The lamp is lit. Come back tomorrow night."
- 157183  + div.note "The one above you takes your work into rooms you are not in, and you have gone quiet."
- 157183  park
- 157183  relaunch
- 157183  fx dust true
- 157183  api GET /api/me -> 200
- 157183  screen night
- 157183  + div.orb.out
- 157183  + div.meta "Night 1 of 7"
- 157183  + div.nights lit=1
- 157183  + p.voice.small "Same hour as last night. You're keeping time with me."
- 160043  vanish #4 400
- 160443  + p.voice.small "Did the hollow ache today?"
- 161303  + div.stack [It ached | It was quieter | Nothing yet]
- 161363  on #6
- 162563  choose -> It was quieter
- 162563  vanish #5 400
- 162563  vanish #6 400
- 162963  + p.voice.small "A little slack is room to breathe. It is yours."
- 165623  + p.voice.small "Tonight is a Kin night for you. You are less alone than you feel."
- 167583  hint "Tap to go on" @168982.6666666667
- 169883  tap
- 169883  remove #9
- 169883  vanish #7 400
- 169883  vanish #8 400
- 170283  + p.voice.small "If there is one thing from today you want to set down, give it to the lamp."
- 171143  + div.giftbox.fade [input max=90 | div.note "It burns here. It never leaves this phone." | div.row [Give it | Not tonight]]
- 171203  on #11
- 172703  text null
- 172703  event night again=false answer=better gave=false
- 172703  vanish #10 400
- 172703  vanish #11 400
- 172703  api POST /api/event {"name":"night","props":{"again":false,"answer":"better","gave":false}} -> 200
- 173103  + p.voice.small "Hold the lamp until it's bright again."
- 173963  hint "Press and hold the lamp" @174962.6666666667
- 174563  remove #13
- 175971  hold 1450
- 175971  update #1 div.orb
- 175971  update #1 div.orb.flicker
- 175971  fx flare #1 lamp
- 175971  api POST /api/lamp/tend {"day":"2027-02-07","id":"<id:2>"} -> 200
- 175971  store lamp
- 175971  event tend night=2
- 175971  update #2 div.meta "Night 2 of 7"
- 175971  update #3 div.nights lit=2
- 175971  vanish #12 400
- 175971  api POST /api/event {"name":"tend","props":{"night":2}} -> 200
- 176371  + p.voice.small "It's still holding. So am I."
- 178331  hint "Rest" @180730.6666666667
- 181631  tap
- 181631  remove #15
- 182191  screen centred
- 182191  + button.corner "Privacy & help"
- 182191  + div.orb.flicker
- 182191  + div.meta "Night 2 of 7"
- 182191  + div.nights lit=2
- 182191  + p.voice.small "The lamp is lit. Come back tomorrow night."
- 182191  + div.note "The one above you takes your work into rooms you are not in, and you have gone quiet."
- 182191  park
+  47320  + div.plate amitabha
+  47320  + p.voice.small "Someone has waited a long time for you."
+  48880  event appear
+  48880  fx appear #1 amitabha
+  48880  api POST /api/event {"name":"appear"} -> 200
+  49780  appearing #1
+  56280  awake #1
+  56280  fx flowers n=54 avoid=#1
+  56880  vanish #2 400
+  57280  + div.fade [h1.title "Infinite Light" | div.deva "ॐ अमिताभ"]
+  57280  fx flowers-avoid #3
+  57340  on #3
+  59140  small #1
+  60040  + p.voice.small "It was me, watching. You've been holding a door shut. My light has no edge. You're inside it, even tonight."
+  60040  fx flowers-avoid #4
+  65400  hint "Tap to go on" @67800
+  68700  tap
+  68700  remove #5
+  68700  fx flowers-stop
+  68700  vanish #1 600
+  68700  vanish #4 600
+  68700  vanish #3 600
+  69300  + p.voice.small "Press here, and I'll stand at your door from tonight."
+  69300  + div.seal "ह्रीः"
+  70160  hint "Press and hold" @71360
+  71672  hold 950
+  71672  remove #8
+  71672  stamped #7
+  71672  fx flare #7 stampSeal
+  71672  event seal
+  71672  api POST /api/event {"name":"seal"} -> 200
+  73472  store invited
+  73472  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
+  74032  screen home
+  74032  + button.corner "Privacy & help"
+  74032  + div.meta "Saturday · February 6"
+  74032  + div.plate amitabha
+  74032  + div.card-name "Infinite Light"
+  74032  + button.ask "I have something on my mind"
+  74032  event home dust=0 lamp=none
+  74032  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+  74732  on #5
+  74732  + p.voice.small "Light like this doesn't run out. There is no need to ration it."
+  76692  + div.note "I'm here every night. Come when you like."
+  76752  on #7
+  77892  clicked I have something on my mind
+  77892  event ask
+  77892  api POST /api/event {"name":"ask"} -> 200
+  77892  api GET /api/me -> 200
+  78452  screen centred
+  78452  + button.corner "Privacy & help"
+  78452  + p.voice "Bring me what weighs on you."
+  78452  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+  78452  + div.doors [Work Love Family Myself*]
+  78452  + button.btn.quiet "Not tonight"
+  79312  on #3
+  79312  on #4
+  79312  on #5
+  80512  choose -> Love
+  80512  vanish #5 300
+  80512  vanish #3 300
+  80812  chosen #4
+  80812  event door door=love hit=false
+  80812  vanish #2 400
+  80812  api POST /api/event {"name":"door","props":{"door":"love","hit":false}} -> 200
+  81212  + p.voice.small "Not that one, then. That one can wait. This one first."
+  85532  screen top
+  85532  + div.meta "Love"
+  85532  + p.voice.small "There's a shadow on it. Which one?"
+  85532  + div.cards [One who won't choose | One who left | One between you | The one within]
+  85532  + button.btn.quiet "Not tonight"
+  87392  on #3
+  87392  on #4
+  88592  choose -> One who left
+  88592  remove #4
+  88592  chosen #3
+  88592  event shadow door=love shadow=left
+  88592  vanish #2 400
+  88592  api POST /api/event {"name":"shadow","props":{"door":"love","shadow":"left"}} -> 200
+  88992  + p.voice "Someone gone, and a door still open."
+  89852  hint "Tap to go on" @91452
+  92352  tap
+  92352  remove #6
+  92912  screen scroll.notice
+  92912  + div.meta "Before you tell me"
+  92912  + p.voice.small "What you write next is read by an AI."
+  92912  + div.notice-body "ai-2026-12-09"
+  92912  + div.fade.notice-rest [button.tick [span.box | span "I agree to my words being sent to Example Model Co to write those lines."] | button.tick [span.box | span "I understand that what I write may say something about my health or how I feel, and I agree to it being used for this alone."] | div.links [Privacy notice | Health data | Terms] | div.row [Agree | Keep my words here] | p.notice-foot "If you keep them here, nothing you write leaves this phone, and the lines you see are written ones. You can change this at any time under Privacy & help."]
+  93772  on #3
+  94272  on #4
+  95472  notice ai=true health=true
+  95472  api POST /api/consent {"ai":true,"health":true,"version":"ai-2026-12-09"} -> 200
+  96032  screen top
+  96032  + div.anchor "One who left"
+  96032  + p.voice.small "Tell me. However it comes out."
+  96032  + textarea.tell max=600
+  96032  + div.note.plain "An AI model reads this, not a person. No names needed, and Stillburn keeps none of it."
+  96032  + button.btn "Give it to me"
+  96032  + button.btn.quiet "Not tonight"
+  96032  on #6
+  99392  text "SENTINEL-TOLD the matter in her words"
+  99392  remove #6
+  99392  event tell words=6
+  99392  api POST /api/event {"name":"tell","props":{"words":6}} -> 200
+  99952  screen centred
+  99952  + div.meta "Listening"
+  99952  + div.orb.idle
+  99952  api POST /api/restate {"door":"love","rejected":[],"shadow":"left","text":"SENTINEL-TOLD the matter in her words","today":"2027-02-06"} -> 200
+ 101752  event restate attempt=1 source=model
+ 101752  api POST /api/event {"name":"restate","props":{"attempt":1,"source":"model"}} -> 200
+ 102312  screen top
+ 102312  + div.meta "Is this the matter?"
+ 102312  + p.matter "The one above you takes your work into rooms you are not in, and you have gone quiet."
+ 102312  + div.row [This is it | Not quite]
+ 103172  on #3
+ 104372  choose -> This is it
+ 104372  event confirm attempt=1 edited=false
+ 104372  api POST /api/event {"name":"confirm","props":{"attempt":1,"edited":false}} -> 200
+ 104932  screen centred
+ 104932  + div.meta "The matter"
+ 104932  + p.matter "The one above you takes your work into rooms you are not in, and you have gone quiet."
+ 104932  + div.seal.small "ह्रीः"
+ 105832  stamped #3
+ 105832  fx flare #3 stampMatter
+ 105832  + p.voice.small "Then this is the matter."
+ 107392  api GET /api/me -> 200
+ 107952  screen centred
+ 107952  + div.meta "Here's what we'll do"
+ 107952  + div.plan []
+ 107952  update #2 div.plan [We'll cast your lot. It names what holds you.]
+ 109512  update #2 div.plan [We'll cast your lot. It names what holds you. | Then you'll break its hold, and I'll keep the lamp.]
+ 111072  event plan act=none occasion=false route=knot
+ 111072  hint "Tap to go on" @111672
+ 111072  api POST /api/event {"name":"plan","props":{"act":"none","occasion":false,"route":"knot"}} -> 200
+ 112572  tap
+ 112572  remove #3
+ 112572  api POST /api/reading {"door":"love","grade":"helping","line":"The one above you takes your work into rooms you are not in, and you have gone quiet.","matter":"<id:1>","object":"lamp","shadow":"left","still":false,"text":"SENTINEL-TOLD the matter in her words"} -> 200
+ 113132  screen centred
+ 113132  + svg.ring natal=15
+ 113132  + div.fade [div.meta "Your star" | div.note "Antares, the red star of Scorpius"]
+ 113132  + p.voice.small "The night you were born, the sky stood at The Heart."
+ 113212  on #1
+ 113992  fx flare #1 star star=15
+ 113992  on #2
+ 116192  vanish #3 500
+ 116692  + p.voice "Turn the sky."
+ 117552  hint "Swipe the ring" @119352
+ 118552  ring 1.2
+ 118552  remove #5
+ 118552  event turn
+ 118552  unset on #2
+ 118552  fx spin #1 -200 786.6666666666666 4178.666666666667
+ 118552  api POST /api/event {"name":"turn"} -> 200
+ 122731  update #1 svg.ring natal=15 tonight=22
+ 122731  fx flare #1 star star=22
+ 122731  vanish #4 400
+ 123131  + p.voice.small "Tonight the sky stands at The Hall. For you, a Friend night."
+ 128311  remove #2
+ 128311  + div.fade [div.meta "Lot 45 · Gathering" | div.meta "Cast from the night, your star, and your words"]
+ 128371  on #7
+ 129771  hint "Tap to go on" @130970.66666666667
+ 131871  tap
+ 131871  remove #8
+ 131871  event reading grade=helping lot=45 source=model
+ 131871  api POST /api/event {"name":"reading","props":{"grade":"helping","lot":45,"source":"model"}} -> 200
+ 132431  screen scroll.reading
+ 132431  + div.meta "Your reading · Feb 6"
+ 132431  + div.lotline [svg.hexagram [0 0 0 1 1 0] moving=2 | div [div.meta "Lot 45 · Gathering" | div.meta.red "A Helping Wind" | div.note "Help is near. Something is moving on your side."]]
+ 132431  + p.poem "The waters gather in the lake. Gather yourself. The scattered parts come home."
+ 132431  + div.rule
+ 132431  + h1.blockname "The Hollow on your project"
+ 132431  + p.verdict "There is a hollow where an answer should be, and you keep calling into it. You came on a Friend night. Help is nearer than it looks. Your work went up the stairs under another name, and it is not the measure of you."
+ 132431  + div.meta "When it gives"
+ 132431  + p.gives "It gives on the sixth night, an Ease night. Keep the lamp to the seventh, then return the vow."
+ 132431  + div.rule
+ 132431  + div.bija-mark "ह्रीः"
+ 132431  + p.guardian "My light reaches past the Hollow. It has not left you once."
+ 132431  + button.btn "Send it off"
+ 132431  + div.meta "Your star The Heart · Tonight The Hall · Friend night"
+ 132431  + div
+ 132681  on #1
+ 133331  on #2
+ 133981  on #3
+ 134631  on #4
+ 135281  on #5
+ 135931  on #6
+ 136181  on #7
+ 136831  on #8
+ 137481  on #9
+ 138131  on #10
+ 138781  on #11
+ 139431  on #12
+ 139681  on #13
+ 140331  on #14
+ 141531  clicked Send it off
+ 142091  screen centred
+ 142091  + p.voice.small "See it out like an old guest, with courtesy. Send it on its way."
+ 142091  + div.paperline "The one above you takes your work into rooms you are not in, and you have gone quiet."
+ 143951  hint "Swipe it up and away" @145150.6666666667
+ 144551  remove #3
+ 144679  swipe
+ 144679  away #2
+ 146879  remove #2
+ 146879  event clear remedy=sendoff
+ 146879  vanish #1 500
+ 146879  api POST /api/event {"name":"clear","props":{"remedy":"sendoff"}} -> 200
+ 147379  + p.voice "Seen off. The old goes, and the new can come."
+ 149239  hint "Tap to go on" @151638.6666666667
+ 152539  tap
+ 152539  remove #5
+ 153099  screen centred
+ 153099  + div.orb.flicker
+ 153099  + div.meta "Night 1 of 7"
+ 153099  + div.nights lit=1
+ 153099  api POST /api/lamp {"block":"hollow","door":"love","grade":"helping","loosenNight":6,"lot":45,"matter":"<id:1>","remedy":"sendoff","sealedDay":"2027-02-06","shadow":"left"} -> 201
+ 153099  store lamp
+ 153099  event lamp night=1
+ 153099  + p.voice.small "I'll keep it lit while you sleep. Come back tomorrow night, and we'll tend it. You took the lamp before you knew why."
+ 153099  api POST /api/event {"name":"lamp","props":{"night":1}} -> 200
+ 156759  hint "Rest" @159158.6666666667
+ 160059  tap
+ 160059  remove #5
+ 160619  screen home
+ 160619  + button.corner "Privacy & help"
+ 160619  + div.meta "Saturday · February 6"
+ 160619  + div.plate amitabha
+ 160619  + div.card-name "Infinite Light"
+ 160619  + div.lamp-row [span.lamp-orb [div.orb.flicker] | span.lamp-text [span.meta "Night 1 of 7" | span.lamp-for "Lit until tomorrow night"]]
+ 160619  event home dust=0 lamp=lit
+ 160619  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"lit"}} -> 200
+ 161319  + p.voice.small "Light like this doesn't run out. There is no need to ration it."
+ 163279  park
+ 163279  relaunch
+ 163279  fx dust true
+ 163279  api GET /api/me -> 200
+ 163279  screen home
+ 163279  + button.corner "Privacy & help"
+ 163279  + div.meta "Sunday · February 7"
+ 163279  + div.plate amitabha
+ 163279  + div.card-name "Infinite Light"
+ 163279  + button.lamp-row.due [span.lamp-orb [div.orb.out] | span.lamp-text [span.meta "Tend the lamp"]]
+ 163279  event home dust=1 lamp=due
+ 163279  api POST /api/event {"name":"home","props":{"dust":1,"lamp":"due"}} -> 200
+ 163979  + p.voice.small "The temple hall is swept and the lamps are lit. Nobody is coming to inspect them."
+ 167139  clicked Tend the lamp
+ 167699  screen night
+ 167699  + div.orb.out
+ 167699  + div.meta "Night 1 of 7"
+ 167699  + div.nights lit=1
+ 167699  + p.voice.small "Same hour as last night. You're keeping time with me."
+ 170559  vanish #4 400
+ 170959  + p.voice.small "Did the hollow ache today?"
+ 171819  + div.stack [It ached | It was quieter | Nothing yet]
+ 171879  on #6
+ 173079  choose -> It was quieter
+ 173079  vanish #5 400
+ 173079  vanish #6 400
+ 173479  + p.voice.small "A little slack is room to breathe. It is yours."
+ 176139  + p.voice.small "Tonight is a Kin night for you. You are less alone than you feel."
+ 178099  hint "Tap to go on" @179498.6666666667
+ 180399  tap
+ 180399  remove #9
+ 180399  vanish #7 400
+ 180399  vanish #8 400
+ 180799  + p.voice.small "If there is one thing from today you want to set down, give it to the lamp."
+ 181659  + div.giftbox.fade [input max=90 | div.note "It burns here. It never leaves this phone." | div.row [Give it | Not tonight]]
+ 181719  on #11
+ 183219  text null
+ 183219  event night again=false answer=better gave=false
+ 183219  vanish #10 400
+ 183219  vanish #11 400
+ 183219  api POST /api/event {"name":"night","props":{"again":false,"answer":"better","gave":false}} -> 200
+ 183619  + p.voice.small "Hold the lamp until it's bright again."
+ 184479  hint "Press and hold the lamp" @185478.6666666667
+ 185079  remove #13
+ 186487  hold 1450
+ 186487  update #1 div.orb
+ 186487  update #1 div.orb.flicker
+ 186487  fx flare #1 lamp
+ 186487  api POST /api/lamp/tend {"day":"2027-02-07","id":"<id:2>"} -> 200
+ 186487  store lamp
+ 186487  event tend night=2
+ 186487  update #2 div.meta "Night 2 of 7"
+ 186487  update #3 div.nights lit=2
+ 186487  vanish #12 400
+ 186487  api POST /api/event {"name":"tend","props":{"night":2}} -> 200
+ 186887  + p.voice.small "It's still holding. So am I."
+ 188847  hint "Rest" @191246.6666666667
+ 192147  tap
+ 192147  remove #15
+ 192707  screen home
+ 192707  + button.corner "Privacy & help"
+ 192707  + div.meta "Sunday · February 7"
+ 192707  + div.plate amitabha
+ 192707  + div.card-name "Infinite Light"
+ 192707  + div.lamp-row [span.lamp-orb [div.orb.flicker] | span.lamp-text [span.meta "Night 2 of 7" | span.lamp-for "Lit until tomorrow night"]]
+ 192707  event home dust=1 lamp=lit
+ 192707  api POST /api/event {"name":"home","props":{"dust":1,"lamp":"lit"}} -> 200
+ 193407  + p.voice.small "The temple hall is swept and the lamps are lit. Nobody is coming to inspect them."
+ 195367  park
+ 198407  fx sheen #3
