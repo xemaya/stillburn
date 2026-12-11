@@ -53,20 +53,46 @@ struct DateWheels: View {
 
     @ViewBuilder private func field(_ k: Int, _ spec: DateSpec, width: Double, value: String?, options: [(String, Int)],
                                     set: @escaping (Int) -> Void) -> some View {
-        let label = spec.labels.indices.contains(k) ? spec.labels[k] : ""
+        DateField(label: spec.labels.indices.contains(k) ? spec.labels[k] : "", width: width, value: value,
+                  options: options.map { DateOption(label: $0.0, value: $0.1) }, faint: Palette.faint(access),
+                  snapshot: mode == .snapshot, set: set)
+            .equatable()
+    }
+}
+
+struct DateOption: Hashable { let label: String; let value: Int }
+
+/// One date field. The stage redraws every frame (StageView's TimelineView); a Menu rebuilt under it while open stops
+/// taking taps and scrolls, so the field is redrawn only when what it shows changes (`set` always writes the same
+/// item's draft, so it is left out of ==).
+struct DateField: View, Equatable {
+    let label: String
+    let width: Double
+    let value: String?
+    let options: [DateOption]
+    let faint: Color
+    let snapshot: Bool
+    let set: (Int) -> Void
+
+    static func == (a: DateField, b: DateField) -> Bool {
+        a.label == b.label && a.width == b.width && a.value == b.value && a.options == b.options && a.faint == b.faint
+            && a.snapshot == b.snapshot
+    }
+
+    var body: some View {
         let face = Text(verbatim: value ?? label)
             .role(.dateSelect)
-            .foregroundStyle(value == nil ? Palette.faint(access) : Palette.pearl)
+            .foregroundStyle(value == nil ? faint : Palette.pearl)
             .lineLimit(1)
             .padding(.horizontal, 4)
             .frame(width: width, height: 40)
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.line30).frame(height: 1) }
-        if mode == .snapshot {
+        if snapshot {
             face
         } else {
             Menu {
-                ForEach(options, id: \.1) { o in
-                    Button { set(o.1) } label: { Text(verbatim: o.0) }
+                ForEach(options, id: \.value) { o in
+                    Button { set(o.value) } label: { Text(verbatim: o.label) }
                 }
             } label: { face }
             .menuStyle(.button)
