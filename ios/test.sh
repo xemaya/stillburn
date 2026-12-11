@@ -1,6 +1,8 @@
 #!/bin/sh
 # Stillburn iOS checks on a Mac with only the Command Line Tools (no Xcode licence needed, except for --ios-build).
-#   ios/test.sh [--walks] [--snapshots] [--live] [--release-check] [--ios-typecheck] [--ios-build] [--] [swift test args]
+#   ios/test.sh [--walks] [--snapshots] [--live] [--release-check] [--ship] [--ios-typecheck] [--ios-build] [--] [swift test args]
+# --release-check: the Release build of StillburnDesk has no DEBUG-only code. --ship: no COPY-PENDING copy is left (G9),
+# which fails until the product owner has approved every native line; run it before a store build, not in daily gates.
 # POSIX sh on purpose: TESTFLAGS must word-split, which zsh would not do.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,13 +13,14 @@ export SDKROOT="$CLT/SDKs/MacOSX26.5.sdk"
 F="$CLT/Library/Developer/Frameworks"
 TESTFLAGS="-Xswiftc -F -Xswiftc $F -Xswiftc -plugin-path -Xswiftc $CLT/usr/lib/swift/host/plugins/testing -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $CLT/Library/Developer/usr/lib"
 
-walks=0 snaps=0 live=0 release=0 ios=0 iosbuild=0
+walks=0 snaps=0 live=0 release=0 ship=0 ios=0 iosbuild=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --walks) walks=1 ;;
     --snapshots) snaps=1 ;;
     --live) live=1 ;;
     --release-check) release=1 ;;
+    --ship) ship=1 ;;
     --ios-typecheck) ios=1 ;;
     --ios-build) iosbuild=1 ;;
     --) shift; break ;;
@@ -40,6 +43,9 @@ if [ "$release" = 1 ]; then
   if nm "$bin/StillburnDesk" | grep -q TimeTravel; then
     echo "test.sh: DEBUG-only TimeTravel code is in the Release build" >&2; exit 1
   fi
+fi
+
+if [ "$ship" = 1 ]; then
   node "$here/tools/lint/index.mjs" "$here" --release
 fi
 

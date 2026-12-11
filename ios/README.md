@@ -25,7 +25,8 @@ ios/
 
 ```sh
 ios/test.sh                       # sync --check, lint, swift build, swift test
-ios/test.sh --release-check       # also the Release build of StillburnDesk: no DEBUG-only code in it, lint --release
+ios/test.sh --release-check       # also the Release build of StillburnDesk: no DEBUG-only code in it
+ios/test.sh --ship                # no COPY-PENDING copy left (lint --release); fails until all native copy is approved
 ios/test.sh --walks               # also regenerates the web goldens and tapes and diffs them (slow)
 ios/test.sh --ios-typecheck       # also type-checks Platform/iOS for the iOS 17 API surface
 ios/test.sh -- --filter StillburnFlowTests
