@@ -4,7 +4,7 @@
 //
 //   swift run StillburnSnapshots [--walks all|<ids>] [--catalog] [--specimens] [--sizes pro,se,max] [--scale 2|3]
 //                                [--variants base,reduce,contrast,bold] [--out <dir>] [--pairs <ref dir>] [--grid]
-//                                [--ocr] [--icon] [--only <ref,...>] [--string-checks]
+//                                [--ocr [all] | --no-ocr] [--icon] [--only <ref,...>] [--string-checks]
 
 import Foundation
 import CoreGraphics
@@ -22,7 +22,8 @@ struct Options {
     var out = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(".snapshots/latest")
     var pairs: URL?
     var grid = false
-    var ocr = false
+    /// Vision reads the base frames for Han glyphs by default; `--ocr all` reads every variant, `--no-ocr` none.
+    var ocr = OCRScope.base
     var icon = false
     var only: Set<String>?
     var stringChecks = false
@@ -46,7 +47,9 @@ struct Options {
             case "--out": o.out = URL(fileURLWithPath: try value())
             case "--pairs": o.pairs = URL(fileURLWithPath: try value())
             case "--grid": o.grid = true
-            case "--ocr": o.ocr = true
+            case "--ocr":
+                if i + 1 < args.count, args[i + 1] == "all" { o.ocr = .all; i += 1 } else { o.ocr = .base }
+            case "--no-ocr": o.ocr = .none
             case "--icon": o.icon = true
             case "--only": o.only = Set(try value().split(separator: ",").map(String.init))
             case "--string-checks": o.stringChecks = true
@@ -59,6 +62,8 @@ struct Options {
     }
 }
 
+enum OCRScope { case none, base, all }
+
 func say(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
 
 let options: Options
@@ -68,6 +73,12 @@ do { options = try Options.parse(CommandLine.arguments) } catch {
 }
 guard Faces.register() else {
     say("StillburnSnapshots: the bundled faces did not register")
+    exit(1)
+}
+
+let broken = Checks.selfTest(ocr: options.ocr != .none)
+if !broken.isEmpty {
+    for b in broken { say("StillburnSnapshots: self-test: \(b)") }
     exit(1)
 }
 
@@ -84,11 +95,11 @@ let checks = Checks()
 checks.runStringChecks = options.stringChecks
 var gallery = Gallery()
 
-func emit(_ name: String, _ frame: Frame, to url: URL) {
+func emit(_ name: String, _ frame: Frame, to url: URL, variant: Variant) {
     do { try PNG.write(frame.image, to: url) } catch { say("StillburnSnapshots: \(error)") }
     checks.yellow(name, frame.image)
     checks.texts(name, frame.texts)
-    if options.ocr {
+    if options.ocr == .all || (options.ocr == .base && variant == .base) {
         for h in OCR.han(in: frame.image) { checks.ocr.append(Finding(frame: name, what: h)) }
     }
 }
@@ -96,10 +107,13 @@ func emit(_ name: String, _ frame: Frame, to url: URL) {
 // MARK: Icon
 
 if options.icon {
-    if let img = Renderer.image(AppIconView(), width: 1024, height: 1024, scale: 1) {
-        try PNG.write(img, to: out.appendingPathComponent("app-icon.png"))
-        say("StillburnSnapshots: app-icon.png")
+    guard let img = Renderer.image(AppIconView(), width: 1024, height: 1024, scale: 1, opaque: true) else {
+        say("StillburnSnapshots: the icon did not render")
+        exit(1)
     }
+    try PNG.write(img, to: out.appendingPathComponent("app-icon.png"))
+    say("StillburnSnapshots: \(out.path)/app-icon.png")
+    if options.walks == nil && !options.catalog && !options.specimens { exit(0) }
 }
 
 // MARK: Walks
@@ -116,11 +130,10 @@ if let spec = options.walks {
                 for wf in frames {
                     guard let f = wf.frames[size.name]?[v] else { continue }
                     let file = String(format: "%02d-%@%@.png", wf.index, wf.name, v.suffix)
-                    emit("\(size.name)/\(walk.id)/\(file)", f, to: dir.appendingPathComponent(file))
+                    emit("\(size.name)/\(walk.id)/\(file)", f, to: dir.appendingPathComponent(file), variant: v)
                     cells.append(ContactSheet.Cell(id: wf.index, image: f.image, caption: String(format: "%02d %@ t=%.0f", wf.index, wf.name, wf.t)))
                     if v == .base {
                         texts.append(["frame": file, "t": String(format: "%.0f", wf.t), "texts": f.texts.joined(separator: " | ")])
-                        if let stage = Optional(walk) { _ = stage }
                     }
                 }
                 if let sheet = ContactSheet.make(cells, size: size.metrics, title: "\(walk.id) · \(size.name) · \(v.name)") {
@@ -159,7 +172,7 @@ if options.catalog || options.specimens {
                 guard let f = Renderer.render(staged.stage, at: staged.t, size: size.metrics, variant: v, scale: options.scale,
                                               drafts: staged.drafts) else { continue }
                 let file = view.name + v.suffix + ".png"
-                emit("\(size.name)/catalog/\(file)", f, to: dir.appendingPathComponent(file))
+                emit("\(size.name)/catalog/\(file)", f, to: dir.appendingPathComponent(file), variant: v)
                 checks.overflow("\(size.name)/catalog/\(file)", staged.stage, f, size.metrics)
                 cellsBySize[size.name, default: [:]][v, default: []].append(ContactSheet.Cell(id: k, image: f.image, caption: view.name))
                 guard v == .base, size.name == view.size else { continue }

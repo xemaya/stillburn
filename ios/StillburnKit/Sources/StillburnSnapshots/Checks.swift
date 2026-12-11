@@ -4,6 +4,7 @@
 
 import Foundation
 import CoreGraphics
+import SwiftUI
 import StillburnFlow
 import StillburnKit
 import StillburnTestSupport
@@ -89,6 +90,25 @@ final class Checks {
         case .corner, .hint, .orb, .nights, .seal, .hexagram, .ring, .plate, .paper, .knot, .lights, .mark, .giftWords, .spacer: return false
         default: return true
         }
+    }
+
+    /// The yellow check, checked: a TextField under ImageRenderer must come out as placeholder yellow here, or the
+    /// check could not see a platform control that lost its snapshot face. And Vision must read a Han glyph, or the
+    /// OCR check could not see one. Run before every render.
+    static func selfTest(ocr: Bool) -> [String] {
+        var failures: [String] = []
+        let field = TextField(text: .constant("")) { Text(verbatim: "field") }.frame(width: 120, height: 40)
+        if let img = Renderer.image(field, width: 120, height: 40, scale: 1), PNG.yellow(img) == 0 {
+            failures.append("the yellow check sees no placeholder in a TextField: ImageRenderer has changed its face")
+        }
+        if ocr {
+            let han = String(UnicodeScalar(0x6C34)!)   // one Han glyph, from its code point (no literal in the package)
+            let probe = Text(verbatim: han + han).font(.system(size: 64)).foregroundStyle(.white).background(.black)
+            if let img = Renderer.image(probe, width: 200, height: 100, scale: 2), OCR.han(in: img).isEmpty {
+                failures.append("Vision reads no Han glyph in a test render: the OCR check is blind")
+            }
+        }
+        return failures
     }
 
     func yellow(_ name: String, _ image: CGImage) {

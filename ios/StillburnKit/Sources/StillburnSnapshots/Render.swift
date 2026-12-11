@@ -81,10 +81,12 @@ enum Renderer {
         return Frame(image: image, boxes: probe.boxes, texts: Texts.visible(stage, at: t))
     }
 
-    /// Any SwiftUI view, at a size (sheets, pairs, the icon).
-    static func image<V: View>(_ view: V, width: Double, height: Double, scale: Double) -> CGImage? {
+    /// Any SwiftUI view, at a size (sheets, pairs, the icon). `opaque` drops the alpha channel (the App Store refuses
+    /// an icon with one).
+    static func image<V: View>(_ view: V, width: Double, height: Double, scale: Double, opaque: Bool = false) -> CGImage? {
         let r = ImageRenderer(content: view.frame(width: width, height: height))
         r.scale = scale
+        r.isOpaque = opaque
         r.proposedSize = ProposedViewSize(width: width, height: height)
         return r.cgImage
     }
