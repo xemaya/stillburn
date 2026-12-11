@@ -40,9 +40,15 @@ extension Flow {
     /// to the next lamp and she set it down (deviation paywall-402), or when the lamp is gone from the phone by the time
     /// she rests: boot then rests her in the sanctuary, as after lampFor, and she can bring something else (C10).
     @discardableResult public func firstLamp(reading: StoredReading, warm: Warm?) async throws -> Bool {
-        let el = try await screen()
+        var el = try await screen()
         lampView(el, 1)
         guard try await light(reading) else { return false }
+        // native: paywall-402. The paywall after a 402 put up its own screen, and she bought the lamp: it is put back
+        // before its words, as nightly puts its room back after clearing again (the review of 2026-12-10).
+        if el.leftAt != nil {
+            el = try await screen()
+            lampView(el, 1)
+        }
         // The lamp she took in the warm-up foretold this one: said of her first lamp only.
         let first = (s.phone.get().past ?? []).isEmpty
         event(.lamp)
@@ -60,8 +66,9 @@ extension Flow {
     /// nothing. Offline or failing: kept on the phone, and the outbox asks again. 409 lit: the server's own lit lamp,
     /// when it is this one (its 201 was lost); a lamp she let go whose close can still land is closed first, and this
     /// one asked for once more, behind its close (the review of 2026-12-10); any other lamp burning there: this one is
-    /// kept on the phone without an id, as lamp.js keeps it, and nothing more is sent for it. 402: the next lamp is
-    /// offered (B's paywall); false when she sets it down, and the lamp is not kept.
+    /// kept on the phone without an id, as lamp.js keeps it, and nothing more is sent for it. 402: the lamp is not kept
+    /// while she is offered the next one (B's paywall); a lamp counted, the same lamp is kept again and asked for once
+    /// more; false when she sets it down.
     func light(_ reading: StoredReading) async throws -> Bool {
         let now = s.day.now()
         let lamp = StoredLamp(id: nil, night: 1, lastDay: reading.sealedDay, lastAt: Self.epochMS(now), vow: nil, reading: reading)
@@ -71,6 +78,7 @@ extension Flow {
                                   loosenNight: reading.loosen.night, matter: reading.matter)
         let api = s.api, phone = s.phone, outbox = s.outbox
         for attempt in 0..<2 {
+            if attempt == 1 { s.phone.set { $0.lamp = lamp } }
             let answer: Result<String?, APIFailure> = try await commit("lightLamp") {
                 var again = true
                 while true {
@@ -106,10 +114,15 @@ extension Flow {
                 }
             }
             guard case .failure = answer else { return true }
-            // 402: the ledger is the server's. Offer the next lamp once; a lamp counted, ask again.
-            guard attempt == 0, try await lampFor() else { break }
+            // 402: the ledger is the server's. The lamp is not kept while she decides, nor anything queued for it: a
+            // kill on the paywall, or a trip to the App Store and back (Reconcile registers a lamp it finds there),
+            // would light a lamp nobody paid for (the review of 2026-12-10). The next lamp is offered once, by the
+            // paywall itself: the 402 says the server was asked and her balance is below one (lampFor would let a
+            // first lamp through as free when /api/me fails). A lamp counted, ask again.
+            s.outbox.drop(lamp: lamp.local)
+            s.phone.set { $0.lamp = nil }
+            guard attempt == 0, try await paywall() else { break }
         }
-        s.phone.set { $0.lamp = nil }
         return false
     }
 

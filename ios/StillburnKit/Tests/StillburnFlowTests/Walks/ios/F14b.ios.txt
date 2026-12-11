@@ -146,7 +146,7 @@
   71291  + div.nights lit=1
   71291  store lamp
   71291  api POST /api/lamp {"block":"hollow","door":"love","grade":"helping","loosenNight":5,"lot":40,"remedy":"sendoff","sealedDay":"2026-12-10","shadow":"left"} -> 402
-  71291  api GET /api/me -> 200
+  71291  store lamp
   71851  screen centred
   71851  + div.meta "The next lamp"
   71851  + p.voice.small "Each matter has its own lamp and its own seven nights. This one needs a new lamp."
@@ -156,7 +156,6 @@
   73771  on #4
   74971  choose -> Not now
   74971  event paywall choice=later
-  74971  store lamp
   74971  api POST /api/event {"name":"paywall","props":{"choice":"later"}} -> 200
   75531  screen centred
   75531  + button.corner "Privacy & help"
