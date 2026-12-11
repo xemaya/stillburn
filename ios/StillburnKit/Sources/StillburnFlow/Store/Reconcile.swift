@@ -57,8 +57,9 @@ public enum Reconcile {
     /// Applies the plan to the phone and the outbox (S0 review C7): B's boot calls it at launch, FlowHost on .active.
     /// An adopted lamp gets a StoredReading built from the LampDTO (sealedDay, door, shadow, block, remedy, lot number
     /// and grade, loosen night), with empty strings for her words, nil for matter, mark, when, between, special and
-    /// foretold, and plan .plain, as lamp.js:91 tolerates (`const rd = lamp.reading || {}`). A closed lamp is archived
-    /// with its PastOutcome (lapsed included), and its queued tends and close are dropped.
+    /// foretold, and plan .plain, as lamp.js:91 tolerates (`const rd = lamp.reading || {}`). A lamp whose close waits
+    /// in the outbox is not adopted: row 1 is a lamp the phone lost, and this one it let go (merge review 8). A closed
+    /// lamp is archived with its PastOutcome (lapsed included), and its queued tends and close are dropped.
     public static func apply(_ actions: [ReconcileAction], phone: PhoneStore, outbox: Outbox, day: DayClock) {
         for a in actions {
             switch a {
@@ -76,6 +77,7 @@ public enum Reconcile {
                     phone.set { $0.lamp?.id = dto.id }
                     outbox.registered(mine.local, id: dto.id)
                 } else {
+                    guard !outbox.closes(dto) else { continue }
                     let lamp = StoredLamp(id: dto.id, night: dto.night, lastDay: dto.lastDay, lastAt: noon(of: dto.lastDay, day: day),
                                           vow: nil, reading: reading(dto))
                     phone.set { $0.lamp = lamp }

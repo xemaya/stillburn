@@ -103,6 +103,11 @@ public final class Outbox {
     private var tried: [Data: Int] = [:]
     private var noNetwork: Set<Data> = []
     private var flushing = false
+    /// Flushes asked to wait for the running one (`flush(force:wait: true)`), resumed when it ends.
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    /// The stage's ledger (FlowHost attaches it): a flush that waits for the running one counts as parked there, so
+    /// headless time may move while it waits.
+    private var ledger: Ledger?
 
     public init(store: OutboxStore, api: StillburnAPI, day: DayClock) {
         self.store = store
@@ -111,6 +116,7 @@ public final class Outbox {
     }
 
     public func attach(phone: PhoneStore) { self.phone = phone }
+    public func attach(ledger: Ledger) { self.ledger = ledger }
 
     /// The records waiting, in order.
     public var records: [OutboxRecord] { store.load() }
@@ -155,6 +161,21 @@ public final class Outbox {
         store.save(records)
     }
 
+    /// A queued close names this server lamp: by its id, or, for a close without one yet, by the queued lightLamp of
+    /// its lamp (the same sealed day, door, shadow and lot: a lost 201). Reconcile does not adopt such a lamp: the
+    /// phone let it go, it did not lose it (merge review 8).
+    public func closes(_ lamp: LampDTO) -> Bool {
+        let records = store.load()
+        for r in records where r.kind == .close {
+            guard let c = try? JSONDecoder().decode(CloseBody.self, from: r.body) else { continue }
+            if c.id == lamp.id { return true }
+            guard c.id.isEmpty, let light = records.first(where: { $0.kind == .lightLamp && $0.lamp == r.lamp }),
+                  let l = try? JSONDecoder().decode(LampBody.self, from: light.body) else { continue }
+            if l.sealedDay == lamp.sealedDay, l.door == lamp.door, l.shadow == lamp.shadow, l.lot == lamp.lot { return true }
+        }
+        return false
+    }
+
     /// Drops a lamp's queued records (of the given kinds): Reconcile, when the lamp closed on the server or turned out
     /// to be lit there already.
     public func drop(lamp: UUID, kinds: Set<OutboxRecord.Kind> = [.lightLamp, .tend, .close]) {
@@ -186,10 +207,19 @@ public final class Outbox {
         return store.load().contains { due($0, now: now, force: false) }
     }
 
-    @discardableResult public func flush(force: Bool) async -> [OutboxRecord.Kind: Int] {
-        guard !flushing else { return [:] }
+    /// While another flush is running, this one returns at once (that one sends what is due), unless `wait`: then it
+    /// waits for it to end and sends in its turn (FlowHost.foreground, which reads /api/me only after the outbox has
+    /// had its turn, merge review 8).
+    @discardableResult public func flush(force: Bool, wait: Bool = false) async -> [OutboxRecord.Kind: Int] {
+        while flushing {
+            guard wait else { return [:] }
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                ledger?.blocked += 1
+                waiters.append(c)
+            }
+        }
         flushing = true
-        defer { flushing = false }
+        defer { flushed() }
         var settled: [OutboxRecord.Kind: Int] = [:]
         let now = day.now()
         var records = store.load()
@@ -240,6 +270,17 @@ public final class Outbox {
             }
         }
         return settled
+    }
+
+    /// The running flush has ended: the flushes waiting for it go on (each waker unparks what it resumes).
+    private func flushed() {
+        flushing = false
+        let waiting = waiters
+        waiters = []
+        for c in waiting {
+            ledger?.blocked -= 1
+            c.resume()
+        }
     }
 
     /// Due: not yet tried in this launch; or its backoff has run out and it has tries left in this launch; or the flush

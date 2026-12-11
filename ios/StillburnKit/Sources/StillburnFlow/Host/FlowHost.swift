@@ -83,6 +83,7 @@ public final class FlowHost {
         night = Self.civilNight(now, zone: services.day.zone)
         sittingSince = now
         services.outbox.attach(phone: services.phone)
+        services.outbox.attach(ledger: clock.ledger)
         box.host = self
     }
 
@@ -232,13 +233,14 @@ public final class FlowHost {
         }
     }
 
-    /// resume-active: flush, resend, read /api/me and reconcile, in that order (0.4 Background).
+    /// resume-active: flush, resend, read /api/me and reconcile, in that order (0.4 Background). A flush already
+    /// running (the minute tick's, or one after a call) is waited for, so /api/me is read after the outbox's turn.
     private func foreground() {
         let s = services
         let outbox = s.outbox, coordinator = purchases
         let flow = self.flow
         _ = stage.spawn {
-            await outbox.flush(force: true)
+            await outbox.flush(force: true, wait: true)
             await coordinator.resendUnfinished()
             guard let me = try? await s.api.me() else { return }
             flow.me = me

@@ -34,7 +34,7 @@ import StillburnWire
 
     /// `start`: local time in `zone`. `buys`: what the App Store answers to each purchase.
     init(start: String = "2026-12-10T21:30:00", zone: String = "America/New_York",
-         server config: FakeServerConfig = FakeServerConfig(ai: false), buys: [WalkAnswer.Buy] = []) {
+         server config: FakeServerConfig = FakeServerConfig(ai: false), faults: [WalkFault] = [], buys: [WalkAnswer.Buy] = []) {
         let tz = TimeZone(identifier: zone)!
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -44,7 +44,7 @@ import StillburnWire
         let day = WalkDayClock(start: f.date(from: start)!, zone: tz, clock: clock)
         let tokens = MemoryTokenStore()
         let log = RequestLog()
-        let server = FakeServer(config, day: day, clock: clock, tokens: tokens, log: log, oracle: .standIn)
+        let server = FakeServer(config, day: day, clock: clock, tokens: tokens, faults: faults, log: log, oracle: .standIn)
         let phone = MemoryPhoneStore()
         let store = MemoryOutboxStore()
         let shop = FakePurchases(script: buys, offers: nil, canPay: true)
@@ -325,6 +325,61 @@ func said(_ stage: Stage) -> [String] {
     #expect(rig.phone.get().lamp?.id == FakeServer.seedLampID)
     #expect(rig.host.flow === old && rig.host.flow.me?.wallet.bought == 1)
     #expect(!rig.said.contains("relaunch"))
+    await rig.end()
+}
+
+/// Merge review 8: the phone let its lamp go (the vow returned on night 8) and the close failed. On the return the
+/// close fails again (a 500, kept) and /api/me still shows the lamp lit: it is not adopted back, since the phone did not
+/// lose it. Once the close lands, nothing is archived twice.
+@Test func aLampLetGoWhileItsCloseWaitsIsNotAdoptedOnTheReturn() async throws {
+    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"), faults: [WalkFault(call: "close", status: 500)])
+    await rig.launch()
+    let lit = try #require(try await rig.server.me()?.litLamp)
+    for n in 1...6 {
+        _ = try await rig.server.tend(TendRequest(id: lit.id, day: Rules.addDays(lit.sealedDay, n)))
+    }
+    #expect(try await rig.server.me()?.litLamp?.night == 7)
+    let past = [PastLamp(day: lit.sealedDay, outcome: .returned)]
+    rig.phone.set { $0.lamp = nil; $0.past = past }
+    let close = CloseRequest(id: lit.id, outcome: .returned, day: Rules.addDays(lit.sealedDay, 7))
+    rig.host.services.outbox.enqueue(.close(close, lamp: UUID(), at: rig.day.now()))
+    func away() async {
+        rig.host.scene(.inactive)
+        rig.host.scene(.background)
+        rig.host.scene(.active)
+        await rig.settle()
+    }
+    var mark = rig.log.entries.count
+    await away()
+    #expect(rig.requests(since: mark) == ["POST /api/lamp/close", "GET /api/me"])
+    #expect(rig.phone.get().lamp == nil, "not adopted back")
+    #expect(rig.store.load().map(\.kind) == [.close])
+    // Two minutes on, the close lands; the next return finds nothing lit and nothing to archive.
+    await rig.pass(120_000)
+    mark = rig.log.entries.count
+    await away()
+    #expect(rig.requests(since: mark) == ["POST /api/lamp/close", "GET /api/me"])
+    #expect(rig.server.status(ofLamp: lit.id) == .returned)
+    #expect(rig.phone.get().lamp == nil && rig.phone.get().past == past)
+    #expect(rig.store.load().isEmpty)
+    await rig.end()
+}
+
+/// The return waits for a flush already running (the minute tick's), so /api/me is read after the outbox's turn
+/// (merge review 8), not beside it.
+@Test func theReturnWaitsForAFlushAlreadyRunning() async throws {
+    let rig = Rig(server: FakeServerConfig(ai: false, seed: "lit"), faults: [WalkFault(call: "profile", delayMs: 5000)])
+    await rig.launch()
+    rig.host.services.outbox.enqueue(.profile(ProfileRequest(mansion: 11, guardian: .acala), at: rig.day.now()), tried: false)
+    let mark = rig.log.entries.count
+    rig.tick("21:59")
+    await Task.yield()
+    rig.host.scene(.inactive)
+    rig.host.scene(.background)
+    rig.host.scene(.active)
+    await rig.settle()
+    #expect(rig.requests(since: mark) == ["POST /api/profile", "GET /api/me"])
+    #expect(rig.store.load().isEmpty)
     await rig.end()
 }
 
