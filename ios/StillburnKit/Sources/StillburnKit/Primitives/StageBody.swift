@@ -226,6 +226,7 @@ struct ScreenView: View {
 
     @Environment(\.metrics) private var m
     @Environment(\.renderMode) private var mode
+    @Environment(\.pageHeight) private var page
     /// The bottom of the field on this screen, in the screen's own space (live only), for the keyboard lift.
     @State private var fieldBottom: Double?
 
@@ -246,7 +247,7 @@ struct ScreenView: View {
         }
         .frame(width: m.screenWidth, height: m.height, alignment: .topLeading)
         .offset(x: m.screenX)
-        .frame(width: m.width, height: m.height, alignment: .topLeading)
+        .frame(width: m.width, height: mode == .snapshot ? max(m.height, page ?? 0) : m.height, alignment: .topLeading)
         .clipped()
     }
 
@@ -424,6 +425,19 @@ struct ItemLook: Equatable {
         case .doors, .cards, .objects, .dates, .notice, .packs, .guardianName, .caption: return true
         default: return false
         }
+    }
+}
+
+// MARK: - Page height
+
+/// A snapshot's page, taller than the phone (the web's full-page captures): a screen is clipped to it instead of to
+/// the phone, so a scroll screen laid flat from its top shows whole. Nil everywhere else, and ignored live.
+public struct PageHeightKey: EnvironmentKey { public static let defaultValue: Double? = nil }
+
+extension EnvironmentValues {
+    public var pageHeight: Double? {
+        get { self[PageHeightKey.self] }
+        set { self[PageHeightKey.self] = newValue }
     }
 }
 

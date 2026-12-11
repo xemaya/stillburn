@@ -58,8 +58,12 @@ final class BoxProbe {
 }
 
 enum Renderer {
-    static func render(_ stage: Stage, at t: StageMS, size: Metrics, variant: Variant, scale: Double, drafts: Drafts? = nil) -> Frame? {
+    /// `canvas`, when given, is a height taller than the phone: the stage keeps the phone's metrics and its screens
+    /// lie flat from their tops, so the whole of a scroll screen shows, as the web's full-page captures show it.
+    static func render(_ stage: Stage, at t: StageMS, size: Metrics, variant: Variant, scale: Double, drafts: Drafts? = nil,
+                       canvas: Double? = nil) -> Frame? {
         let probe = BoxProbe()
+        let height = max(canvas ?? size.height, size.height)
         let view = StageView(stage: stage)
             .environment(\.stageTime, .fixed(t))
             .environment(\.metrics, size)
@@ -67,6 +71,7 @@ enum Renderer {
             .environment(\.access, variant.access)
             .environment(\.legibilityWeight, variant.access.boldText ? .bold : .regular)
             .environment(\.drafts, drafts)
+            .environment(\.pageHeight, canvas)
             .overlayPreferenceValue(ItemBoundsKey.self) { anchors in
                 GeometryReader { g in
                     let _ = probe.take(anchors.mapValues { g[$0] })
@@ -74,9 +79,11 @@ enum Renderer {
                 }
             }
             .frame(width: size.width, height: size.height)
+            .frame(width: size.width, height: height, alignment: .top)
+            .background(Palette.night)
         let r = ImageRenderer(content: view)
         r.scale = scale
-        r.proposedSize = ProposedViewSize(width: size.width, height: size.height)
+        r.proposedSize = ProposedViewSize(width: size.width, height: height)
         guard let image = r.cgImage else { return nil }
         return Frame(image: image, boxes: probe.boxes, texts: Texts.visible(stage, at: t))
     }

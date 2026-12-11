@@ -151,6 +151,9 @@ if let spec = options.walks {
 
 // MARK: Catalogue
 
+/// The web's full-page captures (map-look appendix A), by the catalogue view they show whole.
+let fullPages = ["26-reading": "26b-reading-full"]
+
 if options.catalog || options.specimens {
     var skipped: [String: [String]] = [:]
     var cellsBySize: [String: [Variant: [ContactSheet.Cell]]] = [:]
@@ -183,6 +186,20 @@ if options.catalog || options.specimens {
                     try PNG.write(pair, to: out.appendingPathComponent(p))
                     gallery.pairs.append((p, view.name))
                     pairsBySize[size.name, default: []].append((view.name, web, f.image))
+                }
+                // The web's full-page capture of the same screen, beside the stage drawn as tall (map-look appendix A).
+                if let refs = options.pairs, let full = fullPages[view.name], let web = PNG.read(refs.appendingPathComponent(full + ".png")) {
+                    let m = size.metrics
+                    let tall = (Double(web.height) / Double(web.width) * m.width).rounded()
+                    let page = Metrics(width: m.width, height: tall, top: m.top, bottom: m.bottom)
+                    if let f = Renderer.render(staged.stage, at: staged.t, size: m, variant: v, scale: options.scale, drafts: staged.drafts,
+                                               canvas: tall),
+                       let pair = Pairs.make(web: web, native: f.image, size: page, name: full, grid: options.grid) {
+                        emit("\(size.name)/catalog/\(full).png", f, to: dir.appendingPathComponent(full + ".png"), variant: v)
+                        let p = "pairs/\(full).png"
+                        try PNG.write(pair, to: out.appendingPathComponent(p))
+                        gallery.pairs.append((p, full))
+                    }
                 }
             }
         }
