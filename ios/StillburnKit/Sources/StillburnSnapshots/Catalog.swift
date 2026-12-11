@@ -461,8 +461,11 @@ final class CatalogBuilder {
         n.text.isEmpty && n.b[2] > 0 ? "\u{00A0}" : n.text
     }
 
+    /// The main screen's `button.mark-again` opens the mark, as home.js's does: the card gives up room for it
+    /// (HomeLook.more finds it by that).
     static func button(_ b: DOMNode) -> ButtonSpec {
-        ButtonSpec(label: b.text, quiet: b.has("quiet"), disabled: b.x == 1, left: b.has("left"), danger: b.has("danger"))
+        ButtonSpec(label: b.text, quiet: b.has("quiet"), disabled: b.x == 1, left: b.has("left"), danger: b.has("danger"),
+                   opens: b.has("mark-again") ? .mark : nil)
     }
 
     static func target(_ h: String?) -> LinkTarget {

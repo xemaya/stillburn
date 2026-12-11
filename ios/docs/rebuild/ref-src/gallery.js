@@ -15,6 +15,8 @@ const vh = (n) => `${((H * n) / 100).toFixed(2)}px`;
 document.getElementById('insets').textContent = `
 .screen { padding: ${T + 28}px 26px ${B + 64}px; }
 .home { padding-bottom: ${B + 34}px; }
+.home-card { width: min(86vw, 370px, calc((${H}px - 356px) * 896 / 1200),
+  calc((${H}px - ${T}px - ${B}px - 315px - var(--more, 0px)) * 896 / 1200)); }
 .screen.top { padding-top: calc(${T}px + ${vh(9)}); }
 .screen.scroll { padding-top: calc(${T}px + ${vh(7)}); }
 .screen.night { padding-top: calc(${T}px + ${vh(5)}); }
