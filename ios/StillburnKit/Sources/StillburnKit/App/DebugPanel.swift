@@ -50,13 +50,14 @@ public struct DebugPanel: View {
         }
     }
 
-    /// A main screen made up from sample parts (STILLBURN_HOME=<dust 0-3>[,lamp|due]), to look at its layout and the
+    /// A main screen made up from sample parts (STILLBURN_HOME=<dust 0-3>[,lamp|due][,mark]), to look at its layout and the
     /// dust before the flow draws it. The words are placeholders, not copy.
     @MainActor static func homePreview(_ host: FlowHost, _ spec: String) {
         let stage = host.stage
         let parts = spec.split(separator: ",").map(String.init)
         let dust = Int(parts.first ?? "0") ?? 0
         let lamp = parts.dropFirst().first
+        let mark = parts.contains("mark")
         Task { @MainActor in
             guard let s = try? await stage.screen(.home) else { return }
             stage.add(s.main, .meta("Saturday · December 12", red: false))
@@ -65,6 +66,7 @@ public struct DebugPanel: View {
             if let lamp {
                 stage.add(s.main, .homeLamp(HomeLamp(night: 3, due: lamp == "due", label: lamp == "due" ? "Tend the lamp" : "Night 3 of 7",
                                                      forLine: lamp == "due" ? nil : "for the thing on her mind", orb: lamp == "due" ? .out : .flicker)))
+                if mark { stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Your mark for Friday", quiet: true, opens: .mark)]))) }
             } else {
                 let ask = stage.add(s.main, .ask("Something on your mind?"), fades: true)
                 try? await Task.sleep(for: .milliseconds(700))
@@ -79,7 +81,8 @@ public struct DebugPanel: View {
                     stage.fx.post(.sheen(item: card.id))
                 }
                 if dust >= 3 { stage.add(s.slot, .note("You were away a while.", plain: false)) }
-                stage.say(s.slot, "A sample of tonight's line. It comes in sentence by sentence.", style: .line, stagger: 1100)
+                try? await stage.say(s.slot, "A sample of tonight's line. It comes in sentence by sentence.", style: .line, stagger: 1100).done
+                if mark { stage.add(s.slot, .note("A first-time note sits here.", plain: false)) }
                 if dust >= 3 { stage.fx.post(.flowers(avoid: [card.id], count: 44)) }
             }
         }

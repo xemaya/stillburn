@@ -2,7 +2,8 @@
 // dust on it and the sheen once it is cleared; the guardian's name under it; the lamp row; and, when no lamp burns,
 // the quiet way in at the foot of the screen.
 //
-// The card is as large as the screen allows: min(86vw, 370, (100svh - 356) * 896 / 1200). Its glow is the engraving
+// The card is as large as the screen allows: min(86vw, 370, (100svh - 356) * 896 / 1200, and what the safe area leaves
+// once the rows under it are placed). Its glow is the engraving
 // itself, blurred, breathing between .24 and .38 over 7 s (Reduce Motion: still at .24).
 //
 // Dust (dust.js): specks on the frame, the corners, the base and the ground in front, never on the face or body; at
@@ -19,8 +20,24 @@ import StillburnRules
 import StillburnFlow
 
 enum HomeLook {
-    static func cardWidth(_ m: Metrics) -> Double {
-        max(120, min(m.vw(86), 370, (m.height - 356) * 896 / 1200))
+    /// What the rows under the card need beyond the plain main screen's (home.js `--more`): the lamp row stands
+    /// where the ask would, 4 taller, with room for a first-time note under tonight's line; the mark's button is
+    /// 48 and a 12 gap.
+    static func more(_ s: Screen?) -> Double {
+        guard let s else { return 0 }
+        let lamp = s.items.contains { if case .homeLamp = $0.content { return true }; return false }
+        let mark = s.items.contains {
+            if case .buttons(let g) = $0.content { return g.buttons.contains { $0.opens == .mark } }
+            return false
+        }
+        return (lamp ? 10 : 0) + (mark ? 60 : 0)
+    }
+
+    /// The second limit keeps the whole screen inside the safe area: the plain main screen's rows take 315 besides
+    /// the card, the padding included.
+    static func cardWidth(_ m: Metrics, more: Double = 0) -> Double {
+        max(120, min(m.vw(86), 370, (m.height - 356) * 896 / 1200,
+                     (m.height - m.top - m.bottom - 315 - more) * 896 / 1200))
     }
 }
 
@@ -38,7 +55,7 @@ struct HomeCardView: View {
 
     var body: some View {
         guard case .homeCard(let card) = item.content else { return AnyView(EmptyView()) }
-        let w = HomeLook.cardWidth(m)
+        let w = HomeLook.cardWidth(m, more: HomeLook.more(stage.screens.first { $0.items.contains { $0.id == item.id } }))
         let size = CGSize(width: w, height: w * 1200 / 896)
         let shown = t >= (item.showAt ?? item.at)
         let breath = access.reduceMotion ? 0.24 : 0.24 + 0.14 * (0.5 - 0.5 * cos(2 * .pi * (t - item.at) / 7000))
