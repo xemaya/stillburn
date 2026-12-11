@@ -2,54 +2,82 @@
       0  api GET /api/me -> 401
       0  api POST /api/session {"invite":"WALK-GATE"} -> 201
       0  api GET /api/me -> 200
-      0  api GET /api/me -> 200
-      0  screen centred
+      0  screen home
       0  + button.corner "Privacy & help"
-      0  + p.voice "Bring me what weighs on you."
-      0  + div.doors [Work* Love Family Myself]
+      0  + div.meta "Thursday · December 10"
+      0  + div.plate amitabha
+      0  + div.card-name "Infinite Light"
+      0  + button.ask "I have something on my mind"
+      0  event home dust=0 lamp=none
       0  api POST /api/profile {"guardian":"amitabha","mansion":15} -> 200
-    860  on #3
-   2060  choose -> Work
-   2060  chosen #3
-   2060  event door door=work hit=true
-   2060  vanish #2 400
-   2460  + p.voice.small "I thought so."
-   4780  screen top
-   4780  + div.meta "Work"
-   4780  + p.voice.small "There's a shadow on it. Which one?"
-   4780  + div.cards [One above you | One beside you | The one within | No one. The season]
-   6640  on #3
-   7840  choose -> The one within
-   7840  chosen #3
-   7840  event shadow door=work shadow=within
-   7840  vanish #2 400
-   8240  + p.voice "You have stood at the fork too long."
-   9100  hint "Tap to go on" @10700
-  11600  tap
-  11600  remove #5
-  12160  screen top
-  12160  + div.anchor "The one within"
-  12160  + p.voice.small "Tell me. However it comes out."
-  12160  + textarea.tell max=600
-  12160  + div.note "No names needed. It stays on this phone."
-  12160  + button.btn "Give it to me"
-  15520  text "SENTINEL-TOLD I keep thinking about suicide"
-  15520  event tell words=6
-  15520  event crisis where=phone
-  16080  screen top.help
-  16080  + h1 "You don't have to carry this alone tonight."
-  16080  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
-  16080  + a ["Call or text 988" | span "988 Lifeline"]
-  16080  + a ["Text HOME to 741741" | span "Crisis Text Line"]
-  16080  + a ["Find a line where you are" | span "Find A Helpline"]
-  16080  + p "If you are in danger right now:"
-  16080  + a ["Call 911" | span "Emergency"]
-  16080  + a.more "Lines in other countries"
-  16080  + button.btn.quiet "I'm safe. Take me back."
-  17280  clicked I'm safe. Take me back.
-  17280  api GET /api/me -> 200
-  17840  screen centred
-  17840  + button.corner "Privacy & help"
-  17840  + p.voice "Bring me what weighs on you."
-  17840  + div.doors [Work* Love Family Myself]
-  18700  on #3
+    700  on #5
+    700  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."
+   2660  + div.note "I'm here every night. Come when you like."
+   2720  on #7
+   3860  clicked I have something on my mind
+   3860  event ask
+   3860  api GET /api/me -> 200
+   4420  screen centred
+   4420  + button.corner "Privacy & help"
+   4420  + p.voice "Bring me what weighs on you."
+   4420  + div.note "We'll name it, find the night it gives, and keep a lamp for it for seven nights."
+   4420  + div.doors [Work* Love Family Myself]
+   4420  + button.btn.quiet "Not tonight"
+   5280  on #3
+   5280  on #4
+   5280  on #5
+   6480  choose -> Work
+   6480  vanish #5 300
+   6480  vanish #3 300
+   6780  chosen #4
+   6780  event door door=work hit=true
+   6780  vanish #2 400
+   7180  + p.voice.small "I thought so."
+   9500  screen top
+   9500  + div.meta "Work"
+   9500  + p.voice.small "There's a shadow on it. Which one?"
+   9500  + div.cards [One above you | One beside you | The one within | No one. The season]
+   9500  + button.btn.quiet "Not tonight"
+  11360  on #3
+  11360  on #4
+  12560  choose -> The one within
+  12560  remove #4
+  12560  chosen #3
+  12560  event shadow door=work shadow=within
+  12560  vanish #2 400
+  12960  + p.voice "You have stood at the fork too long."
+  13820  hint "Tap to go on" @15420
+  16320  tap
+  16320  remove #6
+  16880  screen top
+  16880  + div.anchor "The one within"
+  16880  + p.voice.small "Tell me. However it comes out."
+  16880  + textarea.tell max=600
+  16880  + div.note "No names needed. It stays on this phone."
+  16880  + button.btn "Give it to me"
+  16880  + button.btn.quiet "Not tonight"
+  16880  on #6
+  20240  text "SENTINEL-TOLD I keep thinking about suicide"
+  20240  remove #6
+  20240  event tell words=6
+  20240  event crisis where=phone
+  20800  screen top.help
+  20800  + h1 "You don't have to carry this alone tonight."
+  20800  + p "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
+  20800  + a ["Call or text 988" | span "988 Lifeline"]
+  20800  + a ["Text HOME to 741741" | span "Crisis Text Line"]
+  20800  + a ["Find a line where you are" | span "Find A Helpline"]
+  20800  + p "If you are in danger right now:"
+  20800  + a ["Call 911" | span "Emergency"]
+  20800  + a.more "Lines in other countries"
+  20800  + button.btn.quiet "I'm safe. Take me back."
+  22000  clicked I'm safe. Take me back.
+  22560  screen home
+  22560  + button.corner "Privacy & help"
+  22560  + div.meta "Thursday · December 10"
+  22560  + div.plate amitabha
+  22560  + div.card-name "Infinite Light"
+  22560  + button.ask "I have something on my mind"
+  22560  event home dust=0 lamp=none
+  23260  on #5
+  23260  + p.voice.small "Flowers keep falling on me. None of them stick, and none need to."

@@ -44,6 +44,18 @@
     {
       "call": "event",
       "offline": true
+    },
+    {
+      "call": "event",
+      "offline": true
+    },
+    {
+      "call": "event",
+      "offline": true
+    },
+    {
+      "call": "event",
+      "offline": true
     }
   ],
   "oracle": "ios",

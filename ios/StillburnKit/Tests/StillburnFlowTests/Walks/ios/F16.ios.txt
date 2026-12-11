@@ -204,52 +204,48 @@
  138220  fx flare #? birth at=0.5,0.33999999999999997
  138220  remove #5
  139120  store chart
- 139120  api POST /api/profile {"guardian":"sahasrabhuja","mansion":17} -> 200
  139680  screen plate-screen
- 139680  + div.plate sahasrabhuja haze
- 139680  + p.voice.small "It has waited a long time."
- 140540  hint "Wipe away the haze" @142140
- 142424  wipe
- 142424  remove #3
- 142424  update #1 div.plate sahasrabhuja
- 142424  event wipe
- 142424  vanish #2 400
- 142424  api POST /api/event {"name":"wipe"} -> 200
- 142824  closeup #1
- 142824  + p.voice.small "An image is only wood until its eyes are opened."
- 144324  hint "Touch its eyes" @145724
- 145524  fx flare #1 eye at=0.42719999999999997,0.363
- 146424  fx flare #1 eye at=0.5728,0.363
- 146424  eyes 2
- 146424  remove #5
- 146424  event eyes
- 146424  api POST /api/event {"name":"eyes"} -> 200
- 147024  awake #1
- 149024  unset closeup #1
- 150524  vanish #4 400
- 150924  + div.fade [h1.title "Thousand Arms" | div.deva "ॐ सहस्रभुज"]
- 150984  on #6
- 152784  small #1
- 153684  + p.voice.small "It was me, watching. You've been holding a door shut. A thousand hands, and one of them is on your shoulder right now."
- 157544  hint "Tap to go on" @159944
- 160844  tap
- 160844  remove #8
- 160844  vanish #1 600
- 160844  vanish #7 600
- 160844  vanish #6 600
- 161444  + p.voice.small "Press here, and I'll stand at your door from tonight."
- 161444  + div.seal "ह्रीः"
- 162304  hint "Press and hold" @163504
- 163816  hold 950
- 163816  remove #11
- 163816  stamped #10
- 163816  fx flare #10 stampSeal
- 163816  event seal
- 163816  api POST /api/event {"name":"seal"} -> 200
- 165616  store invited
- 165616  api GET /api/me -> 200
- 166176  screen centred
- 166176  + button.corner "Privacy & help"
- 166176  + p.voice "Bring me what weighs on you."
- 166176  + div.doors [Work* Love Family Myself]
- 167036  on #3
+ 139680  + div.plate sahasrabhuja
+ 139680  + p.voice.small "Someone has waited a long time for you."
+ 141240  event appear
+ 141240  fx appear #1 sahasrabhuja
+ 141240  api POST /api/event {"name":"appear"} -> 200
+ 142140  appearing #1
+ 148840  awake #1
+ 148840  fx flowers n=54 avoid=#1
+ 149440  vanish #2 400
+ 149840  + div.fade [h1.title "Thousand Arms" | div.deva "ॐ सहस्रभुज"]
+ 149840  fx flowers-avoid #3
+ 149900  on #3
+ 151700  small #1
+ 152600  + p.voice.small "It was me, watching. You've been holding a door shut. A thousand hands, and one of them is on your shoulder right now."
+ 152600  fx flowers-avoid #4
+ 156460  hint "Tap to go on" @158860
+ 159760  tap
+ 159760  remove #5
+ 159760  fx flowers-stop
+ 159760  vanish #1 600
+ 159760  vanish #4 600
+ 159760  vanish #3 600
+ 160360  + p.voice.small "Press here, and I'll stand at your door from tonight."
+ 160360  + div.seal "ह्रीः"
+ 161220  hint "Press and hold" @162420
+ 162732  hold 950
+ 162732  remove #8
+ 162732  stamped #7
+ 162732  fx flare #7 stampSeal
+ 162732  event seal
+ 162732  api POST /api/event {"name":"seal"} -> 200
+ 164532  store invited
+ 164532  api POST /api/profile {"guardian":"sahasrabhuja","mansion":17} -> 200
+ 165092  screen home
+ 165092  + button.corner "Privacy & help"
+ 165092  + div.meta "Sunday · March 1"
+ 165092  + div.plate sahasrabhuja
+ 165092  + div.card-name "Thousand Arms"
+ 165092  + button.ask "I have something on my mind"
+ 165092  event home dust=0 lamp=none
+ 165092  api POST /api/event {"name":"home","props":{"dust":0,"lamp":"none"}} -> 200
+ 165792  on #5
+ 165792  + p.voice.small "My palms are open. There's room in them for whatever is hard to put down."
+ 167752  + div.note "I'm here every night. Come when you like."

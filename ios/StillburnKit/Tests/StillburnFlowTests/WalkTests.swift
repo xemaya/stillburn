@@ -134,7 +134,8 @@ func aWalkMatchesItsGoldenUpToItsGap(_ id: String) async throws {
     #expect(stopped.filter { $0 == "store clear" }.count == 2)
     #expect(lines.filter { $0 == "event birth" }.count == 1)
     #expect(result.stagedStrings.contains("Stillburn is for adults.") && result.stagedStrings.contains("Nothing you entered was kept."))
-    #expect(result.stagedStrings.contains("Bring me what weighs on you."))
+    // The third night her guardian is invited, and the main screen opens with her way in.
+    #expect(result.stagedStrings.contains(HOME.ask))
     #expect(!result.stagedStrings.contains { $0.isEmpty })
     #expect(result.phone.chart?.birth == DayKey(y: 2008, m: 2, d: 29) && result.phone.invited == true)
 }
@@ -350,9 +351,10 @@ final class OneBuy: Purchases {
     #expect(result.outcome == .failed("expected choose, prompt was tap"))
 
     var web = try Walk.load("F02")
-    web.launches[0].answers[11] = .choose("garden")
+    // The doors (answer 10, after the main screen's way in): four doors, then Not tonight, whose value is nil.
+    web.launches[0].answers[10] = .choose("garden")
     result = await WalkWorld.runner(for: web).run()
-    #expect(result.outcome == .failed("choose garden: offered work, love, family, myself"))
+    #expect(result.outcome == .failed("choose garden: offered work, love, family, myself, nil"))
 
     walk = try firstLaunch("F16")
     walk.launches[0].answers.removeLast()
@@ -368,8 +370,9 @@ final class OneBuy: Purchases {
 @Test func choosingByIndexIsTheSame() async throws {
     let named = try Walk.load("F02")
     var byIndex = named
+    // The doors and the shadows: love, then one who left, each the second offered.
+    byIndex.launches[0].answers[10] = .choose("#1")
     byIndex.launches[0].answers[11] = .choose("#1")
-    byIndex.launches[0].answers[12] = .choose("#1")
     let one = await WalkWorld.runner(for: named).run().transcript.render()
     let two = await WalkWorld.runner(for: byIndex).run().transcript.render()
     #expect(one == two)
