@@ -15,6 +15,8 @@
 //             at the first read >= need, and the haze answers 900 ms after
 //   ring      let go at posted + 1000 at the walk's speed, from the rotation the ring rests at (her star at the top)
 //   swipe     down at posted + 600, then up 10 px a frame: away at the first move past `past` px
+//   dust      max(1, level) taps on the card, at posted + 900 and then 600 apart, each a progress of the share fallen
+//             (dust.js knocks off ceil(resting / tapsLeft) of the specks still resting); done 600 after the last tap
 //
 // The back half's gestures, as policy/back.mjs (stream C) times them:
 //
@@ -90,9 +92,31 @@ extension WalkPolicy {
         case (.keep, .keep(let kept)):
             return [.reply(.kept(kept), at: p.at + 1200)]
 
+        case (.dust(_, let level), .dust):
+            let shares = dustShares(level)
+            var out = shares.indices.map { k in WalkStep.event(.progress(shares[k]), at: p.at + 900 + 600 * StageMS(k)) }
+            out.append(.reply(.done, at: p.at + 900 + 600 * StageMS(shares.count)))
+            return out
+
         default:
             throw WalkPolicyError.notPorted(p.ask.kind)
         }
+    }
+
+    /// dust.js COUNT: the specks on the card at each level.
+    static let dustCount = [0, 22, 120, 340]
+
+    /// dust.js: the share of the specks fallen after each of max(1, level) taps, each knocking off ceil(resting /
+    /// tapsLeft) of those still resting, so the last tap clears the card.
+    static func dustShares(_ level: Int) -> [Double] {
+        let total = dustCount[min(max(level, 0), dustCount.count - 1)]
+        var resting = total
+        var out: [Double] = []
+        for left in stride(from: max(1, level), to: 0, by: -1) {
+            resting -= Int((Double(resting) / Double(left)).rounded(.up))
+            out.append(total > 0 ? Double(total - resting) / Double(total) : 1)
+        }
+        return out
     }
 
     /// ui.js hold on the oracle's frames: the presses, the progress at each frame, and the reply at the frame where
