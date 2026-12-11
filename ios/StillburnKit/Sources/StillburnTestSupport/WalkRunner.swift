@@ -66,9 +66,10 @@ public final class WalkRunner {
 
     /// `makeAPI` builds the API from the runner's own clocks, which FakeServer needs for its day windows, lapse and
     /// delays (S0 review C5). `requestLog`: the log the API writes to; each entry becomes an `api` transcript line and
-    /// a WalkResult request (S0).
+    /// a WalkResult request (S0). `invite`: the invitation an invite walk is launched with; nil is the tape's
+    /// `<invite>`. WalkWorld gives an ios walk FakeServer's code, and a live walk passes the live server's.
     public init(walk: Walk, makeAPI: (WalkDayClock, VirtualClock) -> StillburnAPI, phone: PhoneStore, outbox: OutboxStore,
-                purchases: Purchases, tokens: TokenStore, requestLog: RequestLog? = nil) {
+                purchases: Purchases, tokens: TokenStore, requestLog: RequestLog? = nil, invite: String? = nil) {
         self.walk = walk
         let clock = VirtualClock(pace: (try? walk.stagePace) ?? .normal)
         self.clock = clock
@@ -86,7 +87,8 @@ public final class WalkRunner {
         // The web joins an invite walk with `?i=<code>` (the gate's auto-join), and the oracle's tape writes the code
         // as `<invite>` (B lead request 1).
         let host = FlowHost(services: services, clock: clock,
-                            flags: FlowFlags(invite: walk.server.session == "invite" ? "<invite>" : nil), record: true)
+                            flags: FlowFlags(invite: walk.server.session == "invite" ? (invite ?? "<invite>") : nil),
+                            record: true)
         self.host = host
         logged.stage = host.stage
         if (try? walk.stagePace) == nil || (try? walk.timeZone) == nil || (try? walk.startDate) == nil {
@@ -106,9 +108,9 @@ public final class WalkRunner {
 
     /// An API made before the runner (NullAPI, TapeAPI).
     public convenience init(walk: Walk, api: StillburnAPI, phone: PhoneStore, outbox: OutboxStore, purchases: Purchases,
-                            tokens: TokenStore, requestLog: RequestLog? = nil) {
+                            tokens: TokenStore, requestLog: RequestLog? = nil, invite: String? = nil) {
         self.init(walk: walk, makeAPI: { _, _ in api }, phone: phone, outbox: outbox, purchases: purchases, tokens: tokens,
-                  requestLog: requestLog)
+                  requestLog: requestLog, invite: invite)
     }
 
     /// Every launch in the walk. Ends with the run killed, so no prompt or task is left behind.

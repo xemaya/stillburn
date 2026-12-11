@@ -1,7 +1,7 @@
 // `swift run StillburnWalk <id> [--diff] [--structure]` (B; architecture.md 8.2): the Swift transcript of a walk,
-// or its diff with the golden. S0 wrote this first version: walks run on LiveWalks.walkAPI (NullAPI until C adds
-// FakeServer for ios walks); B adds TapeAPI for web walks. `--live` and `--all-live` go to Live.swift (C) before a
-// walk id is read (S0 review C4).
+// or its diff with the golden. A walk runs in its WalkWorld (TestSupport): a web walk on its tape, an ios walk on
+// FakeServer, as the Desk replays it. `--live` and `--all-live` go to Live.swift (C) before a walk id is read
+// (S0 review C4).
 
 import Foundation
 import StillburnWire
@@ -21,10 +21,7 @@ guard let id = args.first(where: { !$0.hasPrefix("--") }) else {
 let walk: Walk
 do { walk = try Walk.load(id) } catch { fail("StillburnWalk: cannot read walk \(id): \(error)") }
 
-let log = RequestLog()
-let runner = WalkRunner(walk: walk, makeAPI: { day, clock in LiveWalks.walkAPI(for: walk, day: day, clock: clock, log: log) },
-                        phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(), purchases: NoPurchases(),
-                        tokens: MemoryTokenStore(), requestLog: log)
+let runner = WalkWorld.runner(for: walk)
 let result = await runner.run()
 let structure = args.contains("--structure")
 let mine = structure ? result.transcript.structure() : result.transcript.render()

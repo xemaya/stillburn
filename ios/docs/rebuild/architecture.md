@@ -88,7 +88,7 @@ Each criterion is scored 1–10, higher is better. For "Risk", 10 means the lowe
 | G6 | A Release build checked with `nm` for any `TimeTravel` symbol (DEBUG-only code) | native | §8.3 |
 | G7 | `StillburnDesk`: a macOS window, DEBUG only, that plays the flow with the mouse on this Mac (best effort) | native | §2, stream D |
 | G8 | An OCR pass over the snapshots (Vision, en-US plus zh-Hans) that fails on any Han glyph | native | §6 |
-| G9 | `// COPY-PENDING` on native-only copy; `lint --release` fails while any remains | native | §4.1, §8.3 |
+| G9 | `// COPY-PENDING` on native-only copy; `lint --release` (`ios/test.sh --ship`) fails while any remains; `--release-check` checks only the Release build (2026-12-10) | native | §4.1, §8.3 |
 | G10 | `StoredLamp.local: UUID`, so the outbox and the pending lamp refer to a lamp before the server gives it an id | native | §3.11 |
 | G11 | `Reconcile.plan(phone:me:today:)`: a pure function for contract A.3 | native | §3.11 |
 | G12 | A conformance suite of API behaviour, run against `FakeServer` always and against the live local server with `STILLBURN_LIVE` | native | §5.8 |
@@ -1779,7 +1779,7 @@ Web golden unless marked **ios**.
   - limits;
   - the error mapping;
   - finish answers.
-- **`swift run StillburnWalk <id> --live <info.json>`:** runs a web walk with the real HTTP client. The transcript is compared with the golden, leaving out `api` bodies that the model changes. The ones that run live: F02, F07, F14 (with a minted transaction), N02 (within the ±2-day windows) and P01. Nights beyond ±2 days need server change S13.
+- **`swift run StillburnWalk <id> --live <info.json>`:** runs a web walk with the real HTTP client. The transcript is compared with the golden, leaving out `api` bodies that the model changes. The ones that run live: F02, F07, F14 (with a minted transaction), N02 (within the ±2-day windows) and P01. Nights beyond ±2 days need server change S13. A walk of the set runs live once it writes its golden offline in its `WalkWorld`; until then it is skipped and said (2026-12-10: B's oracle merged ahead of B's scripts). The app is launched with the live server's invitation.
 
 ---
 
@@ -2250,7 +2250,9 @@ B keeps the oracle core, the front scripts and their walks, and the harness.
   - `WalkRunner`, `Walk`, `WalkPolicy`, `MemoryStores`, `Nulls`;
   - `DEVIATIONS.json`;
   - `Tests/StillburnFlowTests/SignatureTests.swift`, the signatures of the Content cases changed on the streams'
-    requests (added with the first round of lead requests, 2026-12-10).
+    requests (added with the first round of lead requests, 2026-12-10);
+  - `Sources/StillburnTestSupport/WalkWorld.swift` and its tests (D's lead request 7, 2026-12-10): the API, App Store
+    and invitation each walk runs with, for the CLI, the live walks and the Desk.
 
   The stub files S0 creates inside a stream's folders belong to that stream from the moment S0 merges.
 

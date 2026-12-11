@@ -1,7 +1,7 @@
 // Live walks (C; architecture.md 5.8): `StillburnWalk <id> --live <info.json>` runs one walk with the real HTTP client
 // against the server ios/tools/serve-local.mjs started on 127.0.0.1, and `StillburnWalk --all-live --live <info.json>`
-// (test.sh --live) runs the live set. Also the API and the App Store an ios walk runs on (FakeServer and FakePurchases,
-// C). main.swift (B) dispatches here before it reads a walk id (S0 review C4), so C writes this file alone.
+// (test.sh --live) runs the live set; a walk of the set runs once it writes its golden offline (WalkWorld). main.swift
+// (B) dispatches here before it reads a walk id (S0 review C4), so C writes this file alone.
 
 import Foundation
 import StillburnRules
@@ -44,32 +44,18 @@ enum LiveWalks {
                 say("StillburnWalk: \(id) skipped live: no walk file yet")
                 continue
             }
+            // Until the scripts a walk needs are ported, a live run has nothing to compare, and the walk tests already
+            // say what is missing (lead, at the merge of B's oracle ahead of B's scripts).
+            guard await WalkWorld.matchesGolden(walk) else {
+                say("StillburnWalk: \(id) skipped live: does not write its golden offline yet (StillburnWalk \(id) --diff)")
+                continue
+            }
             ran += 1
             let ok = await runLive(walk, info: info)
             if !ok { failed += 1 }
         }
         say("StillburnWalk: live walks: \(ran) run, \(failed) failed, \(ids.count - ran) skipped")
         return failed == 0 ? 0 : 1
-    }
-
-    /// The API a walk that is not live runs on, built from the runner's clocks (FakeServer needs the day clock for its
-    /// windows and lapse, the stage clock for its delays and the 20 s timeout). An ios walk gets FakeServer with the
-    /// walk's server config and faults; any other walk NullAPI (B's main.swift gives web walks TapeAPI instead).
-    /// FakeServer reads the session token from its own store here; pass the runner's with the overload below.
-    static func walkAPI(for walk: Walk, day: WalkDayClock, clock: VirtualClock, log: RequestLog?) -> StillburnAPI {
-        walkAPI(for: walk, day: day, clock: clock, tokens: MemoryTokenStore(), log: log)
-    }
-
-    /// The same, with the token store the runner's Services hold, so FakeServer reads the token the app keeps (as
-    /// HTTPStillburnAPI does): Erase everything's `tokens.clear()` and the `.open` bootstrap then see the same token.
-    static func walkAPI(for walk: Walk, day: WalkDayClock, clock: VirtualClock, tokens: TokenStore, log: RequestLog?) -> StillburnAPI {
-        guard walk.oracle == "ios" else { return NullAPI() }
-        return FakeServer(walk.server, day: day, clock: clock, tokens: tokens, faults: walk.faults ?? [], log: log)
-    }
-
-    /// The App Store an ios walk buys from: its `buy` answers in order, its server's offers and canPay (walks P06, P07).
-    static func walkPurchases(for walk: Walk) -> Purchases {
-        FakePurchases(script: walk.buys, offers: walk.server.offers, canPay: walk.server.canPay ?? true)
     }
 
     // MARK: Live
@@ -92,8 +78,9 @@ enum LiveWalks {
             }
             return l
         }
+        // The app is launched with the live server's invitation too (the web's `?i=<code>`).
         let runner = WalkRunner(walk: live, api: api, phone: MemoryPhoneStore(walk.initialPhone), outbox: MemoryOutboxStore(),
-                                purchases: purchases, tokens: tokens, requestLog: log)
+                                purchases: purchases, tokens: tokens, requestLog: log, invite: info.invite)
         let result = await runner.run()
         let mine = LiveTranscript.comparable(result.transcript.render(), invite: info.invite)
         let golden: String
