@@ -1,5 +1,6 @@
-// Kill and resume (architecture.md 5.6, Swift only): every prompt of every single-launch runnable walk. The run is
-// killed at prompt k and relaunched on the same phone store, outbox store, token store, server state, clocks and day.
+// Kill and resume (architecture.md 5.6, Swift only): every prompt of every single-launch runnable walk, front and back.
+// The run is killed at prompt k and relaunched on the same phone store, outbox store, token store, server state, clocks
+// and day.
 // Every walk runs on FakeServer here, a web walk too: a tape cannot answer a relaunch's requests, and the server's
 // state must outlive the kill. The relaunch starts where the resume table of design-script 3.8 says for the phone the
 // kill left, with the walk's answers from that point on, and must take the same path to the same end.
@@ -24,6 +25,27 @@ func shape<S: StringProtocol>(_ lines: [S]) -> [String] {
 
 /// The runnable walks, which KillTests works through prompt by prompt (those of one launch).
 nonisolated let killableWalks: [String] = runnableWalks.sorted()
+
+/// The same phone, but for what a relaunch that lights the lamp again makes anew: the lamp's local id (the app names
+/// each lamp it keeps, deviation pending-lamp), the moment it was lit, and the server's ids for the lamp and the matter
+/// (the server that outlives the kill counts on). Whether each id is there still counts.
+func samePhone(_ a: PhoneState, _ b: PhoneState) -> Bool {
+    func plain(_ p: PhoneState) -> NSDictionary? {
+        guard let data = try? JSONEncoder().encode(p),
+              var o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        if var lamp = o["lamp"] as? [String: Any] {
+            for key in ["local", "lastAt", "id"] where lamp[key] != nil { lamp[key] = "made" }
+            if var rd = lamp["reading"] as? [String: Any], rd["matter"] != nil {
+                rd["matter"] = "made"
+                lamp["reading"] = rd
+            }
+            o["lamp"] = lamp
+        }
+        return o as NSDictionary
+    }
+    guard let x = plain(a) else { return false }
+    return x == plain(b)
+}
 
 /// The walk on FakeServer with the walk's server config and faults, whatever its oracle.
 func onFakeServer(_ walk: Walk) -> WalkRunner {
@@ -99,7 +121,7 @@ func killedAtEveryPromptTheRelaunchResumes(_ id: String) async throws {
         #expect(runner.clock.ledger.live == 0 && runner.clock.ledger.blocked == 0, "\(id) k=\(k)")
         // It starts where the table says and takes the same path to the same phone.
         #expect(Array(runner.posted.dropFirst(k).map(\.ask.kind)) == expected, "\(id) k=\(k) from=\(from)")
-        #expect(resumed.phone == whole.phone, "\(id) k=\(k) from=\(from)")
+        #expect(samePhone(resumed.phone, whole.phone), "\(id) k=\(k) from=\(from)")
         // One relaunch, and nothing from the killed run is written after the kill.
         let lines = shape(resumed.transcript.render().split(separator: "\n"))
         let relaunches = lines.indices.filter { lines[$0] == "relaunch" }
