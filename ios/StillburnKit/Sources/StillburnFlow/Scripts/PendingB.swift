@@ -79,7 +79,7 @@ extension Flow {
         return yes
     }
 
-    // native: me-after-consent
+    // Deviation me-after-consent, pending: LEAD REQUEST C-18 lists it in DEVIATIONS.json, or makes it unneeded.
     /// api.js consent(): her answer to the server, and the cached account with it. MeResponse cannot take the new
     /// consent in place (LEAD REQUEST C-18 asks for `with(consent:)`), so the account is asked again; if that fails it
     /// is dropped, so that nothing she wrote goes to the server on a stale yes. False if the answer was not kept.
