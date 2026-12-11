@@ -16,8 +16,12 @@
 //   ring      let go at posted + 1000 at the walk's speed, from the rotation the ring rests at (her star at the top)
 //   swipe     down at posted + 600, then up 10 px a frame: away at the first move past `past` px
 //
-// trace, gather and keep are planned by the back half's policy/back.mjs (stream C); until it has them, they fail the
-// walk with a message that says so.
+// The back half's gestures, as policy/back.mjs (stream C) times them:
+//
+//   trace     down at posted + 600, a move each frame: lit at the 12th move (+792)
+//   gather    down at posted + 600, held on the frames until `ms`: press + 16 * ceil(ms / 16)
+//   keep      posted + 1200
+//   hold      of no length (the lamp's touch): done at the press, with the press planned (`hold 50`)
 
 import Foundation
 import StillburnRules
@@ -72,8 +76,16 @@ extension WalkPolicy {
             let moves = StageMS(Int((past / 10).rounded(.down)) + 1)
             return [.event(.down, at: p.at + 600), .reply(.done, at: p.at + 600 + frameMS * moves)]
 
-        case (.trace, _), (.gather, _), (.keep, _):
-            throw WalkPolicyError.notPorted(p.ask.kind + " (its times come from policy/back.mjs)")
+        case (.trace, .trace):
+            let down = p.at + 600
+            return [.event(.down, at: down), .reply(.done, at: down + frameMS * 12)]
+
+        case (.gather(_, let ms), .gather):
+            let down = p.at + 600
+            return [.event(.down, at: down), .reply(.done, at: down + frameMS * (ms / frameMS).rounded(.up))]
+
+        case (.keep, .keep(let kept)):
+            return [.reply(.kept(kept), at: p.at + 1200)]
 
         default:
             throw WalkPolicyError.notPorted(p.ask.kind)
@@ -83,6 +95,8 @@ extension WalkPolicy {
     /// ui.js hold on the oracle's frames: the presses, the progress at each frame, and the reply at the frame where
     /// the time held reaches `ms`. The reply carries every press planned, as walk.mjs logs them.
     static func holdSteps(_ p: Prompt, ms: Double, accumulate: Bool, presses: [Double]) throws -> [WalkStep] {
+        // A hold of no length resolves at the press (back.mjs: the lamp's touch).
+        if ms <= 0, !presses.isEmpty { return [.event(.down, at: p.at + 600), .reply(.held(presses), at: p.at + 600)] }
         var out: [WalkStep] = []
         var held: Double = 0
         var t = p.at + 600

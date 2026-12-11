@@ -355,3 +355,17 @@ final class OneBuy: Purchases {
     #expect([d.day, d.hour, d.minute] == [12, 4, 0])
     #expect(WalkDayClock.time("24:00") == nil && WalkDayClock.time("4") == nil)
 }
+
+/// The back half's gestures, at the times policy/back.mjs gives them (WalkPolicy+Gestures): the trace lit at its 12th
+/// move, the gather held to the frame its ms falls in, the keep at +1200, and a hold of no length done at the press.
+@Test func theBackHalfsGesturesKeepTheOraclesTimes() throws {
+    let stage = Stage(clock: VirtualClock(), record: false)
+    func prompt(_ ask: Ask) -> Prompt { Prompt(id: PromptID(raw: 1), ask: ask, at: 1000, armAt: 1350, sheet: false) }
+    #expect(try WalkPolicy.steps(prompt(.trace(mark: 3)), answer: .trace, stage: stage)
+        == [.event(.down, at: 1600), .reply(.done, at: 1792)])
+    #expect(try WalkPolicy.steps(prompt(.gather(item: 3, ms: 1000)), answer: .gather, stage: stage)
+        == [.event(.down, at: 1600), .reply(.done, at: 2608)])
+    #expect(try WalkPolicy.steps(prompt(.keep(mark: 3)), answer: .keep(true), stage: stage) == [.reply(.kept(true), at: 2200)])
+    #expect(try WalkPolicy.steps(prompt(.hold(item: 3, ms: 0, accumulate: false)), answer: .hold(nil), stage: stage)
+        == [.event(.down, at: 1600), .reply(.held([50]), at: 1600)])
+}
