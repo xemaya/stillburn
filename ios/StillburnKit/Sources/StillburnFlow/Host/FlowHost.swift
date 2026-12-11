@@ -166,6 +166,20 @@ public final class FlowHost {
         return run
     }
 
+    /// The resting lamp's "See your mark again" (lamp.js resting): Flow.showMark over the parked screen, a
+    /// ledger-tracked child run kept as `menu`, since one sheet opens at a time (mark.js `showing`, keeping.js
+    /// `openSheet`). Nil when the lamp gave no mark.
+    @discardableResult public func openMark() -> Spawned<Void>? {
+        if let menu, menu.result == nil { return menu }
+        let phone = flow.s.phone.get()
+        guard let lamp = phone.lamp,
+              let mark = Compose.markOfLamp(mark: lamp.reading.mark, lot: lamp.reading.lot, chart: phone.chart) else { return nil }
+        let flow = self.flow
+        let run = stage.spawn { await flow.showMark(mark) }
+        menu = run
+        return run
+    }
+
     /// Cancels the running boot task and the menu's run without waiting for them to unwind (S0).
     public func cancel() {
         main?.cancel()

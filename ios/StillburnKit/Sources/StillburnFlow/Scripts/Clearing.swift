@@ -180,6 +180,12 @@ extension Flow {
         i.motion.append(MotionRun(motion: m, at: stage.clock.now, ms: ms))
     }
 
+    /// A change the web makes that no signature shows (a button's `disabled`): the item's content for the views, no
+    /// line (LEAD REQUEST C-4 asks Stage.update to log only a changed signature).
+    func quietly(_ i: Item, to c: Content) {
+        i.content = c
+    }
+
     /// An element the web appends inside another item (reading.js's big lot, in the ring's centre). The oracle sees
     /// only the host's signature, so it is neither numbered nor written; the views draw it all the same (D's
     /// `Bay.onRing` lays a large hexagram over the ring). Nil when the screen is gone.
