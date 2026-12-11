@@ -174,13 +174,21 @@ struct Bay: Identifiable {
         let mains = flow.filter { $0.region.slot == .main }
         let slot = flow.filter { $0.region.slot == .slot }
         let below = flow.filter { $0.region.slot == .below }
-        let hasSlot = s.kind == .night || s.kind == .plate || !slot.isEmpty
+        let hasSlot = s.kind == .night || s.kind == .plate || s.kind == .home || !slot.isEmpty
         let hasBelow = s.kind == .night || !below.isEmpty
 
         var raw: [Holds] = []
         let slotBlock: [Holds] = hasSlot ? [.slot(slot)] : []
         let mainBlocks: [Holds] = mains.map { .item($0) }
-        if s.kind == .night { raw = mainBlocks + slotBlock } else { raw = slotBlock + mainBlocks }
+        if s.kind == .night {
+            raw = mainBlocks + slotBlock
+        } else if s.kind == .home {
+            // `.home-words` comes after the card's name (home.js: el.append(card, name, words)).
+            let k = mains.firstIndex { if case .cardName = $0.content { return true }; return false }.map { $0 + 1 } ?? mains.count
+            raw = Array(mainBlocks[..<k]) + slotBlock + Array(mainBlocks[k...])
+        } else {
+            raw = slotBlock + mainBlocks
+        }
         if hasBelow { raw.append(.below(below)) }
 
         var out: [Bay] = []
@@ -206,9 +214,10 @@ struct Bay: Identifiable {
         return s.items.contains { if case .ring = $0.content { return true } else { return false } }
     }
 
-    /// Positioned by the screen box, not the column: the hint (`.hint { position: absolute }`).
+    /// Positioned by the screen box, not the column: the hint (`.hint { position: absolute }`). A hint put in the
+    /// slot is `.hint.inline`: in the flow, under the words (the main screen's dust hint).
     static func absolute(_ i: Item) -> Bool {
-        if case .hint = i.content { return true }
+        if case .hint = i.content { return i.region.slot != .slot }
         return false
     }
 
@@ -349,6 +358,15 @@ struct ScreenView: View {
             } else {
                 itemView(it, f)
             }
+        case .slot(let items) where screen.kind == .home:
+            // `.home-words`: min 4.8em (76.8), its content from the top, 10 apart; an inline hint 1.4em below.
+            VStack(spacing: 10) {
+                ForEach(items) { it in
+                    if case .hint = it.content { itemView(it, f).padding(.top, 14.7) } else { itemView(it, f) }
+                }
+            }
+            .frame(width: m.column, alignment: .top)
+            .frame(minHeight: 76.8, alignment: .top)
         case .slot(let items):
             // `.slot`: min 7.4em (118.4), `.slot.talk` 6.6em (105.6); its content sits at its bottom, 8 apart.
             VStack(spacing: 8) {

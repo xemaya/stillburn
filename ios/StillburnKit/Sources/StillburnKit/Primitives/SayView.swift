@@ -43,11 +43,13 @@ struct SayView: View {
     }
 
     /// The role of each voice: `.matter` for the matter line, the lamp room's slot (`.slot.talk .voice`, whatever its
-    /// class), `.voice.small`, else `.voice` (23 on a short screen).
+    /// class), `.voice.small`, the main screen's line, else `.voice` (23 on a short screen).
     static func role(_ style: Voice, _ place: Place, _ m: Metrics) -> TextRole {
         if style == .matter { return .matter(m) }
         if place.talk { return .voiceTalk(m) }
         if style == .small { return .voiceSmall(m) }
+        // `.home-words .voice.line`: clamp(20, 5.2vw, 24), at most 15.5em.
+        if style == .line { let size = m.clamp(20, vw: 5.2, 24); return TextRole.voice(m).sized(size).with(maxWidth: 15.5 * size) }
         return .voice(m)
     }
 
