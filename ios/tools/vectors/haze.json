@@ -1,4 +1,5 @@
 {
+ "frozen": "web 10ea427, the last with it: gone from the web in 51d7779, so no longer read from it",
  "about": "fx.js haze(): the brush, the stamp spacing, the probe grid, the clear threshold, how often it measures.",
  "need": 0.55,
  "brushMin": 26,

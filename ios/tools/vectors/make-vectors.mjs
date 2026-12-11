@@ -6,12 +6,17 @@
 //
 // - ring.json   fx.js ring(): drag() under synthetic pointer events, the release velocity, then spin() frame by frame
 //               (normal and reduced motion): RingDrag and RingSpin.
-// - hold.json   ui.js hold(): pointer events and animation frames, the progress it reports, when it resolves:
-//               HoldTracker.
+// - hold.json   ui.js hold(): pointer events, Space held down and the window losing focus, animation frames, the
+//               progress it reports, when it resolves: HoldTracker.
 // - trace.json  mark.js giveMark's tracing listener (lines 236-272), run on synthetic pointer events: TraceModel.
 // - mark.json   the mark for birth 1994-03-02 sealed 2026-12-10 (mark.js markOf over reading.js compose, inputs as
 //               ios/docs/rebuild/.work-flow-back/mark-edge.mjs), and mansionName of its star: MarkImage's golden glyph.
-// - haze.json, eyes.json   the numbers fx.js haze() and opening.js inviteGuardian() use, read from their source.
+// - dust.json   dust.js dustOn(): taps, keys and the drift on the card's dust; what falls at each, what is left, the
+//               film, when it is done. No Swift reads it yet: it is for the dust the native home screen will have.
+// - haze.json, eyes.json   FROZEN, not read from the web: the web dropped the haze and the eyes in 51d7779 (the
+//               guardian appears by its own light now, with no touch). They keep fx.js haze()'s and opening.js
+//               inviteGuardian()'s numbers as they were at 10ea427, while HazeGrid and EyesModel still read them;
+//               retire them with those.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,7 +26,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const web = join(here, '../../../web/js');
 const check = process.argv.includes('--check');
 
-// ---------------------------------------------------------------- a small browser, enough for fx.js and ui.js
+// ---------------------------------------------------------------- a small browser, enough for fx.js, ui.js and dust.js
 
 let now = 0;
 let frames = [];
@@ -30,7 +35,6 @@ globalThis.requestAnimationFrame = (fn) => { frames.push(fn); return frames.leng
 globalThis.cancelAnimationFrame = () => {};
 globalThis.location = { search: '' };
 globalThis.window = { devicePixelRatio: 2 };
-globalThis.addEventListener = () => {};
 let reduced = false;
 globalThis.matchMedia = () => ({ matches: reduced });
 
@@ -45,6 +49,7 @@ class El {
     this.rect = { left: 0, top: 0, width: 380, height: 380 };
   }
   setAttribute(k, v) { this.attrs[k] = String(v); }
+  hasAttribute(k) { return k in this.attrs; }
   append(...c) { this.children.push(...c); }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn); }
@@ -52,12 +57,39 @@ class El {
   getBoundingClientRect() { return { ...this.rect, right: this.rect.left + this.rect.width, bottom: this.rect.top + this.rect.height }; }
   set textContent(v) { this.text = v; }
   setPointerCapture() {}
+  querySelector() { return null; }
+  remove() { this.removed = true; }
+  getContext() { return (this.ctx ||= new Ctx()); }
 }
+/**
+ * A 2d context that draws nothing and keeps what dust.js's frame tells: the specks drawn (the arcs painted over, not
+ * the one that punches the figure out of the film) and the film's alpha.
+ */
+class Ctx {
+  constructor() { this.specks = 0; this.film = null; this.globalCompositeOperation = 'source-over'; this.saved = []; }
+  clearRect() { this.specks = 0; this.film = null; }
+  arc() { if (this.globalCompositeOperation === 'source-over') this.specks++; }
+  save() { this.saved.push(this.globalCompositeOperation); }
+  restore() { this.globalCompositeOperation = this.saved.pop() ?? 'source-over'; }
+  createRadialGradient() {
+    return { addColorStop: (k, c) => { const m = /^rgba\(150,146,138,(.+)\)$/.exec(c); if (k === 1 && m) this.film = Number(m[1]); } };
+  }
+  setTransform() {} fillRect() {} translate() {} scale() {} beginPath() {} fill() {} drawImage() {}
+}
+// The window's and the document's own listeners: a hold lets go when the window loses focus (ui.js hold), and a key
+// knocks the dust off (dust.js dustOn).
+const page = new El('window');
+const doc = new El('document');
+globalThis.addEventListener = (type, fn) => page.addEventListener(type, fn);
+globalThis.removeEventListener = (type, fn) => page.removeEventListener(type, fn);
 globalThis.document = {
   createElement: (t) => new El(t),
   createElementNS: (_, t) => new El(t),
   getElementById: () => null,
   fonts: { load: async () => {} },
+  body: new El('body'),
+  addEventListener: (type, fn) => doc.addEventListener(type, fn),
+  removeEventListener: (type, fn) => doc.removeEventListener(type, fn),
 };
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 
@@ -145,28 +177,43 @@ async function ringVectors() {
 
 async function holdVectors() {
   const { hold } = await import(pathToFileURL(join(web, 'ui.js')).href);
-  const out = { about: 'ui.js hold(): events at raw ms, frames every 16 ms; progress as reported, and when it resolves.', cases: [] };
+  const out = {
+    about: 'ui.js hold(): events at raw ms, frames every 16 ms; progress as reported, and when it resolves. ' +
+      'via "key": Space held down in place of a finger, its auto-repeats (at `repeats`) ignored. ' +
+      '"blur": the window losing focus, which lets go as an up does.',
+    cases: [],
+  };
   const cases = [
     { name: 'held straight through', ms: 900, accumulate: false, events: [['down', 100], ['up', 1300]] },
     { name: 'let go early, plain: starts again', ms: 900, accumulate: false, events: [['down', 0], ['up', 400], ['down', 900], ['up', 2200]] },
     { name: 'let go early, accumulating: kept', ms: 2800, accumulate: true, events: [['down', 0], ['up', 1000], ['down', 1500], ['up', 2600], ['down', 3100], ['up', 4000]] },
     { name: 'tend', ms: 1400, accumulate: false, events: [['down', 600], ['up', 2100]] },
     { name: 'callback, accumulating', ms: 4200, accumulate: true, events: [['down', 0], ['up', 2000], ['down', 2500], ['up', 5000]] },
+    { name: 'held by Space: its repeats change nothing', ms: 900, accumulate: false, via: 'key', events: [['down', 100], ['up', 1300]], repeats: [600, 650, 700, 750, 800, 850, 900, 950] },
+    { name: 'the window loses focus: let go, and the burn keeps what was held', ms: 1400, accumulate: true, via: 'key', events: [['down', 0], ['blur', 700], ['down', 1200], ['up', 2400]] },
   ];
   for (const c of cases) {
     frames = [];
     now = 0;
+    page.listeners = {};
     const el = new El('div');
     const reports = [];
     let doneAt = null;
     const p = hold(el, { ms: c.ms, accumulate: c.accumulate, onProgress: (v) => reports.push([now, round(v)]) });
     p.then(() => { doneAt = now; });
+    const send = (kind) => {
+      if (kind === 'blur') page.dispatch('blur');
+      else if (kind === 'repeat') el.dispatch('keydown', { key: ' ', repeat: true, pointerId: undefined });
+      else if (c.via === 'key') el.dispatch(kind === 'down' ? 'keydown' : 'keyup', { key: ' ', repeat: false, pointerId: undefined });
+      else el.dispatch(kind === 'down' ? 'pointerdown' : 'pointerup');
+    };
+    const timeline = [...c.events, ...(c.repeats || []).map((t) => ['repeat', t])].sort((a, b) => a[1] - b[1]);
     const end = c.events[c.events.length - 1][1] + 200;
     let e = 0;
     for (let t = 0; t <= end; t += 16) {
-      while (e < c.events.length && c.events[e][1] <= t) {
-        now = c.events[e][1];
-        el.dispatch(c.events[e][0] === 'down' ? 'pointerdown' : 'pointerup');
+      while (e < timeline.length && timeline[e][1] <= t) {
+        now = timeline[e][1];
+        send(timeline[e][0]);
         e++;
       }
       frameAt(t);
@@ -257,38 +304,186 @@ async function markVectors() {
   };
 }
 
-// ---------------------------------------------------------------- haze.json and eyes.json (numbers from the source)
+// ---------------------------------------------------------------- dust.json (dust.js dustOn)
 
-function sourceNumbers() {
-  const fx = readFileSync(join(web, 'fx.js'), 'utf8');
-  const opening = readFileSync(join(web, 'opening.js'), 'utf8');
-  const need = (src, re, what) => {
-    const m = re.exec(src);
-    if (!m) throw new Error(`${what}: not found in the web source; update make-vectors.mjs`);
-    return Number(m[1]);
+/** A repeatable Math.random (mulberry32) for the runs that draw from it. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const haze = {
-    about: 'fx.js haze(): the brush, the stamp spacing, the probe grid, the clear threshold, how often it measures.',
-    need: need(opening, /await haze\(cover, ([\d.]+)\)/, 'opening.js haze need'),
-    brushMin: need(fx, /const brush = Math\.max\((\d+), w \* [\d.]+\)/, 'brush min'),
-    brushShare: need(fx, /const brush = Math\.max\(\d+, w \* ([\d.]+)\)/, 'brush share'),
-    step: need(fx, /dist \/ \(brush \* ([\d.]+)\)/, 'stamp step'),
-    columns: need(fx, /probe\.width = (\d+)/, 'probe width'),
-    rows: need(fx, /probe\.height = (\d+)/, 'probe height'),
-    clearBelow: need(fx, /if \(d\[i\] < (\d+)\) clear\+\+/, 'clear threshold'),
-    measureEvery: need(fx, /\+\+moves % (\d+) === 0/, 'measure every'),
-    centre: need(fx, /addColorStop\(0, 'rgba\(0,0,0,([\d.]+)\)'\)/, 'brush centre alpha'),
-    veil: need(fx, /fillStyle = 'rgba\(205, 207, 205, ([\d.]+)\)'/, 'veil alpha'),
-    blobs: need(fx, /for \(let i = 0; i < (\d+); i\+\+\) \{\n\s+const x = Math\.random\(\) \* w;/, 'blobs'),
-    finishDelay: need(fx, /setTimeout\(resolve, (\d+)\)/, 'finish delay'),
-  };
-  const eyes = {
-    about: 'opening.js inviteGuardian(): a touch opens the nearest unopened eye within this many points; the close-up zoom.',
-    within: need(opening, /if \(bestD <= (\d+)\) open\(best\)/, 'eye radius'),
-    zoom: need(opening, /const zoom = ([\d.]+);/, 'zoom'),
-  };
-  return { haze, eyes };
 }
+
+async function dustVectors() {
+  const src = readFileSync(join(web, 'dust.js'), 'utf8');
+  const find = (re, what) => {
+    const m = re.exec(src);
+    if (!m) throw new Error(`dust.js ${what}: not found; update make-vectors.mjs`);
+    return m;
+  };
+  const need = (re, what) => find(re, what).slice(1).map(Number);
+  const list = (re, what) => find(re, what)[1].split(',').map(Number);
+  const [fadeReducedMs, fadeMs] = need(/dt \/ \(reduceMotion \? (\d+) : (\d+)\)/, 'fade');
+  const [fu, fru, fv, frv] = need(/\(\(u - ([\d.]+)\) \/ ([\d.]+)\) \*\* 2 \+ \(\(v - ([\d.]+)\) \/ ([\d.]+)\) \*\* 2 < 1/, 'figure');
+  const shape = {
+    count: list(/const COUNT = \[([\d, ]+)\];/, 'COUNT'),
+    depth: list(/const DEPTH = \[([\d., ]+)\];/, 'DEPTH'),
+    figure: { u: fu, ru: fru, v: fv, rv: frv },
+    fadeMs, fadeReducedMs,
+    gravity: need(/s\.vy \+= ([\d.]+) \* dt;/, 'gravity')[0],
+    dtCap: need(/const dt = Math\.min\((\d+), t - last\);/, 'dt cap')[0],
+    film: need(/rgba\(150,146,138,\$\{([\d.]+) \* film\}\)/, 'film alpha')[0],
+  };
+
+  // The reduced-motion run needs its own dust.js, bound to an fx.js that read prefers-reduced-motion as set.
+  const fxUrl = pathToFileURL(join(web, 'fx.js')).href;
+  const bound = src.replace("from './fx.js'", `from '${fxUrl}?reduced'`);
+  if (bound === src) throw new Error("dust.js no longer imports './fx.js'; update make-vectors.mjs");
+  const plain = await import(pathToFileURL(join(web, 'dust.js')).href);
+  reduced = true;
+  const slow = await import(`data:text/javascript,${encodeURIComponent(bound)}`);
+  reduced = false;
+
+  // A speck is gone when it has faded or fallen below the screen (y > height + 10). On a phone most fall out before
+  // they fade, at a moment that depends on where each sat and how it was knocked: chance, which a vector must not pin.
+  // So this screen is tall enough that none falls out, and doneAt is the fade's alone.
+  const screen = { width: 390, height: 2000 };
+  const card = { left: 75, top: 150, width: 240, height: 340 };
+  const out = {
+    about: 'dust.js dustOn(card, stage, level, { drift, onTap }): frames every 16 ms from 0, when dustOn is called. ' +
+      'Each entry of `after` is [ms, what, specks still resting, onTap called, the film\'s alpha on the next frame or ' +
+      'null]. doneAt is when `done` resolves, once every speck is gone: faded (fadeMs from the first frame after its ' +
+      'knock) or below the screen (y > height + 10), which this tall screen never lets happen first. Math.random is ' +
+      'seeded, and every case is the same for five seeds. The numbers before the cases shape the dust and are read ' +
+      'from the source: COUNT, DEPTH, the figure that stays clean, the fade, the fall.',
+    ...shape, screen, card, frame: 16, cases: [],
+  };
+  const cases = [
+    { name: 'none: done at once', level: 0, events: [] },
+    { name: 'a few specks: one tap takes them all', level: 1, events: [['tap', 1000, 195, 420]] },
+    { name: 'corners and base: two taps', level: 2, events: [['tap', 1000, 120, 200], ['tap', 1600, 260, 470]] },
+    { name: 'a layer: three taps, and the film thins with what is left', level: 3, events: [['tap', 1000, 195, 300], ['tap', 1500, 100, 480], ['tap', 2000, 300, 180]] },
+    { name: 'taps on a control, or once all is falling, knock nothing', level: 3, events: [['tap on a control', 800, 195, 700], ['tap', 1000, 195, 300], ['tap', 1400, 195, 300], ['tap', 1800, 195, 300], ['tap', 2000, 195, 300]] },
+    { name: 'Space or Enter knocks as a tap does, with no flare', level: 2, events: [['key', 1000, ' '], ['key', 1200, 'a'], ['key on a control', 1300, 'Enter'], ['key', 1500, 'Enter']] },
+    { name: 'a few specks drift off by themselves', level: 1, drift: 5000, events: [] },
+    { name: 'a tap first: all is gone before the drift comes', level: 1, drift: 5000, events: [['tap', 2000, 195, 420]] },
+    { name: 'reduced motion: the specks fade in .4 s', level: 2, reduced: true, events: [['tap', 1000, 195, 300], ['tap', 1600, 195, 300]] },
+    { name: 'leaving early: stop() keeps what was knocked off', level: 3, events: [['tap', 1000, 195, 300], ['stop', 1300]] },
+  ];
+
+  const random = Math.random;
+  const timeouts = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };
+  let timers = [];
+  let ids = 0;
+  globalThis.setTimeout = (fn, ms = 0) => { timers.push({ id: ++ids, at: now + ms, fn }); return ids; };
+  globalThis.clearTimeout = (id) => { timers = timers.filter((x) => x.id !== id); };
+  globalThis.innerWidth = screen.width;
+  globalThis.innerHeight = screen.height;
+  const plainTarget = { closest: () => null };
+  const control = { closest: () => ({}) };
+
+  async function run(c, seed) {
+    Math.random = seeded(seed);
+    frames = [];
+    timers = [];
+    now = 0;
+    page.listeners = {};
+    doc.listeners = {};
+    document.body.children = [];
+    const cardEl = new El('div');
+    cardEl.rect = card;
+    const stage = new El('div');
+    let flared = false;
+    const total = shape.count[c.level];
+    const field = (c.reduced ? slow : plain).dustOn(cardEl, stage, c.level, {
+      drift: c.drift || 0,
+      onTap: ({ left }) => {
+        flared = true;
+        if (left !== Math.round(field.left() * total)) throw new Error('dust.js onTap: its `left` is not what is resting');
+      },
+    });
+    const canvas = document.body.children[0];
+    let doneAt = null;
+    field.done.then(() => { doneAt = now; });
+    const after = [];
+    let pending = null;
+    const note = (t, what) => {
+      after.push([t, what, total ? Math.round(field.left() * total) : 0, flared, null]);
+      flared = false;
+      pending = what === 'stop' ? null : after[after.length - 1];
+    };
+    const due = [...c.events];
+    const end = Math.max(c.drift || 0, ...c.events.map((e) => e[1]), 0) + 3000;
+    let first = true;
+    for (let t = 0; t <= end; t += 16) {
+      for (;;) {
+        const timer = timers.filter((x) => x.at <= t).sort((a, b) => a.at - b.at)[0];
+        const e = due[0] && due[0][1] <= t ? due[0] : null;
+        if (!timer && !e) break;
+        if (timer && (!e || timer.at <= e[1])) {
+          timers = timers.filter((x) => x !== timer);
+          now = timer.at;
+          timer.fn();
+          note(timer.at, 'drift');
+          continue;
+        }
+        due.shift();
+        now = e[1];
+        const [what, , x, y] = e;
+        if (what === 'tap' || what === 'tap on a control') stage.dispatch('pointerup', { clientX: x, clientY: y, target: what === 'tap' ? plainTarget : control });
+        else if (what === 'key' || what === 'key on a control') doc.dispatch('keydown', { key: x, target: what === 'key' ? plainTarget : control, pointerId: undefined });
+        else if (what === 'stop') field.stop();
+        note(e[1], what);
+      }
+      frameAt(t);
+      await Promise.resolve();
+      if (first && total && canvas.ctx.specks !== total) throw new Error(`dust.js: ${canvas.ctx.specks} specks drawn, COUNT says ${total}`);
+      first = false;
+      if (pending && !canvas.removed) { pending[4] = canvas.ctx.film === null ? null : round(canvas.ctx.film); pending = null; }
+      if (doneAt !== null) break;
+    }
+    if (doneAt !== null && !canvas.removed) throw new Error('dust.js: done, but its canvas is still there');
+    return { after, doneAt, removed: !!canvas.removed };
+  }
+
+  try {
+    for (const c of cases) {
+      const runs = [];
+      for (const seed of [1, 2, 3, 4, 5]) runs.push(await run(c, seed));
+      const one = JSON.stringify(runs[0]);
+      if (runs.some((r) => JSON.stringify(r) !== one)) {
+        throw new Error(`dust.json "${c.name}": the seeds disagree (${runs.map((r) => r.doneAt).join(', ')}); the vector would pin chance`);
+      }
+      out.cases.push({ name: c.name, level: c.level, drift: c.drift || 0, reduced: !!c.reduced, events: c.events, after: runs[0].after, doneAt: runs[0].doneAt });
+    }
+  } finally {
+    Math.random = random;
+    Object.assign(globalThis, timeouts);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- haze.json and eyes.json (frozen)
+
+// The web dropped the haze and the eyes in 51d7779: the guardian appears by its own light (js/lights), and nothing on
+// that screen takes a touch but the seal's hold. These are fx.js haze()'s and opening.js inviteGuardian()'s numbers as
+// make-vectors read them at 10ea427, kept as they were while the Swift HazeGrid and EyesModel (and HazeGridTests and
+// EyesTests) still read them. Retire them with those, and nothing else needs to change here.
+const frozen = 'web 10ea427, the last with it: gone from the web in 51d7779, so no longer read from it';
+const haze = {
+  frozen,
+  about: 'fx.js haze(): the brush, the stamp spacing, the probe grid, the clear threshold, how often it measures.',
+  need: 0.55, brushMin: 26, brushShare: 0.1, step: 0.35, columns: 24, rows: 32, clearBelow: 90, measureEvery: 6,
+  centre: 0.95, veil: 0.93, blobs: 140, finishDelay: 900,
+};
+const eyes = {
+  frozen,
+  about: 'opening.js inviteGuardian(): a touch opens the nearest unopened eye within this many points; the close-up zoom.',
+  within: 64, zoom: 2.8,
+};
 
 // ---------------------------------------------------------------- write or check
 
@@ -297,7 +492,9 @@ const files = {
   'hold.json': await holdVectors(),
   'trace.json': traceVectors(),
   'mark.json': await markVectors(),
-  ...Object.fromEntries(Object.entries(sourceNumbers()).map(([k, v]) => [`${k}.json`, v])),
+  'dust.json': await dustVectors(),
+  'haze.json': haze,
+  'eyes.json': eyes,
 };
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

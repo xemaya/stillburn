@@ -1,0 +1,407 @@
+{
+ "about": "dust.js dustOn(card, stage, level, { drift, onTap }): frames every 16 ms from 0, when dustOn is called. Each entry of `after` is [ms, what, specks still resting, onTap called, the film's alpha on the next frame or null]. doneAt is when `done` resolves, once every speck is gone: faded (fadeMs from the first frame after its knock) or below the screen (y > height + 10), which this tall screen never lets happen first. Math.random is seeded, and every case is the same for five seeds. The numbers before the cases shape the dust and are read from the source: COUNT, DEPTH, the figure that stays clean, the fade, the fall.",
+ "count": [
+  0,
+  22,
+  120,
+  340
+ ],
+ "depth": [
+  0,
+  0.09,
+  0.16,
+  0.26
+ ],
+ "figure": {
+  "u": 0.5,
+  "ru": 0.34,
+  "v": 0.47,
+  "rv": 0.4
+ },
+ "fadeMs": 1400,
+ "fadeReducedMs": 400,
+ "gravity": 0.0011,
+ "dtCap": 40,
+ "film": 0.42,
+ "screen": {
+  "width": 390,
+  "height": 2000
+ },
+ "card": {
+  "left": 75,
+  "top": 150,
+  "width": 240,
+  "height": 340
+ },
+ "frame": 16,
+ "cases": [
+  {
+   "name": "none: done at once",
+   "level": 0,
+   "drift": 0,
+   "reduced": false,
+   "events": [],
+   "after": [],
+   "doneAt": 0
+  },
+  {
+   "name": "a few specks: one tap takes them all",
+   "level": 1,
+   "drift": 0,
+   "reduced": false,
+   "events": [
+    [
+     "tap",
+     1000,
+     195,
+     420
+    ]
+   ],
+   "after": [
+    [
+     1000,
+     "tap",
+     0,
+     true,
+     null
+    ]
+   ],
+   "doneAt": 2400
+  },
+  {
+   "name": "corners and base: two taps",
+   "level": 2,
+   "drift": 0,
+   "reduced": false,
+   "events": [
+    [
+     "tap",
+     1000,
+     120,
+     200
+    ],
+    [
+     "tap",
+     1600,
+     260,
+     470
+    ]
+   ],
+   "after": [
+    [
+     1000,
+     "tap",
+     60,
+     true,
+     null
+    ],
+    [
+     1600,
+     "tap",
+     0,
+     true,
+     null
+    ]
+   ],
+   "doneAt": 2992
+  },
+  {
+   "name": "a layer: three taps, and the film thins with what is left",
+   "level": 3,
+   "drift": 0,
+   "reduced": false,
+   "events": [
+    [
+     "tap",
+     1000,
+     195,
+     300
+    ],
+    [
+     "tap",
+     1500,
+     100,
+     480
+    ],
+    [
+     "tap",
+     2000,
+     300,
+     180
+    ]
+   ],
+   "after": [
+    [
+     1000,
+     "tap",
+     226,
+     true,
+     0.279176471
+    ],
+    [
+     1500,
+     "tap",
+     113,
+     true,
+     0.139588235
+    ],
+    [
+     2000,
+     "tap",
+     0,
+     true,
+     null
+    ]
+   ],
+   "doneAt": 3392
+  },
+  {
+   "name": "taps on a control, or once all is falling, knock nothing",
+   "level": 3,
+   "drift": 0,
+   "reduced": false,
+   "events": [
+    [
+     "tap on a control",
+     800,
+     195,
+     700
+    ],
+    [
+     "tap",
+     1000,
+     195,
+     300
+    ],
+    [
+     "tap",
+     1400,
+     195,
+     300
+    ],
+    [
+     "tap",
+     1800,
+     195,
+     300
+    ],
+    [
+     "tap",
+     2000,
+     195,
+     300
+    ]
+   ],
+   "after": [
+    [
+     800,
+     "tap on a control",
+     340,
+     false,
+     0.42
+    ],
+    [
+     1000,
+     "tap",
+     226,
+     true,
+     0.279176471
+    ],
+    [
+     1400,
+     "tap",
+     113,
+     true,
+     0.139588235
+    ],
+    [
+     1800,
+     "tap",
+     0,
+     true,
+     null
+    ],
+    [
+     2000,
+     "tap",
+     0,
+     false,
+     null
+    ]
+   ],
+   "doneAt": 3200
+  },
+  {
+   "name": "Space or Enter knocks as a tap does, with no flare",
+   "level": 2,
+   "drift": 0,
+   "reduced": false,
+   "events": [
+    [
+     "key",
+     1000,
+     " "
+    ],
+    [
+     "key",
+     1200,
+     "a"
+    ],
+    [
+     "key on a control",
+     1300,
+     "Enter"
+    ],
+    [
+     "key",
+     1500,
+     "Enter"
+    ]
+   ],
+   "after": [
+    [
+     1000,
+     "key",
+     60,
+     false,
+     null
+    ],
+    [
+     1200,
+     "key",
+     60,
+     false,
+     null
+    ],
+    [
+     1300,
+     "key on a control",
+     60,
+     false,
+     null
+    ],
+    [
+     1500,
+     "key",
+     0,
+     false,
+     null
+    ]
+   ],
+   "doneAt": 2896
+  },
+  {
+   "name": "a few specks drift off by themselves",
+   "level": 1,
+   "drift": 5000,
+   "reduced": false,
+   "events": [],
+   "after": [
+    [
+     5000,
+     "drift",
+     0,
+     false,
+     null
+    ]
+   ],
+   "doneAt": 6400
+  },
+  {
+   "name": "a tap first: all is gone before the drift comes",
+   "level": 1,
+   "drift": 5000,
+   "reduced": false,
+   "events": [
+    [
+     "tap",
+     2000,
+     195,
+     420
+    ]
+   ],
+   "after": [
+    [
+     2000,
+     "tap",
+     0,
+     true,
+     null
+    ]
+   ],
+   "doneAt": 3392
+  },
+  {
+   "name": "reduced motion: the specks fade in .4 s",
+   "level": 2,
+   "drift": 0,
+   "reduced": true,
+   "events": [
+    [
+     "tap",
+     1000,
+     195,
+     300
+    ],
+    [
+     "tap",
+     1600,
+     195,
+     300
+    ]
+   ],
+   "after": [
+    [
+     1000,
+     "tap",
+     60,
+     true,
+     null
+    ],
+    [
+     1600,
+     "tap",
+     0,
+     true,
+     null
+    ]
+   ],
+   "doneAt": 1984
+  },
+  {
+   "name": "leaving early: stop() keeps what was knocked off",
+   "level": 3,
+   "drift": 0,
+   "reduced": false,
+   "events": [
+    [
+     "tap",
+     1000,
+     195,
+     300
+    ],
+    [
+     "stop",
+     1300
+    ]
+   ],
+   "after": [
+    [
+     1000,
+     "tap",
+     226,
+     true,
+     0.279176471
+    ],
+    [
+     1300,
+     "stop",
+     226,
+     false,
+     null
+    ]
+   ],
+   "doneAt": null
+  }
+ ]
+}
