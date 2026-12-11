@@ -1,8 +1,8 @@
 // lamp.js (C): the lamp. The first night, the nights after, returning the vow. The native parts are marked: the lamp is
 // kept on the phone before the server is asked (pending-lamp), a call that fails waits in the outbox (outbox), a 402
-// asks for the next lamp before trying again (paywall-402), a 409 takes the server's own lamp (Q7 a), the shop sells
-// the packs with StoreKit (storekit-shop), and each later night's first screen raises the line that no person is on
-// the other side (disclosure).
+// asks for the next lamp before trying again (paywall-402), a 409 takes the server's own lamp (Q7 a), and the shop
+// sells the packs with StoreKit (storekit-shop). A later night is reached from the main screen, which is that night's
+// first screen: the line that no person is on the other side is the boot's to raise there (disclosure).
 
 import Foundation
 import StillburnRules
@@ -173,8 +173,6 @@ extension Flow {
         }
 
         var room = try await lampRoom(lamp.night, lit: lamp.night >= 7)
-        // native: disclosure. The first screen of a later night says no person is on the other side (the chrome's line).
-        stage.raiseDisclosure()
         try await speak(room, opener)
         try await wait(900)
         // The seventh night was tended, and she has not said yet whether it gave.
@@ -264,8 +262,6 @@ extension Flow {
         let chart = s.phone.get().chart
         let room = try await lampRoom(7, lit: true)
         let (el, view) = (room.el, room.view)
-        // native: disclosure, as nightly.
-        stage.raiseDisclosure()
         try await speak(room, VOW.open)
         try await wait(900)
         try await speak(room, VOW.hold)
