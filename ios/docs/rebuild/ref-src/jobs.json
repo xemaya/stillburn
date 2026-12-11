@@ -54,18 +54,9 @@
   "b": 34
  },
  {
-  "name": "07-plate-haze",
-  "view": "plate-haze",
-  "wait": 6000,
-  "w": 402,
-  "h": 874,
-  "t": 62,
-  "b": 34
- },
- {
-  "name": "08-plate-eyes",
-  "view": "plate-eyes",
-  "wait": 4500,
+  "name": "07-plate-appear",
+  "view": "plate-appear",
+  "wait": 7000,
   "w": 402,
   "h": 874,
   "t": 62,
@@ -306,9 +297,9 @@
   "b": 34
  },
  {
-  "name": "35-lamp-rest",
-  "view": "lamp-rest",
-  "wait": 3000,
+  "name": "35-home-lamp",
+  "view": "home-lamp",
+  "wait": 4500,
   "w": 402,
   "h": 874,
   "t": 62,
@@ -387,8 +378,8 @@
   "b": 34
  },
  {
-  "name": "44-sanctuary",
-  "view": "sanctuary",
+  "name": "44-home",
+  "view": "home",
   "wait": 4500,
   "w": 402,
   "h": 874,
@@ -470,7 +461,7 @@
   "b": 34
  },
  {
-  "name": "23b-reading-full",
+  "name": "26b-reading-full",
   "view": "reading",
   "wait": 17000,
   "fullPage": true,
@@ -498,9 +489,9 @@
   "b": 0
  },
  {
-  "name": "se-08-plate-eyes",
-  "view": "plate-eyes",
-  "wait": 4500,
+  "name": "se-07-plate-appear",
+  "view": "plate-appear",
+  "wait": 7000,
   "w": 375,
   "h": 667,
   "t": 20,
@@ -579,9 +570,18 @@
   "b": 0
  },
  {
-  "name": "se-35-lamp-rest",
-  "view": "lamp-rest",
-  "wait": 3000,
+  "name": "se-35-home-lamp",
+  "view": "home-lamp",
+  "wait": 4500,
+  "w": 375,
+  "h": 667,
+  "t": 20,
+  "b": 0
+ },
+ {
+  "name": "se-44-home",
+  "view": "home",
+  "wait": 4500,
   "w": 375,
   "h": 667,
   "t": 20,

@@ -1,4 +1,4 @@
-// A read-only static server for the reference renders: the web prototype's css/js and the iOS
+// A read-only static server for the reference renders: the web prototype's css/js/img and the iOS
 // package's fonts and plates, exactly as the real server maps them, plus this folder under /g/.
 // No database, no model. /api/me answers with a sample account so the sheets show their full state.
 // Usage: node serve.mjs <repo> <port>
@@ -17,6 +17,7 @@ const ROOTS = [
   ['/g/', here],
   ['/css/', join(repo, 'web/css')],
   ['/js/', join(repo, 'web/js')],
+  ['/img/', join(repo, 'web/img')],
 ];
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json' };

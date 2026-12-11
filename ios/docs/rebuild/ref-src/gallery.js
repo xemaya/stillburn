@@ -3,6 +3,8 @@
 // URL: /g/index.html?v=<view>&w=<css width>&h=<css height>&t=<safe top>&b=<safe bottom>[&tz=America/New_York][&settle=ms]
 // The safe-area insets are emulated (headless Chrome has none): every rule in app.css that adds
 // env(safe-area-inset-*) is restated here with the given insets, and vh is taken from h.
+// The clock is the gallery's night, Thursday 10 December 2026 at 9:41 PM, wherever and whenever it runs: the main
+// screen reads the day from it (the date line, tonight's line, where the lamp stands).
 
 const P = new URLSearchParams(location.search);
 const W = +P.get('w') || innerWidth;
@@ -12,6 +14,7 @@ const B = +P.get('b') || 0;
 const vh = (n) => `${((H * n) / 100).toFixed(2)}px`;
 document.getElementById('insets').textContent = `
 .screen { padding: ${T + 28}px 26px ${B + 64}px; }
+.home { padding-bottom: ${B + 34}px; }
 .screen.top { padding-top: calc(${T}px + ${vh(9)}); }
 .screen.scroll { padding-top: calc(${T}px + ${vh(7)}); }
 .screen.night { padding-top: calc(${T}px + ${vh(5)}); }
@@ -27,8 +30,18 @@ if (P.get('tz')) {
   Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...real.call(this), timeZone: P.get('tz') }; };
 }
 
+// The gallery's night, in local time: the clock starts there and runs on, so waits and animations keep their pace.
+{
+  const Real = Date;
+  const offset = new Real(2026, 11, 10, 21, 41).getTime() - Real.now();
+  globalThis.Date = class extends Real {
+    constructor(...a) { if (a.length) super(...a); else super(Real.now() + offset); }
+    static now() { return Real.now() + offset; }
+  };
+}
+
 const { h, screen, say, hint } = await import('/js/ui.js');
-const { OBJECT_SVG, seal, hexagram } = await import('/js/glyphs.js');
+const { seal, hexagram } = await import('/js/glyphs.js');
 const { startDust, ring, knot } = await import('/js/fx.js');
 const C = await import('/js/copy.js');
 const R = await import('/js/rules.js');
@@ -79,31 +92,20 @@ const VIEWS = {
     say(el, C.TAKE_PROMPT);
     const grid = h('div.objects.fade.on.has-lift');
     ['lamp', 'key', 'thread', 'paper'].forEach((k, i) => grid.append(h(`button.obj${k === 'thread' ? '.lifted' : ''}`,
-      { 'aria-label': C.OBJECTS[k].name, svg: OBJECT_SVG[k], style: { animationDelay: `${-i * 1.7}s` } })));
+      { 'aria-label': C.OBJECTS[k].name, style: { animationDelay: `${-i * 1.7}s` } },
+      h('img', { src: `/img/objects/${k}.png`, alt: '', draggable: 'false' }))));
     el.append(grid, h('div.meta', {}, C.OBJECTS.thread.name), h('button.btn.fade.on', {}, 'Take it'));
   },
   async birth() { (await import('/js/opening.js')).birth(); },
-  async 'plate-haze'() { (await import('/js/opening.js')).inviteGuardian(chart, { bucket: 'even' }); },
-  async 'plate-eyes'() {
-    const el = await screen('plate-screen');
-    const slot = h('div.slot');
-    const img = h('img', { src: `/assets/plates/${chart.guardian}.jpg`, alt: '', draggable: 'false' });
-    const inner = h('div.plate-in', {}, img);
-    const plate = h('div.plate.closeup', {}, inner);
-    el.append(slot, plate);
-    const face = { x: (G.eyes[0][0] + G.eyes[1][0]) / 2, y: (G.eyes[0][1] + G.eyes[1][1]) / 2 };
-    inner.style.transformOrigin = `${face.x}% ${face.y}%`;
-    plate.style.setProperty('--zoom', 2.8);
-    G.eyes.forEach(([x, y], i) => plate.append(h(`div.eye${i === 0 ? '.done' : ''}`, {
-      style: { left: `${face.x + (x - face.x) * 2.8}%`, top: `${face.y + (y - face.y) * 2.8}%` } }, h('i'))));
-    say(slot, C.INVITE.eyes, { cls: 'voice small' });
-    hint(el, C.INVITE.eyesHint, 0);
-  },
+  // The plate as its light seeps out of the engraving, under the waiting line (opening.js inviteGuardian).
+  async 'plate-appear'() { (await import('/js/opening.js')).inviteGuardian(chart, { bucket: 'even' }); },
   async 'plate-name'() {
     const el = await screen('plate-screen');
     const slot = h('div.slot');
-    const img = h('img', { src: `/assets/plates/${chart.guardian}.jpg`, alt: '', draggable: 'false' });
-    const plate = h('div.plate.awake.small', {}, h('div.plate-in', {}, img));
+    const src = `/img/plates/${chart.guardian}.png`;
+    const img = h('img', { src, alt: '', draggable: 'false' });
+    const plate = h('div.plate.unseen.appearing.awake.small', {},
+      h('div.plate-in', {}, h('img.glow', { src, alt: '', 'aria-hidden': 'true' }), img));
     slot.append(h('div.fade.on', {}, h('h1.title', {}, G.name), h('div.deva', {}, G.deva)));
     el.append(slot, plate);
     say(el, `${C.INVITE.watching} ${C.BREATH[2].callback} ${G.own}`, { cls: 'voice small', stagger: 1500 });
@@ -259,11 +261,14 @@ const VIEWS = {
     say(el, C.LAMP.first, { cls: 'voice small', stagger: 1400 });
     hint(el, 'Rest', 0);
   },
-  async 'lamp-rest'() {
-    (await import('/js/lamp.js')).resting({
-      id: null, night: 3, lastDay: '2026-12-12', vow: null,
+  // The main screen after the first night's Rest (home.js), her first time there: the lamp lit until tomorrow night,
+  // the mark given with it, and the first note under tonight's line.
+  async 'home-lamp'() {
+    local.set({ lamp: {
+      id: null, night: 1, lastDay: '2026-12-10', vow: null,
       reading: { line, sealedDay: '2026-12-10', lot: sk.lot, mark: { label: 'For Friday', day: '2026-12-11' } },
-    });
+    } });
+    (await import('/js/home.js')).home();
   },
   async 'night-ask'() {
     const r = await room(3, { lit: false });
@@ -322,7 +327,11 @@ const VIEWS = {
     el.append(p, h('div.note.fade.on', {}, C.VOW.preview),
       h('div.row.fade.on', {}, h('button.btn', {}, C.VOW.bring), h('button.btn.quiet', {}, C.VOW.later)));
   },
-  async sanctuary() { (await import('/js/lamp.js')).sanctuary(); },
+  // The main screen with no lamp burning, on an ordinary night (home.js): the card, tonight's line and the way in.
+  async home() {
+    local.set({ homeSeen: true });
+    (await import('/js/home.js')).home();
+  },
   // ---------------------------------------------------------------- help and privacy
   async crisis() { (await import('/js/help.js')).crisis(); },
   async privacy() {
@@ -411,7 +420,7 @@ await VIEWS[view]();
 
 // Geometry and type of what is on screen, for the spec's tables. Called by shoot.mjs.
 window.__metrics = () => {
-  const pick = '.screen > *, .slot > *, .below > *, .row > *, .answers > *, .stack > *, .sheet-in > *, .help > *, .lotline, .reading > *, .doors > *, .cards > *, .plan-row, .giftbox > *, .datebox > *, .hint.on, .corner, .orb, .nights i';
+  const pick = '.screen > *, .slot > *, .below > *, .row > *, .answers > *, .stack > *, .sheet-in > *, .help > *, .lotline, .reading > *, .doors > *, .cards > *, .plan-row, .giftbox > *, .datebox > *, .home-words > *, .hint.on, .corner, .orb, .nights i';
   const out = [];
   for (const n of document.querySelectorAll(pick)) {
     const r = n.getBoundingClientRect();
