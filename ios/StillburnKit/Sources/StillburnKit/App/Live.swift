@@ -42,8 +42,19 @@ extension AppModel {
 enum Live {
     /// Info.plist `API_BASE_URL`: an https URL, or nothing (an unset build variable leaves "$(API_BASE_URL)" or "").
     static func apiBase(_ bundle: Bundle) -> URL? {
-        guard let s = bundle.object(forInfoDictionaryKey: "API_BASE_URL") as? String, let url = URL(string: s),
-              url.scheme == "https", url.host != nil else { return nil }
+        guard let s = bundle.object(forInfoDictionaryKey: "API_BASE_URL") as? String else { return nil }
+        return apiBase(s)
+    }
+
+    /// The address as the build gives it: HTTPS with a host; in DEBUG also plain HTTP, for a development server on the
+    /// local network (Info-Debug.plist allows local networking; map-requirements 2.7).
+    static func apiBase(_ s: String) -> URL? {
+        guard let url = URL(string: s.trimmingCharacters(in: .whitespaces)), let host = url.host, !host.isEmpty else { return nil }
+        #if DEBUG
+        guard url.scheme == "https" || url.scheme == "http" else { return nil }
+        #else
+        guard url.scheme == "https" else { return nil }
+        #endif
         return url
     }
 

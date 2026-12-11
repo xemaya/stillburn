@@ -1,0 +1,11 @@
+// The app target's settings from outside the project (D; architecture.md 2.4 and 10.3). <API_BASE_URL> never comes
+// from a literal in the repository: it comes from the untracked ios/.live/Stillburn.xcconfig (git-ignored with the
+// rest of ios/.live), which holds one line:
+//
+//   API_BASE_URL = https:/$()/<the server's host>
+//
+// ($() keeps the two slashes from starting a comment.) Without it the app opens on its "not set up" line. Debug
+// builds also take http for a server on the local network (Info-Debug.plist allows local networking).
+
+API_BASE_URL =
+#include? "../../.live/Stillburn.xcconfig"
