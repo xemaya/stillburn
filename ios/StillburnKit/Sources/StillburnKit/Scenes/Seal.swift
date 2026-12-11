@@ -138,6 +138,6 @@ enum SealLook {
 
     /// Cinnabar, turning to paper over .2 s once stamped.
     static func glyphColor(_ stamp: Stamp?, t: StageMS) -> Color {
-        Mix.color(0xC8372D, 0xF3EFE6, turned(stamp, t: t, ms: 200))
+        Palette.mix(Palette.cinnabar, Palette.paper, turned(stamp, t: t, ms: 200))
     }
 }

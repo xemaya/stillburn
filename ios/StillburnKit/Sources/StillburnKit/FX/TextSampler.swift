@@ -7,6 +7,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import SwiftUI
 
 /// The bundled faces (Resources/Fonts), loaded from their files so a drawing does not depend on what is registered.
 /// Variable fonts: the weight is the `wght` axis; Inter also follows its optical size as Chrome's auto sizing does.
@@ -21,13 +22,30 @@ enum Typeface: String {
     private static let opsz = 0x6F70_737A   // 'opsz'
     private static var loaded: [Typeface: CTFontDescriptor] = [:]
 
-    /// The face at `size` points and CSS weight `weight` (400 normal, 600 semibold).
+    /// The face at `size` points and CSS weight `weight` (400 normal, 600 semibold). Without its file, D's named
+    /// instance of the same family (Faces), which falls back to the system face of the same character.
     func font(_ size: CGFloat, weight: Double = 400) -> CTFont {
-        guard let base = descriptor else { return CTFontCreateWithName("Times New Roman" as CFString, size, nil) }
+        guard let base = descriptor else { return Faces.ctFont(family, weight: Self.step(weight), size: Double(size)) }
         var axes: [NSNumber: NSNumber] = [NSNumber(value: Self.wght): NSNumber(value: weight)]
         if self == .inter { axes[NSNumber(value: Self.opsz)] = NSNumber(value: Double(min(32, max(14, size)))) }
         let d = CTFontDescriptorCreateCopyWithAttributes(base, [kCTFontVariationAttribute: axes] as CFDictionary)
         return CTFontCreateWithFontDescriptor(d, size, nil)
+    }
+
+    /// The family in Faces.
+    var family: Faces.Family {
+        switch self {
+        case .cormorant: return .cormorant
+        case .cormorantItalic: return .cormorantItalic
+        case .inter: return .inter
+        case .mono: return .mono
+        case .deva: return .deva
+        }
+    }
+
+    /// A CSS weight as Faces' weight steps.
+    static func step(_ weight: Double) -> Font.Weight {
+        weight >= 700 ? .bold : weight >= 600 ? .semibold : weight >= 500 ? .medium : weight <= 300 ? .light : .regular
     }
 
     private var descriptor: CTFontDescriptor? {

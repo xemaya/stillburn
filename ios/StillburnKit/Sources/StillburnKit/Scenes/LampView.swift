@@ -18,9 +18,9 @@ struct LampView: View {
             ForEach(0..<7, id: \.self) { i in
                 if i < lit {
                     Circle()
-                        .fill(Mix.color(0xFFF6E4, 0xF4CF7E, gold))
+                        .fill(Palette.mix(Palette.star, Palette.gold, gold))
                         .frame(width: 7, height: 7)
-                        .shadow(color: Mix.color(0xFFF0D2, 0xF4CF7E, gold, opacity: 0.7 + 0.1 * gold), radius: 5)
+                        .shadow(color: Palette.mix(Palette.starGlow, Palette.gold, gold, opacity: 0.7 + 0.1 * gold), radius: 5)
                 } else {
                     Circle()
                         .strokeBorder(Palette.pearlFaint, lineWidth: 1)

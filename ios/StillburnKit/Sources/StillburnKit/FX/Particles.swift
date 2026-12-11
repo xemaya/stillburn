@@ -168,7 +168,7 @@ final class ParticleField {
             } else {
                 p = CGPoint(x: frame.midX, y: frame.midY)
             }
-            flares.append(Lit(at: post.at, p: p, r: use.r, color: Flare.color(use.color), ms: use.ms))
+            flares.append(Lit(at: post.at, p: p, r: use.r, color: Flare.color(use), ms: use.ms))
         case .embers(let id, let count):
             guard let frame = frames[id], let item = stage.item(id) else { return }
             let p = BurnAct.level(item: item, stage: stage, at: post.at, now: now, live: live)
@@ -188,7 +188,7 @@ final class ParticleField {
                                              size: CGSize(width: frame.width, height: band))
                 let line = pts.map { q in
                     Self.mote(from: CGPoint(x: origin.x + q.x, y: origin.y + q.y), to: target, ms: style.ms,
-                              color: Flare.color(style.color), rng: &rng)
+                              color: Flare.color(style), rng: &rng)
                 }
                 let due = post.at + style.stagger * Double(k)
                 if due <= now + 1e-9 && k == 0 { motes += line } else { waiting.append((due, line)) }

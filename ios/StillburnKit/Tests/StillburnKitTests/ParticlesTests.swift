@@ -266,6 +266,17 @@ private func expectProgress(_ frames: [PixelGrid], _ act: String) {
     #expect(A11yReplies.label(for: orb.content) == "The light")
 }
 
+@Test func aFlaresColourIsThePalettesNameForTheWebsString() {
+    // FlareUse.color and DissolveStyle.color are the web's strings (fx.js call sites); Flare draws them by name.
+    func rgb(_ hex: String) -> [Int] {
+        let v = Int(hex.dropFirst(), radix: 16) ?? -1
+        return [(v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]
+    }
+    func rgb(_ c: Color) -> [Int] { Palette.components(c).prefix(3).map { Int(($0 * 255).rounded()) } }
+    for use in FlareUse.allCases { #expect(rgb(Flare.color(use)) == rgb(use.color), "\(use)") }
+    for style in DissolveStyle.allCases { #expect(rgb(Flare.color(style)) == rgb(style.color), "\(style)") }
+}
+
 @Test func theVowsSealIsTheOrbsAndShowsOnlyOnceStamped() async throws {
     let bija = try MarkFixture.bija()
     let spec = SealSpec(bija: bija, small: true, vow: true)

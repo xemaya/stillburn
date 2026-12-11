@@ -33,9 +33,9 @@ public enum MarkImage {
                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         cg.translateBy(x: 0, y: CGFloat(h))
         cg.scaleBy(x: 1, y: -1)
-        cg.setFillColor(MarkLook.rgb(0x0B0C0E))
+        cg.setFillColor(Palette.cg(Palette.night))
         cg.fill(CGRect(x: 0, y: 0, width: w, height: h))
-        let colors = [MarkLook.rgb(0xF2E2C4, 0.10), MarkLook.rgb(0xF2E2C4, 0)] as CFArray
+        let colors = [Palette.cg(Palette.warm, opacity: 0.10), Palette.cg(Palette.warm, opacity: 0)] as CFArray
         if let glow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 1]) {
             cg.drawRadialGradient(glow, startCenter: CGPoint(x: 540, y: 760), startRadius: 20,
                                   endCenter: CGPoint(x: 540, y: 760), endRadius: 760,
@@ -43,9 +43,9 @@ public enum MarkImage {
         }
         let s = 2.7
         MarkLook.draw(m, name: starName, in: cg, s: s, ox: 540 - MarkLook.W / 2 * s, oy: 150, lit: 1, clipWidth: Double(w))
-        SetLine(m.stamp.uppercased(), font: Typeface.mono.font(30), tracking: 9, color: MarkLook.rgb(0xEAE6DD, 0.55))
+        SetLine(m.stamp.uppercased(), font: Typeface.mono.font(30), tracking: 9, color: Palette.cg(Palette.pearl(0.55)))
             .draw(in: cg, centreX: 540, y: 108, baseline: .alphabetic)
-        SetLine("STILLBURN", font: Typeface.mono.font(22), tracking: 8, color: MarkLook.rgb(0xEAE6DD, 0.28))
+        SetLine("STILLBURN", font: Typeface.mono.font(22), tracking: 8, color: Palette.cg(Palette.pearl(0.28)))
             .draw(in: cg, centreX: 540, y: 1560, baseline: .alphabetic)
         return cg.makeImage()
     }
@@ -68,10 +68,6 @@ enum MarkLook {
     static let starY = 382.0
     static let starR = 11.0
 
-    static func rgb(_ hex: UInt32, _ a: Double = 1) -> CGColor {
-        CGColor(srgbRed: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, alpha: a)
-    }
-
     /// Where the light has reached, `lit` of the way down the stroke.
     static func litY(_ lit: Double) -> Double { spineTop + (spineBottom - spineTop) * lit }
 
@@ -87,14 +83,14 @@ enum MarkLook {
     }
 
     private static func pass(_ m: MarkGlyph, name: String, in cg: CGContext, s: Double, ox: Double, oy: Double, bright: Bool) {
-        let pearl = rgb(0xEAE6DD)
-        let cinnabar = rgb(0xC8372D)
+        let pearl = Palette.cg(Palette.pearl)
+        let cinnabar = Palette.cg(Palette.cinnabar)
         cg.saveGState()
         cg.translateBy(x: ox, y: oy)
         cg.scaleBy(x: s, y: s)
         cg.setAlpha(bright ? 1 : 0.16)
         if bright {
-            cg.setShadow(offset: .zero, blur: 10 * s, color: rgb(0xF2E2C4, 0.55))
+            cg.setShadow(offset: .zero, blur: 10 * s, color: Palette.cg(Palette.warm, opacity: 0.55))
         } else {
             cg.setShadow(offset: .zero, blur: 0, color: nil)
         }

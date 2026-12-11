@@ -78,16 +78,6 @@ enum Loop {
     }
 }
 
-/// An sRGB colour `k` of the way from `a` to `b` (0xRRGGBB); Color.mix is iOS 18.
-enum Mix {
-    static func color(_ a: UInt32, _ b: UInt32, _ k: Double, opacity: Double = 1) -> Color {
-        func c(_ v: UInt32, _ shift: UInt32) -> Double { Double((v >> shift) & 0xFF) / 255 }
-        let k = min(1, max(0, k))
-        return Color(.sRGB, red: c(a, 16) + (c(b, 16) - c(a, 16)) * k, green: c(a, 8) + (c(b, 8) - c(a, 8)) * k,
-                     blue: c(a, 0) + (c(b, 0) - c(a, 0)) * k, opacity: opacity)
-    }
-}
-
 extension Path {
     /// A circle of radius `r` about `c`.
     static func circle(_ c: CGPoint, _ r: Double) -> Path {

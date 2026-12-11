@@ -193,9 +193,9 @@ enum PlateLook {
             let scale = g < 0.3 ? 1 + 1.2 * Ease.css(g / 0.3) : 2.2 - 1.8 * Ease.css((g - 0.3) / 0.7)
             let fade = g < 0.3 ? 1 : 1 - Ease.css((g - 0.3) / 0.7)
             Circle()
-                .fill(Mix.color(0xC8372D, 0xFFF8EA, up))
+                .fill(Palette.mix(Palette.cinnabar, Palette.glint, up))
                 .frame(width: 8, height: 8)
-                .shadow(color: Mix.color(0xC8372D, 0xFFF4DC, up, opacity: 0.55 + 0.25 * up), radius: 8 + 4 * up)
+                .shadow(color: Palette.mix(Palette.cinnabar, Palette.glintRing, up, opacity: 0.55 + 0.25 * up), radius: 8 + 4 * up)
                 .scaleEffect(scale)
                 .opacity(fade)
         } else {
