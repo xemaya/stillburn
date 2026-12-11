@@ -346,6 +346,29 @@ private func time(_ line: String) -> StageMS? { line.split(separator: " ").first
     #expect(!h.lines.contains { $0.contains("screen") })
 }
 
+/// Asked on a night after the seventh, "It has" is kept with that night as the lamp's last (lamp.js passes seventh
+/// `{...lamp, lastDay: today, lastAt: now}` and keeps `{...lamp, vow}`): the main screen shows it lit until tomorrow
+/// night, and the vow is returned then (walk N10).
+@MainActor @Test func theSeventhAskedANightLaterIsKeptAsTonights() async throws {
+    let h = Harness()
+    let seventh = lamp(sealed: tonight.plus(-7), night: 7, lastDay: tonight.plus(-1))
+    let (flow, store, _, _) = homeFlow(h, phone(lamp: seventh))
+    h.replies = { p in
+        switch p.ask {
+        case .choose: return (.index(0), p.at + 1200)
+        case .tap: return (.tap, p.at + 1500)
+        default: return nil
+        }
+    }
+    let got = try #require(await h.run { try await flow.nightly(seventh) })
+    #expect(try got.get() == .rest)
+    #expect(h.lines.contains { $0.hasSuffix("event vow answer=yes") })
+    let kept = try #require(store.get().lamp)
+    #expect(kept.vow == "yes" && kept.night == 7 && kept.lastDay == tonight && kept.lastAt > 0)
+    #expect(Flow.lampState(kept, tonight) == LampState(due: false, night: 7))
+    #expect(Flow.lampState(kept, tonight.plus(1)) == LampState(due: true, night: 7, returnVow: true))
+}
+
 @MainActor @Test func theShopsBringGoesStraightToTheAskingAndLaterGoesHome() async throws {
     for (k, want) in [(0, NightEnd.bring), (1, NightEnd.rest)] {
         let h = Harness()
