@@ -403,9 +403,12 @@ export function createApp({ store, llm, cfg, log = () => {}, iap = createIap() }
       const b = await readJson(req);
       const lamp = typeof b.id === 'string' ? store.lamp(b.id, user.id) : null;
       if (!lamp) throw new HttpError(404, 'lamp');
+      // The lamp waits for her through missed nights, however many: it stops waiting only when another is
+      // lit after LAPSE_DAYS untended, and then it is closed as lapsed and tends no more.
+      if (lamp.status !== 'lit') throw new HttpError(409, lamp.status);
       const day = parseDayKey(b.day);
       const since = day ? daysBetween(parseDayKey(lamp.sealed_day), day) : -1;
-      if (since < 0 || since > 14) throw new HttpError(400, 'input');
+      if (since < 0) throw new HttpError(400, 'input');
       const last = store.lastTend(lamp.id);
       if (last.day === dayKey(day)) return send(res, 200, { night: last.night, already: true });
       const gap = daysBetween(parseDayKey(last.day), day);
@@ -428,7 +431,7 @@ export function createApp({ store, llm, cfg, log = () => {}, iap = createIap() }
       if (!last || last.night < 7) throw new HttpError(409, 'not yet');
       const day = parseDayKey(b.day);
       const after = day ? daysBetween(parseDayKey(last.day), day) : -1;
-      if (after < (b.outcome === 'returned' ? 1 : 0) || after > 30) throw new HttpError(400, 'input');
+      if (after < (b.outcome === 'returned' ? 1 : 0)) throw new HttpError(400, 'input');
       store.closeLamp(lamp.id, b.outcome, dayKey(day));
       return send(res, 200, { status: b.outcome });
     }
