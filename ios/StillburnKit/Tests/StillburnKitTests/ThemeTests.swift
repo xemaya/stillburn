@@ -35,11 +35,10 @@ import SwiftUI
             (Palette.orbCore, hex(0xFFFBF2)), (Palette.orbCoreEdge, hex(0xF5E9D2)), (Palette.warm, [242, 226, 196, 1]),
             (Palette.star, hex(0xFFF6E4)), (Palette.starGlow, [255, 240, 210, 1]), (Palette.doorLight, [245, 231, 205, 1]),
             (Palette.doorInner, [250, 240, 220, 0.85]), (Palette.goldCore, hex(0xFFF6DC)), (Palette.gold, hex(0xF4CF7E)),
-            (Palette.glint, hex(0xFFF8EA)), (Palette.glintRing, [255, 244, 220, 0.8]), (Palette.point, [255, 246, 228, 0.95]),
+            (Palette.point, [255, 246, 228, 0.95]),
             (Palette.light, hex(0xF6ECD8)), (Palette.vowLight, hex(0xF6D79A)), (Palette.flare, hex(0xFFF4DE)),
             (Palette.flareGift, hex(0xF6C9A8)), (Palette.flareEye, hex(0xFF8E7E)), (Palette.ash, hex(0x6E5A4E)),
-            (Palette.knotLine, hex(0xEDE3CF)), (Palette.haze, [205, 207, 205, 0.93]), (Palette.hazeLight, [240, 240, 236, 0.35]),
-            (Palette.hazeDark, [150, 154, 156, 0.28]), (Palette.hazeClear, [200, 200, 200, 0]),
+            (Palette.knotLine, hex(0xEDE3CF)),
             (Palette.shadowCard, [255, 255, 255, 0.015]),
         ]
         for (c, want) in literals { #expect(rgba(c) == want) }

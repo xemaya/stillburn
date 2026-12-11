@@ -40,9 +40,6 @@ public enum Palette {
     /// The gold orb: #FFF6DC -> #F4CF7E (stops 0 / 40 % / 72 %); gold dots #F4CF7E; gold glow rgba(244,207,126, a).
     public static let goldCore = rgb(0xFFF6DC)
     public static let gold = rgb(0xF4CF7E)
-    /// The eye's glint and its ring.
-    public static let glint = rgb(0xFFF8EA)
-    public static let glintRing = rgb(0xFFF4DC, 0.8)
     /// A point of light: the mark's tracing point, the knot's heart.
     public static let point = rgb(0xFFF6E4, 0.95)
     /// Words turning to light (default), the scattered lights.
@@ -57,11 +54,6 @@ public enum Palette {
     public static let ash = rgb(0x6E5A4E)
     /// The knot's line.
     public static let knotLine = rgb(0xEDE3CF)
-    /// The haze over the plate and its blobs (light, dark, and the clear they fade to).
-    public static let haze = rgb(0xCDCFCD, 0.93)
-    public static let hazeLight = rgb(0xF0F0EC, 0.35)
-    public static let hazeDark = rgb(0x969A9C, 0.28)
-    public static let hazeClear = rgb(0xC8C8C8, 0)
     /// The shadow cards' fill.
     public static let shadowCard = rgb(0xFFFFFF, 0.015)
     /// The card's glow is its engraving blurred and warmed (css `img.glow { filter: blur(14px) sepia(.35) }`).

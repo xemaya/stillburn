@@ -12,11 +12,7 @@
 // - mark.json   the mark for birth 1994-03-02 sealed 2026-12-10 (mark.js markOf over reading.js compose, inputs as
 //               ios/docs/rebuild/.work-flow-back/mark-edge.mjs), and mansionName of its star: MarkImage's golden glyph.
 // - dust.json   dust.js dustOn(): taps, keys and the drift on the card's dust; what falls at each, what is left, the
-//               film, when it is done. No Swift reads it yet: it is for the dust the native home screen will have.
-// - haze.json, eyes.json   FROZEN, not read from the web: the web dropped the haze and the eyes in 51d7779 (the
-//               guardian appears by its own light now, with no touch). They keep fx.js haze()'s and opening.js
-//               inviteGuardian()'s numbers as they were at 10ea427, while HazeGrid and EyesModel still read them;
-//               retire them with those.
+//               film, when it is done: what CardDust, the main screen card's dust, follows. No Swift test reads it yet.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -466,25 +462,6 @@ async function dustVectors() {
   return out;
 }
 
-// ---------------------------------------------------------------- haze.json and eyes.json (frozen)
-
-// The web dropped the haze and the eyes in 51d7779: the guardian appears by its own light (js/lights), and nothing on
-// that screen takes a touch but the seal's hold. These are fx.js haze()'s and opening.js inviteGuardian()'s numbers as
-// make-vectors read them at 10ea427, kept as they were while the Swift HazeGrid and EyesModel (and HazeGridTests and
-// EyesTests) still read them. Retire them with those, and nothing else needs to change here.
-const frozen = 'web 10ea427, the last with it: gone from the web in 51d7779, so no longer read from it';
-const haze = {
-  frozen,
-  about: 'fx.js haze(): the brush, the stamp spacing, the probe grid, the clear threshold, how often it measures.',
-  need: 0.55, brushMin: 26, brushShare: 0.1, step: 0.35, columns: 24, rows: 32, clearBelow: 90, measureEvery: 6,
-  centre: 0.95, veil: 0.93, blobs: 140, finishDelay: 900,
-};
-const eyes = {
-  frozen,
-  about: 'opening.js inviteGuardian(): a touch opens the nearest unopened eye within this many points; the close-up zoom.',
-  within: 64, zoom: 2.8,
-};
-
 // ---------------------------------------------------------------- write or check
 
 const files = {
@@ -493,8 +470,6 @@ const files = {
   'trace.json': traceVectors(),
   'mark.json': await markVectors(),
   'dust.json': await dustVectors(),
-  'haze.json': haze,
-  'eyes.json': eyes,
 };
 let stale = 0;
 for (const [name, data] of Object.entries(files)) {

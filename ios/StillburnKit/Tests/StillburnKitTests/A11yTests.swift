@@ -76,11 +76,11 @@ import StillburnFlow
 
 @Test func everyGestureHasAViewThatAnswersItAndRegistersTheAction() throws {
     let scenes: [(GestureScene.Type, String)] = [
-        (OrbView.self, "Orb.swift"), (SealView.self, "Seal.swift"), (SkyRing.self, "SkyRing.swift"), (PlateView.self, "Plate.swift"),
+        (OrbView.self, "Orb.swift"), (SealView.self, "Seal.swift"), (SkyRing.self, "SkyRing.swift"),
         (PaperView.self, "Paper.swift"), (KnotView.self, "Knot.swift"), (LightsView.self, "Lights.swift"), (MarkCanvas.self, "MarkCanvas.swift"),
     ]
     let answered = Set(scenes.flatMap { $0.0.gestures })
-    for kind in ["hold", "breath", "wipe", "eyes", "ring", "trace", "swipe", "gather"] {
+    for kind in ["hold", "breath", "ring", "trace", "swipe", "gather"] {
         #expect(answered.contains(kind), "no view answers \(kind)")
     }
     // Each registers the accessibility action, through GestureAccess.

@@ -1,6 +1,0 @@
-{
- "frozen": "web 10ea427, the last with it: gone from the web in 51d7779, so no longer read from it",
- "about": "opening.js inviteGuardian(): a touch opens the nearest unopened eye within this many points; the close-up zoom.",
- "within": 64,
- "zoom": 2.8
-}
