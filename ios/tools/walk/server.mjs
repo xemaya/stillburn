@@ -10,6 +10,10 @@
 //              otherwise the fake model's line. Any other value is refused.
 //   freeLamps  the starting balance (store.js counts one free lamp; the wallet the app sees is moved by the difference).
 //   gift       the preview gift (PREVIEW_FREE_LAMPS) stays open, as FakeServer's `giftOpen`.
+//   script     web walks only: fields by model job ("restate", "reading"), merged over every answer of that job the
+//              stand-in model gives, so a walk can take a route, an act or a remedy the fake model never gives (C-22).
+//              The tape carries the answers, so the Swift replay needs nothing; FakeServer has no script, so an ios walk
+//              carries none (WalkTests onlyAWebWalkScriptsTheModel).
 
 import http from 'node:http';
 import { X509Certificate } from 'node:crypto';
@@ -29,7 +33,8 @@ export async function startServer(repo, config) {
   const { fakeLlm } = await imp('server/test/helpers/server.js');
 
   const ai = config.ai !== false && config.model !== null;
-  const llm = ai ? standIn(config.model ?? 'fake', fakeLlm)
+  if (!ai && config.script != null) throw new Error('server.script: the walk has no model to script');
+  const llm = ai ? scripted(standIn(config.model ?? 'fake', fakeLlm), config.script)
     : { configured: false, model: null, calls: 0, async chatJSON() { return { ok: false, reason: 'off' }; } };
   const apple = testStore();
   const iap = config.purchases === false ? undefined
@@ -82,5 +87,26 @@ function standIn(name, fakeLlm) {
   }[name];
   if (!answer) throw new Error(`server.model ${JSON.stringify(name)}: not a stand-in model (null, "fake", "down", "crisis" or "probe")`);
   const llm = { configured: true, model: 'fake', calls: 0, async chatJSON(args) { llm.calls++; return answer(args); } };
+  return llm;
+}
+
+/** The model jobs a walk's script may name (server/src/oracle.js). */
+const JOBS = ['restate', 'reading'];
+
+/** server.script over a stand-in model: each job's fields merged over the data of each answer it gives (C-22). */
+function scripted(llm, script) {
+  if (script == null) return llm;
+  const plain = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+  if (!plain(script)) throw new Error(`server.script ${JSON.stringify(script)}: fields by model job`);
+  for (const [job, fields] of Object.entries(script)) {
+    if (!JOBS.includes(job)) throw new Error(`server.script.${job}: not a model job (${JOBS.join(' or ')})`);
+    if (!plain(fields)) throw new Error(`server.script.${job}: an object of fields`);
+  }
+  const inner = llm.chatJSON.bind(llm);
+  llm.chatJSON = async (args) => {
+    const r = await inner(args);
+    const fields = script[args.job];
+    return fields && r.ok ? { ...r, data: { ...r.data, ...fields } } : r;
+  };
   return llm;
 }

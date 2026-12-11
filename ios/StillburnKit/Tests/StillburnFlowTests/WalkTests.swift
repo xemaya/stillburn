@@ -136,6 +136,16 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
     }
 }
 
+/// server.script scripts the oracle's stand-in model (server.mjs, C-22). The tape carries what it answered, so a web walk
+/// replays it; FakeServer has no script, so an ios walk may not carry one.
+@Test func onlyAWebWalkScriptsTheModel() throws {
+    for w in try Walk.all() where w.oracle == "ios" {
+        let url = Walk.directory.appendingPathComponent("walks/\(w.id).json")
+        let raw = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        #expect((raw["server"] as? [String: Any])?["script"] == nil, "\(w.id): an ios walk with server.script")
+    }
+}
+
 // MARK: The walk file (5.1)
 
 @Test func walkAnswersReadEveryForm() throws {
