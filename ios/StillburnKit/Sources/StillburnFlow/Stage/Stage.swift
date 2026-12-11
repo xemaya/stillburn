@@ -384,8 +384,8 @@ import StillburnRules
         w.settle(.success(r))
     }
 
-    /// Raises the no-person line (R19): a later night's first screen, the vow's return, and FlowHost after three hours
-    /// in one sitting. View-only: nothing is logged.
+    /// Raises the no-person line (R19): on every launch's first screen (the boot), and from FlowHost after three hours in
+    /// one sitting. View-only: nothing is logged.
     public func raiseDisclosure() {
         disclosureAt = clock.now
         disclosureEnd = nil

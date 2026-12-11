@@ -77,7 +77,7 @@ const REGISTRY = [
   {
     id: 'vectors',
     owner: 'E',
-    about: "the gesture models' and the mark's test vectors, from the web's own code under node (ring, hold, trace, mark, haze, eyes)",
+    about: "the gesture models' and the mark's test vectors, from the web's own code under node (ring, hold, trace, mark, dust)",
     tool: 'vectors/make-vectors.mjs',
     check: ['--check'],
     update: [],
