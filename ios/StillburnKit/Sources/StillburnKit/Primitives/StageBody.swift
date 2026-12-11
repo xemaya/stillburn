@@ -51,24 +51,43 @@ struct StageFrame: View {
         .overlay(alignment: .topLeading) { sheetLayer }
         .environment(\.drafts, drafts)
         .onChange(of: stage.sheet?.screen.id) { _, _ in
-            if let s = stage.sheet { lastSheet = s }
+            // The sheet that went is kept while it fades from its stamp; one cleared with no stamp is let go.
+            if let s = stage.sheet { lastSheet = s } else if lastSheet?.screen.leftAt == nil { lastSheet = nil }
         }
     }
 
     /// The sheet (map-look 2.9): over everything, fading in over .4 s; it fades out from its `leftAt`, which
     /// Stage.leaveSheet sets on the tap while the sheet still takes taps (the web's `in` class going), and closeSheet
-    /// 400 ms later.
+    /// 400 ms later. A sheet cleared with no `leftAt` is not drawn at all (SheetFade).
     @ViewBuilder private var sheetLayer: some View {
-        if let s = stage.sheet ?? lastSheet, s.screen.leftAt.map({ t < $0 + Tempo.sheet }) ?? true {
-            let open = stage.sheet === s
-            let k = s.screen.leftAt == nil ? Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
-                                           : 1 - Transition.rise(from: s.screen.leftAt, t: t, ms: Tempo.sheet)
+        if let s = stage.sheet ?? lastSheet, let k = SheetFade.opacity(s, open: stage.sheet === s, t: t) {
             ScreenView(stage: stage, screen: s.screen, t: t, sheet: s.kind)
                 .background(Palette.sheetGround)
                 .opacity(k)
-                .allowsHitTesting(open)
+                .allowsHitTesting(stage.sheet === s)
                 .accessibilityAddTraits(.isModal)
         }
+    }
+}
+
+/// The sheet's opacity at `t` (map-look 2.9), or nil where it is not drawn. In over .4 s from `enteredAt`; out over .4 s
+/// from `leftAt`, which Stage.leaveSheet stamps on the tap (the sheet still open, still taking taps) and closeSheet
+/// keeps. A sheet that is no longer open is drawn only while it fades from that stamp: one taken away with none
+/// (Stage.clear, on a restart or after Erase everything) is gone at once (the review of 2026-12-10, item 2: it stayed
+/// on screen, opaque and deaf, over the new launch).
+enum SheetFade {
+    static func opacity(_ s: SheetStage, open: Bool, t: Double) -> Double? {
+        if let left = s.screen.leftAt {
+            guard t < left + Tempo.sheet else { return nil }
+            return 1 - Transition.rise(from: left, t: t, ms: Tempo.sheet)
+        }
+        guard open else { return nil }
+        return Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
+    }
+
+    /// How much the open sheet covers at `t`, 0...1: the chrome drawn above the stage fades by it (items 6, 11).
+    static func cover(_ open: SheetStage?, t: Double) -> Double {
+        open.flatMap { opacity($0, open: true, t: t) } ?? 0
     }
 }
 

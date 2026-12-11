@@ -465,4 +465,32 @@ private final class LayoutStage {
         }
         #expect(bodies == 3)
     }
+
+    @Test func aSheetClearedWithoutLeavingIsNotDrawn() {
+        // Item 2: Erase everything (or a restart) clears the stage with the sheet up and no leftAt. The sheet is not
+        // drawn at any later moment; a sheet that leaves fades from its stamp, still open, then closed, then is gone.
+        let clock = VirtualClock()
+        let stage = Stage(clock: clock, record: false)
+        _ = stage.openSheet(.keeping)
+        guard let s = stage.sheet else { Issue.record("no sheet"); return }
+        let at = s.screen.enteredAt
+        #expect(SheetFade.opacity(s, open: true, t: at) == 0)
+        #expect(SheetFade.opacity(s, open: true, t: at + Tempo.sheet) == 1)
+        #expect(SheetFade.cover(stage.sheet, t: at + Tempo.sheet) == 1)
+        stage.clear()
+        for later in [0.0, 1, 400, 10_000] { #expect(SheetFade.opacity(s, open: false, t: at + Tempo.sheet + later) == nil) }
+        #expect(SheetFade.cover(stage.sheet, t: at + Tempo.sheet) == 0)
+
+        _ = stage.openSheet(.keeping)
+        guard let left = stage.sheet else { Issue.record("no second sheet"); return }
+        stage.leaveSheet()
+        guard let from = left.screen.leftAt else { Issue.record("no stamp"); return }
+        #expect(SheetFade.opacity(left, open: true, t: from) == 1)
+        let half = SheetFade.opacity(left, open: true, t: from + 200) ?? -1
+        #expect(half > 0 && half < 1)
+        stage.closeSheet()
+        #expect(left.screen.leftAt == from)
+        #expect((SheetFade.opacity(left, open: false, t: from + 200) ?? -1) == half)
+        #expect(SheetFade.opacity(left, open: false, t: from + Tempo.sheet) == nil)
+    }
 }
