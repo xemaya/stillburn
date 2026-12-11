@@ -107,14 +107,14 @@ const jsonl = (file) => readFile(file).split('\n').map((l) => l.trim()).filter((
 
 const parts = {};
 
-/** Every civil day 1900-2100: the lunar month table and, per day, mansion, special night and holiday. */
+/** Every civil day 1900-2100: the lunar month table and, per day, mansion, special night, holiday, weekday and guardian. */
 parts.calendar = () => {
   const raw = new Intl.DateTimeFormat('en-u-ca-chinese', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' });
   const days = range('1900-01-01', '2100-12-31');
   const months = []; // [firstDayIndex, lunarYear, month, leap, length]
   const day0 = [];
   const sym = 'abcdefghijklmnopqrstuvwxyzA'; // mansion index 0..26
-  let mansion = ''; let special = ''; let holiday = ''; let weekday = '';
+  let mansion = ''; let special = ''; let holiday = ''; let weekday = ''; let guardian = '';
   days.forEach((c, i) => {
     const p = raw.formatToParts(new Date(Date.UTC(c.y, c.m - 1, c.d, 4)));
     const get = (t) => p.find((x) => x.type === t)?.value;
@@ -129,6 +129,9 @@ parts.calendar = () => {
     special += SPECIAL_CODE[R.specialNight(c)];
     holiday += HOLIDAY_CODE[R.holidayOf(c)];
     weekday += R.weekdayOf(c);
+    const g = R.GUARDIAN_KEYS.indexOf(R.chartOf(c).guardian);
+    if (g < 0) throw new Error(`chartOf gives no guardian of GUARDIAN_KEYS on ${R.dayKey(c)}`);
+    guardian += g;
   });
   // The month table must rebuild lunarOf on every day: day = index - firstDayIndex + 1 (a raw day 0 is its own row).
   let row = 0;
@@ -146,11 +149,11 @@ parts.calendar = () => {
   const between = [['2026-12-10', '2026-12-10'], ['2026-12-10', '2026-12-17'], ['2026-12-17', '2026-12-10'], ['2026-03-01', '2026-03-31'], ['1900-01-01', '2100-12-31']]
     .map(([a, b]) => [a, b, R.daysBetween(day(a), day(b))]);
   write({
-    note: 'lunar dates as rules.js reads them (leap months as the month they repeat; a raw day 0 read as 1). months rows: [firstDayIndex, lunarYear (Gregorian year the lunar year began), month, leap, length]. mansion: one letter per day, a=cluster .. A=granary. special: - none, s sweetdew, d diamond, r still (rakshasa). holiday: - none, v valentine, g gathering, s solstice. weekday: 0 = Sunday. parseDayKey: [input, {y,m,d} | null]; addDays: [day, n, result]; daysBetween: [a, b, days]',
+    note: 'lunar dates as rules.js reads them (leap months as the month they repeat; a raw day 0 read as 1). months rows: [firstDayIndex, lunarYear (Gregorian year the lunar year began), month, leap, length]. mansion: one letter per day, a=cluster .. A=granary. special: - none, s sweetdew, d diamond, r still (rakshasa). holiday: - none, v valentine, g gathering, s solstice. weekday: 0 = Sunday. guardian: one digit per day, the place of chartOf(day).guardian in GUARDIAN_KEYS. parseDayKey: [input, {y,m,d} | null]; addDays: [day, n, result]; daysBetween: [a, b, days]',
     parseDayKey: parse, addDays: add, daysBetween: between,
     from: '1900-01-01', to: '2100-12-31', count: days.length,
     mansions: R.MANSIONS, guardianByBranch: Array.from({ length: 12 }, (_, b) => R.chartOf(days.find((c) => R.branchOf(c) === b)).guardian),
-    rawDayZero: day0, months, mansion, special, holiday, weekday,
+    rawDayZero: day0, months, mansion, special, holiday, weekday, guardian,
   });
 };
 
