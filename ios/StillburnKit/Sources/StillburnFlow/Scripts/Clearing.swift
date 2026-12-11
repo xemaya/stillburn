@@ -83,7 +83,7 @@ extension Flow {
         update(s, to: .seal(SealSpec(bija: bija, held: true, stamped: true)))
         stage.fx.post(.flare(item: paper.id, use: .stampSeal))
         try await wait(1200)
-        quietly(paper, .fadeTo(0.35), ms: 1000)
+        stage.style(paper, .fadeTo(0.35), ms: 1000)
     }
 
     // js: clearing.js#ACTS.untie 46bdd2ba
@@ -95,7 +95,7 @@ extension Flow {
         let hl = holdHint(el.main, hintText, delay: 1200)
         try await hold(knot, ms: 2400 * k, accumulate: true, hint: hl)
         hl.clear()
-        quietly(knot, .fadeTo(0), ms: 1200)
+        stage.style(knot, .fadeTo(0), ms: 1200)
         try await wait(1000)
         remove(knot)
     }
@@ -155,39 +155,8 @@ extension Flow {
         // The hold was done first: the rest are still pulled home, for 1500 ms at most.
         if (hit.progress?.value ?? 1) < 1 { try await wait(1500) }
         // The core grows to 2.8 (a style on the orb inside the item: no line).
-        quietly(hit, .done)
+        stage.set(hit, .done, logged: false)
         stage.fx.post(.flare(item: hit.id, use: .callBack))
         try await wait(1200)
-    }
-}
-
-// MARK: - What the web changes inside an item
-
-// The oracle writes a line for a class on an item and for a change of its signature, nothing else: a class on an
-// element inside an item, a style transition, an element appended inside another item. The views still need those
-// changes, so they go on the item without a line. LEAD REQUESTS C-2, C-3 and C-10 ask for them on Stage.
-
-extension Flow {
-    /// A class the web puts on an element inside the item (the seal in its holder, the ring's own name, the gathered
-    /// core): the item's flag, with its time, and no line. Adding it twice changes nothing.
-    func quietly(_ i: Item, _ f: Flag) {
-        guard i.flags[f] == nil else { return }
-        i.flags[f] = stage.clock.now
-    }
-
-    /// A style transition the web starts and does not wait for (the sealed paper dimming to .35, the knot fading): a
-    /// motion for the views, no line and no wait.
-    func quietly(_ i: Item, _ m: Motion, ms: StageMS) {
-        i.motion.append(MotionRun(motion: m, at: stage.clock.now, ms: ms))
-    }
-
-    /// An element the web appends inside another item (reading.js's big lot, in the ring's centre). The oracle sees
-    /// only the host's signature, so it is neither numbered nor written; the views draw it all the same (D's
-    /// `Bay.onRing` lays a large hexagram over the ring). Nil when the screen is gone.
-    func part(_ r: Region, _ c: Content) -> Item? {
-        guard let screen = stage.screens.last(where: { $0.id == r.screen }) else { return nil }
-        let item = Item(id: stage.nextID(), region: r, at: stage.clock.now, order: 0, content: c)
-        screen.items.append(item)
-        return item
     }
 }

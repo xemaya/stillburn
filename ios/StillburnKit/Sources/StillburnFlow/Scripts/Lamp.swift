@@ -246,7 +246,7 @@ extension Flow {
         try await hold(view.hit, ms: 2400, hint: hl)
         hl.clear()
         // The orb turns gold under its flicker: inside the item, and the flicker still names it, so no line.
-        quietly(view.hit, .gold)
+        stage.set(view.hit, .gold, logged: false)
         set(view.nights, .gold)
         stage.fx.post(.flare(item: view.hit.id, use: .gold))
         try await stage.vanish(regionItems(room.slot), ms: 400)
@@ -269,7 +269,7 @@ extension Flow {
         let vs = SealSpec(bija: bija, small: true, vow: true)
         update(view.hit, to: .orb(.flicker, vowSeal: vs))
         update(view.hit, to: .orb(.gold, vowSeal: vs))
-        quietly(view.hit, .away)
+        stage.set(view.hit, .away, logged: false)
         try await wait(1100)
         // Stamped: the view's state, no line.
         update(view.hit, to: .orb(.gold, vowSeal: SealSpec(bija: bija, small: true, vow: true, stamped: true)))
