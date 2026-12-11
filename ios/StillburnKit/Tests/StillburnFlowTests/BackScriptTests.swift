@@ -35,12 +35,18 @@ private let f02Told = "SENTINEL-TOLD the matter in her words"
 /// F02's first night from the sky to the lamp at rest, on walk `id`'s tape (F02, or a walk whose first launch is
 /// F02's): the world it ran in, and the reading. The restate hands out the matter's id (<id:2>), so the reading and the
 /// lamp send it as the web did; the asking screens' requests between them are not the back's.
-func f02FirstNight(_ h: Harness, _ id: String) async throws -> (BackWorld, StoredReading?) {
+func f02FirstNight(_ h: Harness, _ id: String, door: Door = .love, shadow: ShadowKey = .left,
+                   object: WarmObject = .lamp) async throws -> (BackWorld, StoredReading?) {
     let walk = try Walk.load(id)
     let sealed = try #require(DayKey(String(walk.start.prefix(10))))
     let world = try await BackWorld.make(h, walk, keep: { i, _ in i == 16 || (21...26).contains(i) }) { api in
-        _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: sealed))
+        _ = try await api.restate(RestateRequest(door: door, shadow: shadow, text: f02Told, today: sealed))
     }
+    // The tap on the sealed matter's screen that sends the reading: where the back's part starts.
+    let golden = try walk.golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+    let sent = try #require(golden.firstIndex { $0.contains("  api POST /api/reading ") })
+    let tapped = try #require(golden[..<sent].last { $0.hasSuffix("  tap") })
+    let start = try #require(Double(tapped.split(separator: " ")[0]))
     let birth = try #require(DayKey("1994-03-02"))
     let (natal, guardian) = Rules.chartOf(birth: birth)
     let chart = Chart(birth: birth, natal: natal, guardian: guardian)
@@ -52,9 +58,9 @@ func f02FirstNight(_ h: Harness, _ id: String) async throws -> (BackWorld, Store
     await h.run { () async throws in
         // The sealed matter's screen, which fades for 560 ms when the sky comes (asking.js confirm, then main.js).
         _ = try await h.stage.screen()
-        try await h.stage.wait(109136)
-        let warm = Warm(bucket: .long, ms: 4200, object: .lamp, first: nil, switched: false)
-        let out = try await world.flow.turnAndRead(chart: chart, warm: warm, door: .love, shadow: .left, text: f02Told, line: f02Line,
+        try await h.stage.wait(start)
+        let warm = Warm(bucket: .long, ms: 4200, object: object, first: nil, switched: false)
+        let out = try await world.flow.turnAndRead(chart: chart, warm: warm, door: door, shadow: shadow, text: f02Told, line: f02Line,
                                                    plan: .plain, matter: TapeAPI.uuid(2), sealed: sealed, ai: true)
         guard case .reading(let rd) = out else { return }
         read.value = rd
@@ -62,6 +68,37 @@ func f02FirstNight(_ h: Harness, _ id: String) async throws -> (BackWorld, Store
         try await world.flow.firstLamp(reading: rd, warm: warm)
     }
     return (world, read.value)
+}
+
+struct ActCase: Sendable, CustomTestStringConvertible {
+    let walk: String
+    let door: Door
+    let shadow: ShadowKey
+    let object: WarmObject
+    let remedy: Remedy
+    var testDescription: String { "\(walk) \(remedy)" }
+}
+
+/// F17, each remedy act: from the sky to the first lamp at rest, the act the object she took foretells (or the
+/// shadow's first), with the hold, the one touch, the swipe or the gather the walk policy gives it.
+@Test(arguments: [
+    ActCase(walk: "F17a", door: .work, shadow: .above, object: .paper, remedy: .burn),
+    ActCase(walk: "F17b", door: .work, shadow: .above, object: .key, remedy: .seal),
+    ActCase(walk: "F17c", door: .love, shadow: .left, object: .thread, remedy: .untie),
+    ActCase(walk: "F17d", door: .work, shadow: .season, object: .lamp, remedy: .lamp),
+    ActCase(walk: "F17e", door: .love, shadow: .left, object: .key, remedy: .sendoff),
+    ActCase(walk: "F17f", door: .myself, shadow: .fear, object: .key, remedy: .callback),
+])
+func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
+    let h = Harness()
+    let (world, read) = try await f02FirstNight(h, c.walk, door: c.door, shadow: c.shadow, object: c.object)
+    #expect(read?.remedy == c.remedy)
+    #expect(world.api.failures.isEmpty, "\(world.api.failures)")
+    let golden = try Walk.load(c.walk).golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+    let from = try #require(golden.first { $0.hasSuffix("  screen centred") && golden.contains($0) && $0 > "" && golden.firstIndex(of: $0)! > golden.firstIndex { $0.contains("  api POST /api/reading ") }! })
+    let want = try goldenLines(c.walk, from: from, through: "  park", api: true)
+    let got = pendingLamp(Array(h.lines.drop { $0 != from })).map(asTheWebSigns)
+    #expect(want.count > 60 && got == want, "\(firstDifference(got, want))")
 }
 
 /// N02, the second night: worse, so the send-off again, a few words given to the lamp, the lamp tended, and rest. The
@@ -288,6 +325,8 @@ func policyReply(_ p: Prompt, ring: Double = 1.2, natal: Int = 0) -> (Reply, Sta
     case .ring: return (.velocity(degPerMs: ring, releaseDeg: RingSpin.angle(for: natal)), p.at + 1000)
     case .swipe: return (.done, p.at + 600 + 16 * 8)
     case .hold(_, let ms, _): return (.held([ms + 50]), p.at + 600 + 16 * (ms / 16).rounded(.up))
+    // back.mjs: held to the end of the hold, the lights not all home.
+    case .gather(_, let ms): return (.done, p.at + 600 + 16 * (ms / 16).rounded(.up))
     default: return nil
     }
 }
@@ -295,7 +334,12 @@ func policyReply(_ p: Prompt, ring: Double = 1.2, natal: Int = 0) -> (Reply, Sta
 /// The presses before a reply (policy/index.mjs): one press at +600.
 func policyEvents(_ p: Prompt) -> [(GestureEvent, StageMS)] {
     switch p.ask {
-    case .swipe, .hold: return [(.down, p.at + 600)]
+    case .swipe: return [(.down, p.at + 600)]
+    // ui.js hold: a progress each frame until the frame where it is done (the reply's).
+    case .hold(_, let ms, _):
+        let frames = Int((ms / 16).rounded(.up))
+        return [(.down, p.at + 600)] + (1..<max(1, frames)).map { k in (.progress(16 * Double(k) / ms), p.at + 600 + 16 * Double(k)) }
+    case .gather: return [(.down, p.at + 600), (.progress(0), p.at + 616)]
     default: return []
     }
 }
@@ -383,6 +427,12 @@ final class BackWorld {
 /// gift's words a `div.giftline` each. A no-op once the lead's changes land.
 func asTheWebSigns(_ line: String) -> String {
     var s = line.replacingOccurrences(of: "  + p.bychart ", with: "  + div.meta ")
+    // LEAD REQUEST 6: the clearing's seal sits in a holder of its own; LEAD REQUEST 7: the lights are `div.gather`
+    // with the orb inside.
+    if let r = s.range(of: "  + div.seal \""), s.hasSuffix("\"") {
+        s = String(s[..<r.lowerBound]) + "  + div [div.seal \"" + String(s[r.upperBound...]) + "]"
+    }
+    s = s.replacingOccurrences(of: "  + div.lights n=70", with: "  + div.gather [div.orb]")
     // C-19: the gift box is one item on the web, the field with its note and its two buttons.
     if s.hasSuffix("  + input max=90") {
         s = s.replacingOccurrences(of: "  + input max=90",
