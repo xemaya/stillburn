@@ -38,6 +38,7 @@ struct StageFrame: View {
             }
         }
         .frame(width: m.width, height: m.height, alignment: .topLeading)
+        .sceneFlights(stage: stage, t: t)          // E: FX/Flights.swift, the seal act's flight from the items' frames
         .overlayPreferenceValue(ItemBoundsKey.self) { bounds in
             GeometryReader { proxy in
                 ZStack {

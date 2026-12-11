@@ -1,15 +1,104 @@
-// PaperView (E; architecture.md 3.12): the paper that burns (map-look 3.15, 3.16). S0 stub (S0 review D1, E1):
-// ItemView calls it with (stage:item:t:); it draws the Placeholder until E writes it.
+// PaperView (E; architecture.md 3.12, map-look 3.16): her line on a sheet of paper: at most 330 wide, padding 24 x 22,
+// radius 6, a 1 pt paper@.3 border on paper@.045, Cormorant 22 / 1.35 (D's TextRole.paperLine, CSS line boxes),
+// centred.
+//
+// What it reads: the content (lines, one per line); the burn (BurnAct: the hold's progress cuts the paper away from
+// the bottom up); the send-off (SendoffAct: dragged up with her finger, then `away` or a `fly` motion flies it off);
+// `fadeTo` motions (the seal act's .35; the seal flying onto it is the flights layer's, FX/Flights). Answers `hold`
+// (the burn) and `swipe` (the send-off: past 70 pt it goes; let go early and it snaps back). Her words:
+// privacySensitive.
 
 import SwiftUI
 import StillburnFlow
 
-struct PaperView: View {
+struct PaperView: View, GestureScene {
+    static let gestures = ["hold", "swipe"]
+
     let stage: Stage
     let item: Item
     let t: StageMS
+    @Environment(\.metrics) private var metrics
+    @State private var y0: Double?
+    @State private var drag: Double?
+    @State private var sent: PromptID?
 
     var body: some View {
-        Placeholder(stage: stage, item: item, t: t)
+        var lines: [String] = []
+        if case .paper(let p) = item.content { lines = p.lines }
+        let burn = BurnAct.burned(item, stage: stage, t: t)
+        let send = SendoffAct.pose(stage: stage, item: item, t: t, live: drag, screenHeight: metrics.height)
+        return PaperFace(lines: lines)
+            .mask {
+                GeometryReader { g in
+                    Rectangle().frame(width: g.size.width, height: g.size.height * (1 - burn))
+                }
+            }
+            .opacity(MotionLook.opacity(item, t: t))
+            .rotationEffect(.degrees(send.degrees))
+            .scaleEffect(send.scale)
+            .offset(y: send.dy)
+            .opacity(send.opacity)
+            .contentShape(Rectangle())
+            .holdGesture(stage: stage, item: item)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in swipe(v) }
+                    .onEnded { _ in swipeEnded() },
+                including: swipePrompt == nil ? .subviews : .all)
+            .gestureAccess(stage: stage, item: item, t: t)
+    }
+
+    private var swipePrompt: Prompt? {
+        guard let p = stage.prompt(for: item), case .swipe = p.ask, stage.clock.now >= p.armAt, sent != p.id else { return nil }
+        return p
+    }
+
+    /// clearing.js sendoff: the paper follows her finger up (never down); past the line it goes.
+    private func swipe(_ v: DragGesture.Value) {
+        guard let p = swipePrompt, case .swipe(_, let past) = p.ask else { return }
+        let line = Double(past)
+        if y0 == nil {
+            y0 = v.startLocation.y
+            stage.press(p.id, .down)
+            if stage.clock.pace.holdsAreTaps { return finish(p) }
+        }
+        let dy = min(0, v.location.y - (y0 ?? v.location.y))
+        drag = dy
+        // Below 1: a full progress would read as a finished burn once the prompt has closed.
+        stage.press(p.id, .progress(min(0.99, -dy / line)))
+        if dy < -line { finish(p) }
+    }
+
+    private func finish(_ p: Prompt) {
+        sent = p.id
+        stage.answer(p.id, .done)
+    }
+
+    private func swipeEnded() {
+        if let p = swipePrompt {
+            drag = nil
+            stage.press(p.id, .progress(0))
+            stage.press(p.id, .up)
+        }
+        y0 = nil
+    }
+}
+
+/// The paper and its words.
+struct PaperFace: View {
+    let lines: [String]
+
+    var body: some View {
+        Text(verbatim: lines.joined(separator: "\n"))
+            .role(.paperLine)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Palette.pearl)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 25)      // 24 and the 1 pt border
+            .padding(.horizontal, 23)    // 22 and the 1 pt border
+            .background(RoundedRectangle(cornerRadius: 6).fill(Palette.paper.opacity(0.045)))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.paper.opacity(0.3), lineWidth: 1))
+            .frame(maxWidth: 330)
+            .privacySensitive()
     }
 }

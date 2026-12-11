@@ -232,6 +232,41 @@ if options.catalog || options.specimens {
     }
 }
 
+// MARK: The acts
+
+// E's tests (ParticlesTests, MarkImageTests; `swift test` runs before this in test.sh) draw every act at its start,
+// halfway and its end, and the kept mark, into <out>/acts/ at the pro size. They are checked here as the other frames
+// are (the yellow, Vision's Han glyphs) and laid on a contact sheet in the web's order. This run never clears them.
+if options.catalog {
+    let acts = out.appendingPathComponent("acts")
+    let order = ["burn", "seal", "untie", "lamp", "sendoff", "callback"]
+    func key(_ file: String) -> (Int, Int) {
+        let name = String(file.dropLast(4))
+        let act = String(name[..<(name.lastIndex(of: "-") ?? name.endIndex)])
+        return (order.firstIndex(of: act) ?? order.count, Int(name.split(separator: "-").last ?? "") ?? 0)
+    }
+    let files = ((try? fm.contentsOfDirectory(atPath: acts.path)) ?? [])
+        .filter { $0.hasSuffix(".png") && $0 != "sheet.png" && $0 != "mark.png" }
+        .sorted { key($0) < key($1) }
+    var cells: [ContactSheet.Cell] = []
+    for file in files {
+        guard let img = PNG.read(acts.appendingPathComponent(file)) else { continue }
+        checks.yellow("acts/\(file)", img)
+        if options.ocr != .none {
+            for h in OCR.han(in: img) { checks.ocr.append(Finding(frame: "acts/\(file)", what: h)) }
+        }
+        cells.append(ContactSheet.Cell(id: cells.count + 1, image: img, caption: String(file.dropLast(4))))
+    }
+    if let sheet = ContactSheet.make(cells, size: .pro, title: "acts · pro · base (E's tests)") {
+        try PNG.write(sheet, to: acts.appendingPathComponent("sheet.png"))
+        gallery.sheets.append(("acts/sheet.png", "acts pro base"))
+    }
+    if fm.fileExists(atPath: acts.appendingPathComponent("mark.png").path) {
+        gallery.sheets.append(("acts/mark.png", "the kept mark"))
+    }
+    say("StillburnSnapshots: acts: \(cells.count) frames from the tests" + (cells.isEmpty ? " (run swift test first)" : ""))
+}
+
 try checks.write(to: out)
 gallery.summary = checks.summary
 try gallery.html().write(to: out.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)

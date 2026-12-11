@@ -1,0 +1,30 @@
+{
+ "about": "markOf for birth 1994-03-02, sealed 2026-12-10, plan \"for tomorrow\" (inputs of .work-flow-back/mark-edge.mjs)",
+ "birth": "1994-03-02",
+ "sealed": "2026-12-10",
+ "plan": {
+  "route": "knot",
+  "act": null,
+  "occasion": true,
+  "occasionInDays": 1
+ },
+ "glyph": {
+  "bija": "ह्रीः",
+  "lines": [
+   0,
+   1,
+   0,
+   1,
+   0,
+   0
+  ],
+  "moving": 2,
+  "natal": 15,
+  "label": "For tomorrow",
+  "day": "2026-12-11",
+  "stamp": "Friday · Dec 11"
+ },
+ "guardian": "amitabha",
+ "mansionName": "The Heart",
+ "bijaFromCopy": "ह्रीः"
+}

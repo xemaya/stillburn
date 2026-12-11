@@ -1,0 +1,5 @@
+{
+ "about": "opening.js inviteGuardian(): a touch opens the nearest unopened eye within this many points; the close-up zoom.",
+ "within": 64,
+ "zoom": 2.8
+}
