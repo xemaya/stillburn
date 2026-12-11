@@ -15,6 +15,7 @@ struct ButtonsView: View {
     @Environment(\.metrics) private var m
     @Environment(\.place) private var place
     @Environment(\.drafts) private var drafts
+    @Environment(\.stageActions) private var actions
     @State private var sharing: Sharing?
 
     struct Sharing: Equatable {
@@ -68,6 +69,11 @@ struct ButtonsView: View {
             case .clicked: stage.answer(p.id, .done)
             default: stage.answer(p.id, .index(p.buttons.firstIndex(of: ref) ?? 0))
             }
+            return
+        }
+        // No prompt owns it: a button tagged to open a sheet goes to the chrome (the resting lamp's mark again).
+        if spec.opens == .mark {
+            actions.openMark()
             return
         }
         guard let s = bound else { return }

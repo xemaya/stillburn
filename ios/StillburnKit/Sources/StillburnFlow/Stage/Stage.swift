@@ -16,8 +16,11 @@ import StillburnRules
     /// The sheet's own screen of items (R7).
     public internal(set) var sheet: SheetStage?
     /// View-only, never in a transcript (R19): when the "no person on the other side" line became due (the first
-    /// screen of each night; again after three hours in one sitting). The chrome draws it until the next answer.
-    public internal(set) var disclosureAt: StageMS?
+    /// screen of each night; again after three hours in one sitting), raised only through `raiseDisclosure()`.
+    public private(set) var disclosureAt: StageMS?
+    /// When the line ended: her first answer to a prompt opened at or after the raise (`answer`). The chrome fades the
+    /// line out from here. Nil while it is up (the review of 2026-12-10: nothing ended it before).
+    public private(set) var disclosureEnd: StageMS?
     @ObservationIgnored public let fx: FXQueue
     @ObservationIgnored public private(set) var transcript: Transcript?
     /// The walk runner plans answers here.
@@ -65,10 +68,19 @@ import StillburnRules
         open.kind = kind
     }
 
+    /// The sheet starts to leave (keeping.js close() and mark.js: `sheet.classList.remove('in')`, then the node is
+    /// removed 400 ms later): the views fade it from now, and it still takes taps until `closeSheet` removes it, as on the
+    /// web. No line: the oracle writes `sheet close` when the node goes, and nothing for the `in` class (the review of
+    /// 2026-12-10: the sheet stood still for 400 ms, then faded).
+    public func leaveSheet() {
+        guard let open = sheet, open.screen.leftAt == nil else { return }
+        open.screen.leftAt = clock.now
+    }
+
     public func closeSheet() {
         guard let open = sheet else { return }
         for p in prompts where p.sheet { waiters[p.id]?.settle(.failure(CancellationError())) }
-        open.screen.leftAt = clock.now
+        open.screen.leftAt = open.screen.leftAt ?? clock.now
         sheet = nil
         log("sheet close")
     }
@@ -365,7 +377,17 @@ import StillburnRules
         guard let p = prompts.first(where: { $0.id == id }), let w = waiters[id] else { return }
         if case .parked = p.ask { return }
         log(Self.answerLine(p, r))
+        // The no-person line ends at her first answer to a prompt opened at or after its raise. An answer to a prompt
+        // that was already open leaves a line raised meanwhile (the three-hour one) up until the next.
+        if let at = disclosureAt, disclosureEnd == nil, p.at >= at { disclosureEnd = clock.now }
         w.settle(.success(r))
+    }
+
+    /// Raises the no-person line (R19): a later night's first screen, the vow's return, and FlowHost after three hours
+    /// in one sitting. View-only: nothing is logged.
+    public func raiseDisclosure() {
+        disclosureAt = clock.now
+        disclosureEnd = nil
     }
 
     /// The open prompt an item answers, if any.
@@ -394,6 +416,7 @@ import StillburnRules
         prompts = []
         sheet = nil
         disclosureAt = nil
+        disclosureEnd = nil
         items = [:]
     }
 

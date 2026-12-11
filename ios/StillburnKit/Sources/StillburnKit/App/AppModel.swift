@@ -54,6 +54,10 @@ import StillburnFlow
     /// The chrome's menu entry -> host.openMenu()
     public func openMenu() { host.openMenu() }
 
+    /// The resting lamp's mark again (a button tagged `opens: .mark`) -> host.openMark(); nothing when the lamp gave no
+    /// mark, or while another sheet is open.
+    public func openMark() { _ = host.openMark() }
+
     /// A link no script waits on (help lines, links) -> host.services.links.open (S0 review D2).
     public func open(_ t: LinkTarget) { host.services.links.open(t) }
 
@@ -72,6 +76,7 @@ import StillburnFlow
     public var actions: StageActions {
         StageActions(openMenu: { [weak self] in self?.openMenu() },
                      open: { [weak self] t in self?.open(t) },
-                     buy: { [weak self] p in await self?.buy(p) ?? .cancelled })
+                     buy: { [weak self] p in await self?.buy(p) ?? .cancelled },
+                     openMark: { [weak self] in self?.openMark() })
     }
 }

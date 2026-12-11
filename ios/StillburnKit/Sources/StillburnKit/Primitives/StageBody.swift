@@ -55,12 +55,14 @@ struct StageFrame: View {
         }
     }
 
-    /// The sheet (map-look 2.9): over everything, fading in over .4 s; once closed it fades out from its `leftAt`.
+    /// The sheet (map-look 2.9): over everything, fading in over .4 s; it fades out from its `leftAt`, which
+    /// Stage.leaveSheet sets on the tap while the sheet still takes taps (the web's `in` class going), and closeSheet
+    /// 400 ms later.
     @ViewBuilder private var sheetLayer: some View {
         if let s = stage.sheet ?? lastSheet, s.screen.leftAt.map({ t < $0 + Tempo.sheet }) ?? true {
             let open = stage.sheet === s
-            let k = open ? Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
-                         : 1 - Transition.rise(from: s.screen.leftAt, t: t, ms: Tempo.sheet)
+            let k = s.screen.leftAt == nil ? Transition.rise(from: s.screen.enteredAt, t: t, ms: Tempo.sheet)
+                                           : 1 - Transition.rise(from: s.screen.leftAt, t: t, ms: Tempo.sheet)
             ScreenView(stage: stage, screen: s.screen, t: t, sheet: s.kind)
                 .background(Palette.sheetGround)
                 .opacity(k)

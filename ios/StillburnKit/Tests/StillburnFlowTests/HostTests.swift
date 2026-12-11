@@ -486,7 +486,7 @@ func said(_ stage: Stage) -> [String] {
     #expect(stage.disclosureAt == nil, "S0's boot raises none")
     rig.tick("19:00")
     // A script raises it on a night's first screen; the host sees it at its next tick.
-    stage.disclosureAt = stage.clock.now
+    stage.raiseDisclosure()
     let byScript = stage.disclosureAt
     rig.tick("19:01")
     rig.tick("21:30")
@@ -495,6 +495,7 @@ func said(_ stage: Stage) -> [String] {
     rig.tick("22:01")
     let raised = stage.disclosureAt
     #expect(raised != byScript && raised == stage.clock.now, "three hours since the last one: raised again")
+    #expect(stage.disclosureEnd == nil, "a raise starts the line again")
     await rig.pass(1000)
     rig.tick("01:00")
     #expect(stage.disclosureAt == raised)

@@ -384,3 +384,64 @@ import StillburnTestSupport
         """)
     #expect(Transcript.masked("     0  + p.voice \"Hi.\"\n") == "     0  + p.voice \"\u{2026}\"\n")
 }
+
+// THE REVIEW OF 2026-12-10 (the C and D merges): the sheet starts to leave on the tap, the no-person line ends at her
+// first answer after its raise, and a button's sheet tag stays out of its signature.
+
+@Test func aSheetStartsToLeaveOnTheTapAndIsWrittenClosedWhenItGoes() async throws {
+    let h = Harness()
+    let r = await h.run { () async throws -> [StageMS?] in
+        _ = try await h.stage.screen()
+        let sheet = h.stage.openSheet(.keeping)
+        try await h.stage.wait(500)
+        h.stage.leaveSheet()
+        let left = sheet.leftAt
+        try await h.stage.wait(100)
+        h.stage.leaveSheet()
+        let again = sheet.leftAt
+        try await h.stage.wait(300)
+        h.stage.closeSheet()
+        return [left, again, sheet.leftAt]
+    }
+    let stamps = try #require(r).get()
+    let left = try #require(stamps[0])
+    #expect(stamps[1] == left, "leaving twice changes nothing")
+    #expect(stamps[2] == left, "closeSheet keeps the leave's stamp, so the fade runs on from the tap")
+    let sheetLines = h.lines.filter { $0.contains("sheet") }
+    #expect(sheetLines.count == 2, "the leave writes no line: \(sheetLines)")
+    #expect(sheetLines.last == "\(Int(left + 400))  sheet close")
+}
+
+@Test func theNoPersonLineEndsAtTheFirstAnswerToAPromptOpenedAfterItsRaise() async throws {
+    let h = Harness()
+    h.replies = { p in (.index(0), p.at + 300) }
+    let r = await h.run { () async throws -> [Bool] in
+        let s = try await h.stage.screen()
+        let a = h.stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "a")])))
+        // Raised while a prompt is already open: answering that prompt leaves it up.
+        let raiseAt = h.clock.now + 100
+        h.clock.schedule(at: raiseAt) { h.stage.raiseDisclosure() }
+        _ = try await h.stage.choose([(a.button(0), 0)])
+        let upAfterTheOlder = h.stage.disclosureAt == raiseAt && h.stage.disclosureEnd == nil
+        // The first answer to a prompt opened after the raise ends it.
+        let b = h.stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "b")])))
+        let opened = h.clock.now
+        _ = try await h.stage.choose([(b.button(0), 0)])
+        let ended = h.stage.disclosureEnd.map { $0 >= opened } ?? false
+        // A new raise starts it again.
+        h.stage.raiseDisclosure()
+        let upAgain = h.stage.disclosureEnd == nil && h.stage.disclosureAt == h.clock.now
+        return [upAfterTheOlder, ended, upAgain]
+    }
+    #expect(try #require(r).get() == [true, true, true])
+    h.stage.clear()
+    #expect(h.stage.disclosureAt == nil && h.stage.disclosureEnd == nil)
+    #expect(!h.lines.contains { $0.contains("disclos") }, "view-only: nothing is logged")
+}
+
+@Test func aButtonsSheetTagStaysOutOfItsSignature() {
+    let plain = Content.buttons(ButtonGroup(buttons: [ButtonSpec(label: "Your mark for today", quiet: true)]))
+    let tagged = Content.buttons(ButtonGroup(buttons: [ButtonSpec(label: "Your mark for today", quiet: true, opens: .mark)]))
+    #expect(plain.signature == tagged.signature)
+    #expect(plain != tagged, "the views still see the tag")
+}

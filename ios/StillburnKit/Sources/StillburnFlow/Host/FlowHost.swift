@@ -267,7 +267,7 @@ public final class FlowHost {
         }
         let since = max(sittingSince, disclosedAt ?? sittingSince)
         guard now.timeIntervalSince(since) >= Self.sitting else { return }
-        stage.disclosureAt = stage.clock.now
+        stage.raiseDisclosure()
         seenDisclosure = stage.disclosureAt
         disclosedAt = now
     }

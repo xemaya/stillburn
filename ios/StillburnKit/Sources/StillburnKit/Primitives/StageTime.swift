@@ -60,12 +60,15 @@ public struct StageActions {
     public var openMenu: () -> Void
     public var open: (LinkTarget) -> Void
     public var buy: (ProductID) async -> BuyOutcome
+    /// A button tagged `opens: .mark` with no prompt of its own: the resting lamp's mark again (FlowHost.openMark).
+    public var openMark: () -> Void
 
     public init(openMenu: @escaping () -> Void = {}, open: @escaping (LinkTarget) -> Void = { _ in },
-                buy: @escaping (ProductID) async -> BuyOutcome = { _ in .cancelled }) {
+                buy: @escaping (ProductID) async -> BuyOutcome = { _ in .cancelled }, openMark: @escaping () -> Void = {}) {
         self.openMenu = openMenu
         self.open = open
         self.buy = buy
+        self.openMark = openMark
     }
 }
 

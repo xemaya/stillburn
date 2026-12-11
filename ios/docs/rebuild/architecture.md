@@ -817,11 +817,15 @@ The rules:
     public private(set) var prompts: [Prompt]
     public internal(set) var sheet: SheetStage?                            // the sheet's own screen of items (R7)
     /// View-only, never in a transcript (R19): when the "no person on the other side" line became due (the first
-    /// screen of each night; again after three hours in one sitting). The chrome draws it until the next answer.
-    public internal(set) var disclosureAt: StageMS?
+    /// screen of each night; again after three hours in one sitting), and when it ended: her first answer to a prompt
+    /// opened at or after the raise (stamped by `answer`). The chrome draws it between the two, then fades it out.
+    public private(set) var disclosureAt: StageMS?
+    public private(set) var disclosureEnd: StageMS?
+    public func raiseDisclosure()                                          // the only way to raise it; clears the end
     public func openSheet(_ kind: Sheet) -> Screen                         // keeping.js view(); prompts inside are tagged sheet
     public func setSheetLook(_ kind: Sheet)                                // a class on the sheet itself (noticeView): no line
-    public func closeSheet()
+    public func leaveSheet()                                               // the `in` class goes: the fade starts, no line
+    public func closeSheet()                                               // the node goes, 400 ms later: `sheet close`
     @ObservationIgnored public let fx: FXQueue
     @ObservationIgnored public private(set) var transcript: Transcript?
     @ObservationIgnored public var onPrompt: ((Prompt) -> Void)?           // the walk runner plans answers here
@@ -1107,6 +1111,7 @@ public final class FlowHost {
     public func dayTick()                                  // wall-clock check while active: the 04:00 turn, the three-hour
                                                            // disclosure (R19). The app's timer calls it; walks send `tick`
     public func openMenu()                                 // -> Flow.openKeeping()
+    public func openMark() -> Spawned<Void>?               // the resting lamp's mark again -> Flow.showMark (nil: no mark)
 }
 ```
 
@@ -1264,6 +1269,7 @@ that tells a 401 from other failures, and the bootstrap rejoins only on a 401. U
     public let host: FlowHost
     public func onScenePhase(_ phase: ScenePhase)          // -> host.scene(.active / .inactive / .background)
     public func openMenu()                                 // chrome menu entry -> host.openMenu()
+    public func openMark()                                 // a button tagged `opens: .mark` -> host.openMark()
 }
 public struct StillburnRoot: View { public init(model: AppModel) }  // also bridges the system settings into \.access
 public struct StageView: View { public init(stage: Stage) }         // reads \.metrics, \.stageTime, \.access, \.renderMode
@@ -1316,7 +1322,7 @@ public enum A11yReplies { public static func reply(for ask: Ask, at t: StageMS) 
 public struct ShareSheet: View { public init(png: Data, done: @escaping (Bool) -> Void) }
 ```
 
-Gestures: every gesture view has an accessibility action that sends the same `Reply` (`hold-a11y`), taken from `A11yReplies`. Views never call the API or the stores. They only call `stage.answer(_:_:)` and `AppModel.openMenu()`.
+Gestures: every gesture view has an accessibility action that sends the same `Reply` (`hold-a11y`), taken from `A11yReplies`. Views never call the API or the stores. They only call `stage.answer(_:_:)` and the four `StageActions` (`\.stageActions`: `openMenu`, `open`, `buy`, and `openMark`, for a button tagged `opens: .mark` that no prompt owns; the review of 2026-12-10).
 
 Rules for every Kit view (R12):
 - Staged copy is drawn with `Text(verbatim:)` or a `String` value. A literal `Text("…")` is a localisation key that
@@ -1736,7 +1742,7 @@ Web golden unless marked **ios**.
 | F10 | Route `when`, one walk per `Act` (5) |
 | F11 | Route `between`: their birthday given; "I don't" → knot |
 | F12 | Occasion at 0, 1, 2, 6, 7 and 30 days |
-| F13 | Reading late (17 s) → the phone's own reading; reading 500 → the phone's own reading |
+| F13 | F13a: the reading answers after 17 s, which is still inside the 16 s wait (it starts once the sky has turned), so the model's reading is used; the late path itself is ClockTests' reading race. F13b: reading 500 → the phone's own reading |
 | F14 | Balance 0: the doors note, the paywall's packs, "Not now" → sanctuary → bring something. The web golden stops short of buying: the web has no App Store (its preview gift button and notes are not in the app, `storekit-shop`), so buying is P01 (R4). Today's web keeps the lamp on the phone after a 402; the **ios** variant F14b covers `paywall-402` |
 | F15 | The gate under the invite policy: wrong code, 429, right code |
 | F16 **ios** | Under 18 by days (`age-day`), including a 29 February birth |
@@ -1914,7 +1920,7 @@ View-only deviations never reach a transcript.
 | `menu-everywhere` (view) | The menu entry in the chrome on every screen after the first run (E12) | Review 4.3 / 5.1.1 | Chrome (D) |
 | `hold-a11y` (view) | Every hold and gesture has an accessibility action | Accessibility | E; the mapping is `A11yReplies`, unit-tested (R10) |
 | `privacy-cover` (view) | The ground covers the stage while the app is not active; her words carry `.privacySensitive()` | E3 | `FlowHost.covered` (C), `PrivacyCover`, fields (D) |
-| `disclosure` (view) | A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording `COPY-PENDING` (Q13, D8). Drawn by the chrome from `stage.disclosureAt`, so goldens stay the web's | map-requirements 2.3 (state laws on companion chatbots; doc 14 §6.3 #2; doc 12 §9) | `Native.swift` raises it at `nightly` (B), the three-hour timer (C, `FlowHost`), the line (D, Chrome); walk N17 (R19) |
+| `disclosure` (view) | A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording `COPY-PENDING` (Q13, D8). Drawn by the chrome from `stage.disclosureAt` until `stage.disclosureEnd` (her first answer to a prompt opened after the raise), so goldens stay the web's | map-requirements 2.3 (state laws on companion chatbots; doc 14 §6.3 #2; doc 12 §9) | `Native.swift` raises it at `nightly` (B), the three-hour timer (C, `FlowHost`), the line (D, Chrome); walk N17 (R19) |
 | web-first items | About (D4, Q5), Report (D9, Q14, S10), the Lamps page and "Set this lamp down" (D4, Q5, S9), changing the birth date (D27, Q39), the account code (D28, Q40), Apple's refund link (E15) are not in the web. Each comes from `copy.js` and keeping.js once the user adds it there, and is ported like any script; only if one must be native-only does it become a `Native.swift` function on `SheetStage` with an `.ios` golden. `LinkTarget.refund` already exists | Product decisions pending | B, D (R19) |
 | `keyboard-lift` (view) | The lamp room and the telling screen keep their buttons above the keyboard | map-look 7.5 | D |
 | `oracle-gap` | A walk whose gesture the shim cannot drive (listed per walk) | Tooling | B |

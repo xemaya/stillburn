@@ -176,9 +176,9 @@
     },
     {
       "id": "disclosure",
-      "what": "A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording COPY-PENDING (Q13, D8). Drawn by the chrome from stage.disclosureAt, so goldens stay the web's.",
+      "what": "A line saying no person is on the other side, on the first screen of each night, and again after three hours in one sitting; wording COPY-PENDING (Q13, D8). Drawn by the chrome from stage.disclosureAt until stage.disclosureEnd (her first answer to a prompt opened after the raise), so goldens stay the web's.",
       "why": "map-requirements 2.3 (state laws on companion chatbots; doc 14 6.3 #2; doc 12 9).",
-      "where": "Native.swift raises it at nightly (B), the three-hour timer (C, FlowHost), the line (D, Chrome); walk N17 (R19)",
+      "where": "Stage.raiseDisclosure at nightly and returnVow (C, Lamp.swift) and by the three-hour timer (FlowHost); Stage.answer ends it; the line (D, Chrome); walk N17 (R19)",
       "kind": "view",
       "transcript": false,
       "walks": ["N17"],

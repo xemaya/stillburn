@@ -1220,7 +1220,7 @@ Every walk runs in both runners (web golden vs Swift); nights run as `advance` l
 | F07 / F08 | crisis caught locally -> crisis -> "I'm safe" -> doors / crisis from `restate`, and from `reading` |
 | F09 | each local `DeclineKind`; declined by the server |
 | F10 / F11 / F12 | route when (each `Act`) / route between, given and "I don't" -> knot / occasion in 0..30 days |
-| F13 | reading late (17 s) -> offline composition; reading 500 -> offline |
+| F13 | F13a: reading after 17 s, still inside the 16 s wait counted from the end of the turn -> the model's reading (the late path is ClockTests' reading race); F13b: reading 500 -> offline |
 | F14 | balance 0: the doors note, `lampFor` paywall -> buy; Not now -> sanctuary -> Bring something |
 | F15 / F16 | the gate (today's server): wrong code, 429, right code / birth under 18 by days (native) |
 | F17 / F18 | each remedy act / the mark traced, kept or not; Light the lamp vs Back to the lamp |

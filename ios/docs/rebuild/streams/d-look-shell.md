@@ -75,7 +75,7 @@ For the declarations of §3, the S0 code is authoritative.
 - S0 wrote real `Palette` values and `Faces` fallbacks, and E builds on those names. Add names; never rename one. A
   needed rename goes under LEAD REQUESTS.
 - Register the fonts in `Resources/Fonts` for snapshots.
-- Views may call only the three `StageActions` (`openMenu`, `open`, `buy`) and `stage.answer`.
+- Views may call only the `StageActions` (`openMenu`, `open`, `buy`, and `openMark`, added by the lead on 2026-12-10 for a button tagged `opens: .mark`) and `stage.answer`.
 - Screens cross-fade over 550 stage ms on CSS `ease`.
 
 ## Report the sheets

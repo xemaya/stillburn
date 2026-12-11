@@ -220,6 +220,11 @@ nonisolated public enum Content: Equatable, Sendable {
     }
 }
 
+/// What a button opens from the chrome when no prompt owns it: the resting lamp's "See your mark again" (lamp.js:64,
+/// `again.addEventListener('click', () => showMark(mark))`), which the views send to StageActions.openMark ->
+/// FlowHost.openMark, as the corner word goes to openMenu (the review of 2026-12-10: the button did nothing).
+nonisolated public enum Opens: String, Sendable, Hashable { case mark }
+
 nonisolated public struct ButtonSpec: Equatable, Sendable {
     public var label: String
     public var quiet: Bool
@@ -227,8 +232,13 @@ nonisolated public struct ButtonSpec: Equatable, Sendable {
     /// `.left`, `.danger` (the sheet's buttons) (R7).
     public var left: Bool
     public var danger: Bool
-    public init(label: String, quiet: Bool = false, disabled: Bool = false, left: Bool = false, danger: Bool = false) {
+    /// The sheet the chrome opens when it is pressed and no prompt owns it. Not in the signature: the oracle sees a
+    /// plain button, and the sheet's own lines follow.
+    public var opens: Opens?
+    public init(label: String, quiet: Bool = false, disabled: Bool = false, left: Bool = false, danger: Bool = false,
+                opens: Opens? = nil) {
         self.label = label; self.quiet = quiet; self.disabled = disabled; self.left = left; self.danger = danger
+        self.opens = opens
     }
     var signature: String {
         "button.btn" + (quiet ? ".quiet" : "") + (left ? ".left" : "") + (danger ? ".danger" : "") + " \"" + label + "\""

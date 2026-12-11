@@ -99,8 +99,9 @@ extension Flow {
     }
 
     // js: lamp.js#resting 477692f8
-    /// The lamp, lit, until tomorrow night. Parks: the chrome opens the sheets from here (the corner, and the mark again
-    /// through FlowHost.openMark), and FlowHost starts the next night.
+    /// The lamp, lit, until tomorrow night. Parks: the chrome opens the sheets from here (the corner word, and the mark
+    /// again: its button is tagged `opens: .mark`, which the views send to StageActions.openMark -> FlowHost.openMark),
+    /// and FlowHost starts the next night.
     public func resting(_ lamp: StoredLamp) async throws -> Never {
         let el = try await screen()
         keepingEntry(el)
@@ -110,7 +111,7 @@ extension Flow {
         add(el.main, .note(lamp.reading.line, plain: false))
         // The mark given with this lamp, to see again or keep, until the lamp closes.
         if let mark = Compose.markOfLamp(mark: lamp.reading.mark, lot: lamp.reading.lot, chart: s.phone.get().chart) {
-            add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: MARK.again(mark.label), quiet: true)])))
+            add(el.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: MARK.again(mark.label), quiet: true, opens: .mark)])))
         }
         try await park()
     }
@@ -156,7 +157,7 @@ extension Flow {
 
         var room = try await lampRoom(lamp.night, lit: lamp.night >= 7)
         // native: disclosure. The first screen of a later night says no person is on the other side (the chrome's line).
-        stage.disclosureAt = stage.clock.now
+        stage.raiseDisclosure()
         try await speak(room, opener)
         try await wait(900)
         // The seventh night was tended, and she has not said yet whether it gave.
@@ -239,7 +240,7 @@ extension Flow {
         let room = try await lampRoom(7, lit: true)
         let (el, view) = (room.el, room.view)
         // native: disclosure, as nightly.
-        stage.disclosureAt = stage.clock.now
+        stage.raiseDisclosure()
         try await speak(room, VOW.open)
         try await wait(900)
         try await speak(room, VOW.hold)

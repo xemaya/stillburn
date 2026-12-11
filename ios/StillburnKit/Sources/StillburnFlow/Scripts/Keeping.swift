@@ -39,7 +39,8 @@ extension Flow {
                 case .help: step = try await helpView(sheet)
                 case .erased: return
                 case .close, .stop, .yes:
-                    // The sheet slides away, and is gone 400 ms later.
+                    // The sheet starts to slide away now, and is gone 400 ms later.
+                    stage.leaveSheet()
                     try await wait(400)
                     stage.closeSheet()
                     return

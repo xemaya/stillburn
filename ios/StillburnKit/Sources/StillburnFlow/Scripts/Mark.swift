@@ -86,7 +86,8 @@ extension Flow {
                 }
             }
             event(.markAgain(saved: saved))
-            // The sheet slides away, and is gone 400 ms later.
+            // The sheet starts to slide away now, and is gone 400 ms later.
+            stage.leaveSheet()
             try await wait(400)
         } catch {
             return
