@@ -82,6 +82,12 @@ import StillburnTestSupport
         #expect(look(faded, on - 1) == 0)
         #expect(abs(look(faded, on + 550) - Ease.css(0.5)) < 1e-9)
         #expect(look(faded, on + Tempo.fadeOn) == 1)
+        // What the web always makes with `.fade`: the gift box (`div.giftbox.fade`) and the vow night's words, not the
+        // gift's own.
+        #expect(ItemLook.fades(.giftBox(FieldSpec(label: "", placeholder: "", maxLength: 90, multiline: false), note: "",
+                                        buttons: ButtonGroup(buttons: []))))
+        #expect(ItemLook.fades(.giftWords(lines: ["gone quiet."], vow: true)))
+        #expect(!ItemLook.fades(.giftWords(lines: ["a long day"], vow: false)))
     }
 
     @Test func theHintBreathesFromTheMomentItIsOn() {

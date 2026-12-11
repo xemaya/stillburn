@@ -1,11 +1,13 @@
 // The phone sizes (S0: Metrics as declared in 3.12), and D's layout: text-wrap balance on the web's own line, fit-content
-// boxes, rows of buttons, the keyboard lift, the date wheels, the field faces, the big lot over the ring, the date that
-// dissolves, and the shell: the root inside the safe area, the API base, the minute timer. Where a box lands against
+// boxes, rows of buttons, the keyboard lift, the date wheels, the field faces, the notice's rest, the help box and the
+// gift box, the big lot over the ring, the date that dissolves, and the shell: the root inside the safe area, the API
+// base, the minute timer. Where a box lands against
 // the web's is the snapshot catalogue's job (`ios/test.sh --snapshots`, layout-diff.json).
 
 import Testing
 import SwiftUI
 import Foundation
+import StillburnRules
 import StillburnWire
 import StillburnFlow
 import StillburnTestSupport
@@ -230,6 +232,107 @@ private final class LayoutStage {
                 #expect(abs(parts.size.height - p("foot").maxY) <= 0.5)   // laid out on the half point
             }
         }
+    }
+
+    /// Each part's box (PartBoundsKey), the item drawn alone at the column's width where `place` puts it, at the
+    /// snapshots' scale (layout rounds to the pixel).
+    private func parts(_ d: LayoutStage, _ item: Item, place: Place) -> (all: [String: CGRect], height: Double) {
+        final class Parts { var all: [String: CGRect] = [:]; var size = CGSize.zero }
+        let parts = Parts()
+        let view = ItemView(stage: d.stage, item: item, t: 5000)
+            .environment(\.metrics, .pro)
+            .environment(\.drafts, Drafts())
+            .environment(\.renderMode, .snapshot)
+            .environment(\.place, place)
+            .frame(width: 350)
+            .overlayPreferenceValue(PartBoundsKey.self) { anchors in
+                GeometryReader { g in
+                    let _ = { parts.all = anchors.mapValues { g[$0] }; parts.size = g.size }()
+                    Color.clear
+                }
+            }
+        let r = ImageRenderer(content: view)
+        r.scale = 2
+        r.proposedSize = ProposedViewSize(width: 350, height: nil)
+        #expect(r.cgImage != nil)
+        return (parts.all, Double(parts.size.height))
+    }
+
+    @Test func theHelpBoxIsSetAsTheSheetSetsIt() async {
+        // keeping.js's help view: `div.help.helpbox`, 18 apart, `.sheet h1` keeping its 4 below and `.sheet p` the
+        // sheet's 14.5 / 1.55 (both written after `.help`'s). ref 48-privacy-help: h1 123.2 + 71.3, p at 216.5, 44.9 tall.
+        #expect(Faces.register())
+        let d = LayoutStage()
+        var box: Item?, sheet: Screen?
+        await d.run {
+            let s = d.stage.openSheet(.help)
+            box = d.stage.add(s.main, .helpLines(.at(.US, body: KEEPING.helpBody)))
+            sheet = s
+        }
+        guard let box, let s = sheet else { Issue.record("no box"); return }
+        let place = Place(kind: s.kind, tags: s.tags, slot: .main, sheet: .help, family: Family.of(s, sheet: .help, .pro))
+        let (all, height) = parts(d, box, place: place)
+        let p = { (i: Int) in all["\(box.id).part\(i)"] ?? .null }
+        let count = HelpBox.at(.US).parts.count
+        #expect(all.count == count)
+        #expect(p(0).minY == 0)
+        #expect(abs(p(1).minY - (p(0).maxY + 22)) < 0.5)
+        for i in 2..<count { #expect(abs(p(i).minY - (p(i - 1).maxY + 18)) < 0.5) }
+        let line = 14.5 * 1.55
+        #expect(abs(p(1).height - (p(1).height / line).rounded() * line) < 0.6)
+        #expect(abs(height - p(count - 1).maxY) <= 0.5)
+        // The crisis page's paragraphs are `.help p`; the sheet's, its box's included, are `.sheet p`.
+        #expect(KeepingSheet.para(place) == .sheetPara)
+        #expect(KeepingSheet.para(Place(kind: .help)) == .helpPara)
+    }
+
+    @Test func theGiftBoxGivesItsWordsOnceThereAreSome() async {
+        // lamp.js giveToLamp: Give is off until the words are more than spaces, then gives them; Not tonight gives none.
+        let d = LayoutStage()
+        let stage = d.stage
+        var box: Item?
+        await d.run {
+            let s = try await stage.screen(.night)
+            let it = stage.add(s.below, .giftBox(FieldSpec(label: "", placeholder: "One thing from today", maxLength: 90, multiline: false),
+                                                 note: "It burns here.",
+                                                 buttons: ButtonGroup(buttons: [ButtonSpec(label: "Give it", disabled: true),
+                                                                                ButtonSpec(label: "Not tonight", quiet: true)])),
+                               fades: true)
+            _ = stage.spawn { _ = try await stage.ask(.field(item: it.id, maxLength: 90)) }
+            try await stage.wait(10)
+            box = it
+        }
+        guard let box else { Issue.record("no box"); return }
+        let drafts = Drafts()
+        guard let submit = Submit.bound(box, stage, drafts: drafts) else { Issue.record("no open field"); return }
+        #expect(submit.value(t: 0) == nil && !FieldsView.hasWords(""))
+        drafts.text[box.id] = "   "
+        #expect(submit.value(t: 0) == nil && !FieldsView.hasWords("   "))
+        drafts.text[box.id] = " a long day "
+        #expect(submit.value(t: 0) == .text("a long day") && FieldsView.hasWords(" a long day "))
+        #expect(submit.nothing == .text(nil))
+    }
+
+    @Test func theGiftBoxLaysItsPartsOutAsTheWebDoes() async {
+        // `.giftbox`: 12 apart, centred. ref 37-night-gift: the field 456.1 + 44, the note at 512.1 (18.8), the row at
+        // 542.9 (48), the box's foot at 590.9.
+        #expect(Faces.register())
+        let d = LayoutStage()
+        var box: Item?
+        await d.run {
+            let s = try await d.stage.screen(.night)
+            box = d.stage.add(s.below, .giftBox(FieldSpec(label: "", placeholder: "One thing from today", maxLength: 90, multiline: false),
+                                                note: "It burns here. It never leaves this phone.",
+                                                buttons: ButtonGroup(buttons: [ButtonSpec(label: "Give it", disabled: true),
+                                                                               ButtonSpec(label: "Not tonight", quiet: true)])))
+        }
+        guard let box else { Issue.record("no box"); return }
+        let (all, height) = parts(d, box, place: Place(kind: .night, slot: .below))
+        let p = { (name: String) in all["\(box.id).\(name)"] ?? .null }
+        #expect(p("field").minY == 0 && abs(p("field").height - 44) < 0.5 && abs(p("field").width - 320) < 0.5)
+        #expect(abs(p("note").minY - (p("field").maxY + 12)) < 0.5)
+        #expect(abs(p("row").minY - (p("note").maxY + 12)) < 0.5 && abs(p("row").height - 48) < 0.5)
+        #expect(abs(height - p("row").maxY) <= 0.5)
     }
 
     @Test func wordsAreCountedAsTheWebCountsThem() {
