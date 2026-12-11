@@ -561,6 +561,9 @@ final class Waiter<T> {
 
     init(ledger: Ledger) { self.ledger = ledger }
 
+    // As Spawned's: Swift 6.3.3's optimizer crashes inlining a generic class's implicit deinit in a Release build.
+    @inline(never) deinit {}
+
     func wait(_ c: CheckedContinuation<T, Error>) {
         if let early {
             c.resume(with: early)

@@ -10,6 +10,10 @@ public final class Spawned<T: Sendable> {
 
     init() {}
 
+    // Swift 6.3.3's optimizer crashes inlining this class's implicit deinit (EarlyPerfInliner) in a Release build;
+    // an explicit one kept out of inlining builds.
+    @inline(never) deinit {}
+
     public func cancel() { task?.cancel() }
 
     func finish(_ r: Result<T, Error>) {
