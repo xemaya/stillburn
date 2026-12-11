@@ -111,6 +111,11 @@ struct Family: Equatable {
     /// Scrolls on the web (`.scroll`, `.sheet`).
     var scrolls: Bool
 
+    /// The plate screen at its seal (opening.js: the slot's min-height 0, the column centred).
+    static func sealed(_ s: Screen) -> Bool {
+        s.kind == .plate && s.items.contains { if case .seal = $0.content { return true }; return false }
+    }
+
     static func of(_ s: Screen, sheet: Sheet?, _ m: Metrics) -> Family {
         let below = m.bottom + 64
         if let sheet {
@@ -123,7 +128,8 @@ struct Family: Equatable {
         case .top: return Family(top: m.top + m.vh(9), bottom: below, gap: 26, centred: false, left: false, scrolls: false)
         case .help: return Family(top: m.top + m.vh(9), bottom: below, gap: 18, centred: false, left: true, scrolls: false)
         case .night: return Family(top: m.top + m.vh(5), bottom: below, gap: 16, centred: false, left: false, scrolls: false)
-        case .plate: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: false, left: false, scrolls: false)
+        // opening.js: once the card has gone and the seal is there, `el.style.justifyContent = 'center'`.
+        case .plate: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: sealed(s), left: false, scrolls: false)
         // `.home`: the screen's own padding above, 34 below, 12 apart, centred; the way in pushes itself to the foot.
         case .home: return Family(top: m.top + 28, bottom: m.bottom + 34, gap: 12, centred: true, left: false, scrolls: false)
         case .scroll:
@@ -374,7 +380,7 @@ struct ScreenView: View {
                 ForEach(items) { it in itemView(it, f) }
             }
             .frame(width: m.column)
-            .frame(minHeight: screen.kind == .night ? 105.6 : 118.4, alignment: .bottom)
+            .frame(minHeight: Family.sealed(screen) ? 0 : screen.kind == .night ? 105.6 : 118.4, alignment: .bottom)
         case .below(let items):
             // `.below`: min 176, its content from the top, centred across, no gap (lamp.js puts one thing there at a
             // time: the answers, Yes / No, or the gift box, whose own parts are 12 apart).

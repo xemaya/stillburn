@@ -5,6 +5,7 @@
 #if DEBUG
 import SwiftUI
 import StillburnFlow
+import StillburnRules
 
 public struct DebugPanel: View {
     let model: AppModel
@@ -36,6 +37,17 @@ public struct DebugPanel: View {
             stage.fx.post(.flowers(avoid: [plate.id], count: 54))
         }
         return "appearing"
+    }
+
+    /// The plate screen at its seal (STILLBURN_SEAL=1), to look at its layout. The words are placeholders, not copy.
+    @MainActor static func sealPreview(_ host: FlowHost) {
+        let stage = host.stage
+        Task { @MainActor in
+            guard let s = try? await stage.screen(.plate) else { return }
+            stage.say(s.main, "A sample line, where the seal asks to be pressed.", style: .small)
+            stage.add(s.main, .seal(SealSpec(bija: GUARDIANS[.manjushri].bija)))
+            stage.hint(s.main, "Press and hold", delay: 1200)
+        }
     }
 
     /// A main screen made up from sample parts (STILLBURN_HOME=<dust 0-3>[,lamp|due]), to look at its layout and the
@@ -140,6 +152,10 @@ struct DebugCorner: View {
                     if let home = env["STILLBURN_HOME"] {
                         try? await Task.sleep(for: .seconds(2))
                         DebugPanel.homePreview(model.host, home)
+                    }
+                    if env["STILLBURN_SEAL"] == "1" {
+                        try? await Task.sleep(for: .seconds(2))
+                        DebugPanel.sealPreview(model.host)
                     }
                     guard env["STILLBURN_APPEAR"] == "1" else { return }
                     try? await Task.sleep(for: .seconds(2))
