@@ -86,4 +86,18 @@ import Testing
     #expect(Where.helpLines(storefront: nil, zone: "Europe/Paris", languages: []) == Where.lines(for: .other))
     #expect(Where.helpEmergency(storefront: nil, zone: "Europe/Paris", languages: []).isEmpty)
     #expect(Where.helpEmergency(storefront: nil, zone: "Europe/Dublin", languages: []) == ["112", "999"])
+    // A region is a two-letter or three-digit subtag after the language, past a four-letter script; nothing after an
+    // extension or private-use singleton counts. A script alone says nothing about where the phone is.
+    for tags in [["zh-Hans"], ["sr-Latn"], ["zh_Hant"], ["en-u-ca-chinese"], ["de-1996"], ["en-x-us"], ["en-"]] {
+        #expect(!Where.knowsCountry(storefront: nil, zone: "UTC", languages: tags), "\(tags)")
+    }
+    #expect(Where.helpLines(storefront: nil, zone: "UTC", languages: ["zh-Hans"]) == Where.lines(for: .US) + Where.lines(for: .other))
+    #expect(Where.helpEmergency(storefront: nil, zone: "UTC", languages: ["zh-Hans"]) == ["911"])
+    for tags in [["zh-Hant-TW"], ["zh-Hans-CN"], ["es-419"], ["en-us"], ["ca-ES-valencia"], ["zh-Hans", "fr-CA"]] {
+        #expect(Where.knowsCountry(storefront: nil, zone: "UTC", languages: tags), "\(tags)")
+    }
+    // zh-Hant-TW names its country, which has no lines of its own: the directory alone, as where.js reads it.
+    #expect(Where.helpLines(storefront: nil, zone: "UTC", languages: ["zh-Hant-TW"]) == Where.lines(for: .other))
+    #expect(Where.helpEmergency(storefront: nil, zone: "UTC", languages: ["zh-Hant-TW"]).isEmpty)
+    #expect(Where.helpLines(storefront: nil, zone: "UTC", languages: ["zh-Hans", "fr-CA"]) == Where.lines(for: .CA))
 }

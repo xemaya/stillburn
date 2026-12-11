@@ -77,18 +77,26 @@ private func days() throws -> (JSON, DayKey, Int) {
     misses.expectNone(atLeast: 73_414)
 }
 
+/// chartOf against the web's on every day: the guardian as its place in GUARDIAN_KEYS (calendar.json's `guardian`,
+/// one digit a day) and the natal mansion as its letter. Nothing on the Swift side reads the web's table, so a wrong
+/// year arithmetic in branchOf shows up here.
 @Test func guardianByYear() throws {
     let (c, from, count) = try days()
     let byYear = c["guardianByBranch"].array.compactMap { $0.string.flatMap(GuardianKey.init(rawValue:)) }
     #expect(byYear == GUARDIAN_BY_BRANCH)
+    #expect(GUARDIAN_KEYS == [.sahasrabhuja, .akasagarbha, .manjushri, .samantabhadra, .mahasthamaprapta, .vairocana, .acala, .amitabha])
+    let guardian = Array(try #require(c["guardian"].string).unicodeScalars)
+    let mansion = Array(try #require(c["mansion"].string).unicodeScalars)
+    #expect(guardian.count == count && mansion.count == count)
     var misses = Misses("chartOf")
-    for i in stride(from: 0, to: count, by: 7) {
+    for i in 0..<min(count, guardian.count, mansion.count) {
         let d = Rules.addDays(from, i)
         let chart = Rules.chartOf(birth: d)
-        misses.check(chart.guardian == byYear[Rules.branchOf(d)] && chart.natal == Rules.mansionOf(d), "\(d)")
+        let g = Int(guardian[i].value) - 48
+        misses.check(GUARDIAN_KEYS.indices.contains(g) && chart.guardian == GUARDIAN_KEYS[g] && mansionLetters[chart.natal] == mansion[i],
+                     "\(d): \(chart.guardian), natal \(chart.natal)")
     }
-    misses.expectNone(atLeast: 10_000)
-    #expect(GUARDIAN_KEYS == [.sahasrabhuja, .akasagarbha, .manjushri, .samantabhadra, .mahasthamaprapta, .vairocana, .acala, .amitabha])
+    misses.expectNone(atLeast: 73_414)
 }
 
 /// Every day of the table through Foundation's Chinese calendar, so an OS ICU change shows up. The two days the system
