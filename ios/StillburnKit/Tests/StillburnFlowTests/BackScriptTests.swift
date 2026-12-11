@@ -1,7 +1,9 @@
 // The back scripts (C) against the web oracle, on the Stage harness: each runs with a walk's answers at the walk
 // policy's times (architecture 5.1) and must write the walk golden's lines, time for time (5.4). A test that replays
 // the walk's tape (BackWorld) also writes its `api` and `store` lines, as WalkRunner does; WalkTests runs the whole
-// walks once B's front scripts land.
+// walks. Each test finds its part of a walk by what the lines say, not by where they stand (GoldenTape): in the golden,
+// from the first screen of the script under test to the end of its run (the main screen it goes back to, or its own
+// park); on the tape, the calls those lines name.
 
 import Foundation
 import Testing
@@ -16,8 +18,8 @@ import StillburnWire
 private let f02Line = "The one above you takes your work into rooms you are not in, and you have gone quiet."
 private let f02Told = "SENTINEL-TOLD the matter in her words"
 
-/// F02 from the sky to the lamp at rest: the reading, the send-off, the first lamp kept (pending-lamp) and resting,
-/// on F02's own tape from its restate on.
+/// F02 from the sky to the main screen: the reading, the send-off and the first lamp kept (pending-lamp), on F02's own
+/// tape.
 @Test func theSkyTheReadingTheSendOffAndTheFirstLampWriteF02sLines() async throws {
     let h = Harness()
     let (world, read) = try await f02FirstNight(h, "F02")
@@ -26,31 +28,41 @@ private let f02Told = "SENTINEL-TOLD the matter in her words"
     #expect(world.api.failures.isEmpty, "\(world.api.failures)")
     #expect(world.phone.get().lamp?.id == TapeAPI.uuid(3))
 
-    let want = try goldenLines("F02", from: "109696  screen centred", through: "157247  park", api: true)
-    let got = pendingLamp(Array(h.lines.drop { $0 != "109696  screen centred" }))
-    #expect(want.count == 93)
+    let (want, got) = try firstNightRun(h, "F02")
+    #expect(want.count > 60 && want.contains { $0.contains("  api POST /api/lamp ") })
     #expect(got == want, "\(firstDifference(got, want))")
 }
 
-/// F02's first night from the sky to the lamp at rest, on walk `id`'s tape (F02, or a walk whose first launch is
-/// F02's): the world it ran in, and the reading. The restate hands out the matter's id (<id:2>), so the reading and the
-/// lamp send it as the web did; the asking screens' requests between them are not the back's.
+/// F02's first night from the sky to the main screen's park, on walk `id`'s tape (F02, or a walk whose first launch is
+/// F02's): the world it ran in, and the reading. The phone is as the first launch left it before she asked: her chart,
+/// the guardian invited, the main screen seen tonight without dust. The tape gives the calls the golden's lines name
+/// from the reading to that park, and the restate, which hands out the matter's id (<id:2>) first, so the reading and
+/// the lamp send it as the web did; the asking screens' requests between them are not the back's.
 func f02FirstNight(_ h: Harness, _ id: String, door: Door = .love, shadow: ShadowKey = .left,
                    object: WarmObject = .lamp) async throws -> (BackWorld, StoredReading?) {
     let walk = try Walk.load(id)
     let sealed = try #require(DayKey(String(walk.start.prefix(10))))
-    let world = try await BackWorld.make(h, walk, keep: { i, _ in i == 16 || (21...26).contains(i) }) { api in
+    let g = try GoldenTape(walk)
+    let sent = try g.index { $0.contains("  api POST /api/reading ") }
+    let parked = try g.index(after: sent) { $0.hasSuffix("  park") }
+    let restate = try g.index { $0.contains("  api POST /api/restate ") }
+    let keep = g.calls(sent...parked).union(g.calls(restate...restate))
+    let world = try await BackWorld.make(h, walk, keep: { i, _ in keep.contains(i) }) { api in
         _ = try await api.restate(RestateRequest(door: door, shadow: shadow, text: f02Told, today: sealed))
     }
     // The tap on the sealed matter's screen that sends the reading: where the back's part starts.
-    let golden = try walk.golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-    let sent = try #require(golden.firstIndex { $0.contains("  api POST /api/reading ") })
-    let tapped = try #require(golden[..<sent].last { $0.hasSuffix("  tap") })
+    let tapped = try #require(g.lines[..<sent].last { $0.hasSuffix("  tap") })
     let start = try #require(Double(tapped.split(separator: " ")[0]))
     let birth = try #require(DayKey("1994-03-02"))
     let (natal, guardian) = Rules.chartOf(birth: birth)
     let chart = Chart(birth: birth, natal: natal, guardian: guardian)
-    world.phone.set { $0.chart = chart }
+    world.phone.set {
+        $0.chart = chart
+        $0.invited = true
+        $0.seen = sealed
+        $0.dust = 0
+        $0.homeSeen = true
+    }
     h.replies = { p in policyReply(p, ring: 1.2, natal: natal) }
     h.events = { p in policyEvents(p) }
 
@@ -66,8 +78,21 @@ func f02FirstNight(_ h: Harness, _ id: String, door: Door = .love, shadow: Shado
         read.value = rd
         try await world.flow.clearing(rd.remedy, line: f02Line, guardian: chart.guardian)
         try await world.flow.firstLamp(reading: rd, warm: warm)
+        // Back on the main screen, the lamp lit until tomorrow night: it parks, and the next launch starts once all is
+        // quiet, as WalkRunner relaunches.
+        _ = try await world.flow.home()
     }
     return (world, read.value)
+}
+
+/// The back's part of a walk's first night, as the golden has it and as the harness wrote it: from the first screen
+/// after the reading is asked for (the sky) up to the main screen it goes back to, the pending lamp moved as the web
+/// keeps it.
+func firstNightRun(_ h: Harness, _ id: String) throws -> (want: [String], got: [String]) {
+    let g = try GoldenTape(try Walk.load(id))
+    let sent = try g.index { $0.contains("  api POST /api/reading ") }
+    let sky = try g.index(after: sent, where: GoldenTape.isScreen)
+    return (scriptRun(Array(g.lines[g.launches[0]]), from: g.lines[sky]), pendingLamp(scriptRun(h.lines, from: g.lines[sky])))
 }
 
 struct ActCase: Sendable, CustomTestStringConvertible {
@@ -79,8 +104,8 @@ struct ActCase: Sendable, CustomTestStringConvertible {
     var testDescription: String { "\(walk) \(remedy)" }
 }
 
-/// F17, each remedy act: from the sky to the first lamp at rest, the act the object she took foretells (or the
-/// shadow's first), with the hold, the one touch, the swipe or the gather the walk policy gives it.
+/// F17, each remedy act: from the sky to the main screen, the act the object she took foretells (or the shadow's
+/// first), with the hold, the one touch, the swipe or the gather the walk policy gives it.
 @Test(arguments: [
     ActCase(walk: "F17a", door: .work, shadow: .above, object: .paper, remedy: .burn),
     ActCase(walk: "F17b", door: .work, shadow: .above, object: .key, remedy: .seal),
@@ -96,117 +121,145 @@ func eachRemedyActWritesItsWalksLines(_ c: ActCase) async throws {
     let (world, read) = try await f02FirstNight(h, c.walk, door: c.door, shadow: c.shadow, object: c.object)
     #expect(read?.remedy == c.remedy)
     #expect(world.api.failures.isEmpty, "\(world.api.failures)")
-    let golden = try Walk.load(c.walk).golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-    let from = try #require(golden.first { $0.hasSuffix("  screen centred") && golden.contains($0) && $0 > "" && golden.firstIndex(of: $0)! > golden.firstIndex { $0.contains("  api POST /api/reading ") }! })
-    let want = try goldenLines(c.walk, from: from, through: "  park", api: true)
-    let got = pendingLamp(Array(h.lines.drop { $0 != from }))
+    let (want, got) = try firstNightRun(h, c.walk)
     #expect(want.count > 60 && got == want, "\(firstDifference(got, want))")
 }
 
-/// N02, the second night: worse, so the send-off again, a few words given to the lamp, the lamp tended, and rest. The
-/// phone is as the first night left it; the second launch's boot (B's) is primed, then nightly runs on N02's tape.
+/// N02, the second night: worse, so the send-off again, a few words given to the lamp, the lamp tended, and back to the
+/// main screen. The phone and the moment are as the first night left them; the night runs on N02's tape.
 @Test func theSecondNightWritesN02sLines() async throws {
     let first = Harness()
     let (night1, _) = try await f02FirstNight(first, "N02")
-    let state = night1.phone.get()
-    let lamp = try #require(state.lamp)
-    // Where the first launch parked, to the fraction of a ms the web's clock carries into the second.
-    let parked = first.clock.now
-
-    let h = Harness()
-    let world = try await BackWorld.make(h, try Walk.load("N02"), keep: { i, _ in i == 16 || i >= 27 }, phone: state) { api in
-        _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: DayKey("2026-12-10")))
-        _ = try await api.me()
-    }
-    let gift = "SENTINEL-GIFT the meeting ran long and I said nothing again"
-    answer(h, [.choose("worse"), .tap, .swipe, .text(gift), .hold(nil), .tap])
-    await h.run { () async throws in
-        // The second launch: the next evening at 21:45, as the walk's `advance` (stage time runs on).
-        try await h.stage.wait(parked)
-        world.day.advance(days: 1, at: DateComponents(hour: 21, minute: 45))
-        _ = try await world.flow.nightly(lamp)
-    }
-    #expect(world.api.failures.isEmpty, "\(world.api.failures)")
-    #expect(world.phone.get().lamp?.night == 2)
-
-    let want = renumbered(try goldenLines("N02", from: "157247  screen night", through: "194223  park", api: true))
-    let got = renumbered(Array(h.lines.drop { $0 != "157247  screen night" }))
-    #expect(want.count == 71)
-    #expect(got == want, "\(firstDifference(got, want))")
+    let walk = try Walk.load("N02")
+    let second = try await laterLaunch(walk, try GoldenTape(walk), 1, phone: night1.phone.get(), at: first.clock.now)
+    #expect(second.failures.isEmpty, "\(second.failures)")
+    #expect(second.tended && second.state.lamp?.night == 2)
+    #expect(second.want.contains { $0.contains("  api POST /api/lamp/tend ") } && second.want.contains { $0.contains("SENTINEL-GIFT") })
+    #expect(second.got == second.want, "\(firstDifference(second.got, second.want))")
 }
 
-/// The nights walks whose first launch is F02's: every later launch, the back's part of it (nightly), on a fresh
-/// harness from the phone and the moment the launch before it left, its boot (B's) primed, must write that launch's
-/// golden lines. A launch that stops at a prompt is compared up to its last line.
+/// The nights walks whose first launch is F02's: every later launch on a fresh harness, from the phone and the moment
+/// the launch before it left. Its run of the script under test must be the golden's: the night, when she tends the
+/// lamp; on a launch where she does not, the main screen up to its park. A launch that stops at a prompt is compared up
+/// to its last line.
 @Test(arguments: ["N01", "N03", "N04", "N05", "N07", "N08", "N09", "N10", "N12", "N13", "N15"])
 func everyLaterNightWritesItsWalksLines(_ id: String) async throws {
     let walk = try Walk.load(id)
     let first = Harness()
     let (night1, _) = try await f02FirstNight(first, id)
+    let g = try GoldenTape(walk)
+    #expect(g.launches.count == walk.launches.count)
     var state = night1.phone.get()
-    var start = first.clock.now
-    let tape = try Tape.load(id)
+    var at = first.clock.now
+    for k in walk.launches.indices.dropFirst() {
+        let l = try await laterLaunch(walk, g, k, phone: state, at: at)
+        #expect(l.failures.isEmpty, "\(id) launch \(k + 1): \(l.failures)")
+        #expect(!l.want.isEmpty && l.got == l.want, "\(id) launch \(k + 1): \(firstDifference(l.got, l.want))")
+        state = l.state
+        at = l.next
+    }
+}
+
+/// One later launch of a nights walk, as laterLaunch ran it.
+struct LaterLaunch {
+    /// What the tape could not answer, and the answers the walk policy refused.
+    let failures: [String]
+    /// The phone as the launch left it.
+    let state: PhoneState
+    /// Where the next launch starts: once all is quiet after the park, or when the prompt it stops at is posted.
+    let next: StageMS
+    /// She tended the lamp: the script under test was the night; else the main screen.
+    let tended: Bool
+    /// The run of the script under test, as the golden has it and as the back wrote it.
+    let want: [String]
+    let got: [String]
+}
+
+/// The lamp row's labels: a click on one of them opens the night (home.js).
+private let lampRow = [HOME.tend, HOME.seventh, HOME.returnVow]
+
+/// Launch `k` of a nights walk on a fresh harness, from `state` and the moment `start` the launch before it left. The
+/// boot's own part (B's) is primed: the account it reads. Then the main screen and, when she tends the lamp, the night
+/// and the main screen again until it parks. The tape gives the calls the launch's golden lines name, and the restate's,
+/// which hands out the matter's id first, as on the first night.
+func laterLaunch(_ walk: Walk, _ g: GoldenTape, _ k: Int, phone state: PhoneState, at start: StageMS) async throws -> LaterLaunch {
+    let launch = walk.launches[k]
+    let lines = g.launches[k]
+    let restate = try g.index { $0.contains("  api POST /api/restate ") }
+    let keep = g.calls(lines).union(g.calls(restate...restate))
     let sealed = try #require(DayKey(String(walk.start.prefix(10))))
-    let golden = try walk.golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-    let relaunches = golden.indices.filter { golden[$0].hasSuffix("  relaunch") }
-    #expect(relaunches.count == walk.launches.count - 1)
-    // Each launch's calls, in tape order: as many as the golden has `api` lines between its relaunch and the next.
-    let bounds = [0] + relaunches + [golden.count]
-    let counts = zip(bounds, bounds.dropFirst()).map { a, b in golden[a..<b].filter { $0.contains("  api ") }.count }
-    let firsts = counts.indices.map { counts[..<$0].reduce(0, +) }
-    #expect(counts.reduce(0, +) == tape.calls.count)
+    let h = Harness()
+    let world = try await BackWorld.make(h, walk, keep: { i, _ in keep.contains(i) }, phone: state) { api in
+        _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: sealed))
+        _ = try await api.me()
+    }
+    let refused = answer(h, launch.answers)
+    let advances = walk.launches[1...k].compactMap(\.advance)
+    let tended = Box<Bool>()
+    await h.run { () async throws in
+        try await h.stage.wait(start)
+        for a in advances { world.day.advance(days: a.days, at: a.at.flatMap(WalkDayClock.time)) }
+        guard try await world.flow.home() == .tend, let lamp = world.phone.get().lamp else { return }
+        tended.value = true
+        guard try await world.flow.nightly(lamp) == .rest else { return }
+        _ = try await world.flow.home()
+    }
+    var next = h.clock.now
+    if launch.until.hasPrefix("prompt:"), let n = Int(launch.until.dropFirst("prompt:".count)), n <= h.posted.count {
+        next = h.posted[n - 1].at
+    }
 
-    for (k, launch) in walk.launches.enumerated().dropFirst() {
-        let calls = firsts[k]..<(firsts[k] + counts[k])
-        let h = Harness()
-        let world = try await BackWorld.make(h, walk, keep: { i, _ in i == 16 || calls.contains(i) }, phone: state) { api in
-            _ = try await api.restate(RestateRequest(door: .love, shadow: .left, text: f02Told, today: sealed))
-            _ = try await api.me()
-        }
-        answer(h, launch.answers)
-        let lamp = try #require(state.lamp, "\(id) launch \(k + 1): no lamp")
-        let advances = walk.launches[1...k].compactMap(\.advance)
-        await h.run { () async throws in
-            try await h.stage.wait(start)
-            for a in advances { world.day.advance(days: a.days, at: a.at.flatMap(WalkDayClock.time)) }
-            _ = try await world.flow.nightly(lamp)
-        }
-        #expect(world.api.failures.isEmpty, "\(id) launch \(k + 1): \(world.api.failures)")
-
-        // The launch's lines in the golden, after its boot's own (relaunch, the dust, GET /api/me).
-        let end = k < relaunches.count ? relaunches[k] : golden.count
-        let launchLines = Array(golden[relaunches[k - 1]..<end])
-        let boot = try #require(launchLines.firstIndex { $0.contains("  api GET /api/me ") })
-        var want = renumbered(withoutThePreviewNote(Array(launchLines[(boot + 1)...]).filter { !$0.isEmpty }))
-        var got = renumbered(h.lines)
+    // The script under test: the night, from its first screen, when she tends the lamp; else the main screen itself.
+    let click = lines.first { i in lampRow.contains { g.lines[i].hasSuffix("  clicked \($0)") } }
+    let from = click.flatMap { g.first(in: ($0 + 1)..<lines.upperBound, where: GoldenTape.isScreen) }
+        ?? g.first(in: lines) { $0.hasSuffix("  screen home") }
+    var want: [String] = []
+    var got: [String] = []
+    if let from {
+        want = renumbered(withoutThePreviewNote(scriptRun(Array(g.lines[lines]), from: g.lines[from])))
+        got = renumbered(scriptRun(h.lines, from: g.lines[from]))
         if launch.until != "park" {
-            // Stopped at a prompt: the web's lines end there, and the doors after a closed lamp are B's.
+            // Stopped at a prompt: the web's lines end there.
             let n = min(got.count, want.count)
             got = Array(got.prefix(n))
             want = Array(want.prefix(n))
         }
-        #expect(!want.isEmpty && got == want, "\(id) launch \(k + 1): \(firstDifference(got, want))")
-        state = world.phone.get()
-        start = h.clock.now
     }
+    return LaterLaunch(failures: world.api.failures + (refused.value ?? []), state: world.phone.get(), next: next,
+                       tended: tended.value == true, want: want, got: got)
 }
 
-/// Replies by the walk policy to a walk's answers, in order: the ui primitives by WalkPolicy, the back's gestures by
-/// policyReply (B's gesture policies are not ported yet).
-func answer(_ h: Harness, _ answers: [WalkAnswer]) {
+/// Replies to a walk's answers in order by the walk policy, as WalkRunner gives them: a gesture's events, then the
+/// reply, at the web's times (WalkPolicy.steps). A parked prompt takes none. Returns the answers the policy refused.
+@discardableResult func answer(_ h: Harness, _ answers: [WalkAnswer]) -> Box<[String]> {
     let queue = Box<[WalkAnswer]>()
     queue.value = answers
+    let refused = Box<[String]>()
+    let planned = Box<[PromptID: (Reply, StageMS)]>()
+    planned.value = [:]
     let stage = h.stage
-    h.replies = { p in
-        guard var left = queue.value, !left.isEmpty else { return nil }
+    // The harness asks for a prompt's events, then for its reply: the steps are planned once, at the first.
+    h.events = { p in
+        if case .parked = p.ask { return [] }
+        guard var left = queue.value, !left.isEmpty else { return [] }
         let a = left.removeFirst()
         queue.value = left
-        switch a {
-        case .swipe, .hold, .gather, .trace: return policyReply(p)
-        default: return try? WalkPolicy.plan(p, answer: a, stage: stage)
+        do {
+            var events: [(GestureEvent, StageMS)] = []
+            for step in try WalkPolicy.steps(p, answer: a, stage: stage) {
+                switch step.what {
+                case .event(let e): events.append((e, step.at))
+                case .reply(let r): planned.value?[p.id] = (r, step.at)
+                }
+            }
+            return events
+        } catch {
+            refused.value = (refused.value ?? []) + ["\(p.ask.kind): \(error)"]
+            return []
         }
     }
-    h.events = { p in policyEvents(p) }
+    h.replies = { p in planned.value?.removeValue(forKey: p.id) }
+    return refused
 }
 
 /// Ids numbered again by their first appearance in these lines alone: a golden numbers them over the whole walk.
@@ -500,4 +553,80 @@ func firstDifference(_ got: [String], _ want: [String]) -> String {
     let g = got.dropFirst(max(0, i - 2)).prefix(6).joined(separator: "\n")
     let w = want.dropFirst(max(0, i - 2)).prefix(6).joined(separator: "\n")
     return "line \(i):\n--- got\n\(g)\n--- want\n\(w)"
+}
+
+// MARK: - A script's part of a walk, by content
+
+/// A walk's golden lines (trimmed) and the tape call each `api` line stands for. The golden's lines and the tape's
+/// calls run in the same order, so the k-th line asking for a method and path is the tape's next call with that
+/// method and path (a call the walk's fault took offline has no line). A test keeps the calls its own lines name,
+/// whatever the launches and screens around them asked for.
+struct GoldenTape {
+    let lines: [String]
+    /// Each launch's lines: the first from the top, each later one from its `relaunch`.
+    let launches: [Range<Int>]
+    /// Golden line -> tape call, for every `api` line.
+    private let call: [Int: Int]
+
+    init(_ walk: Walk) throws {
+        let tape = try Tape.load(walk.id)
+        let lines = try walk.golden().split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let bounds = [0] + lines.indices.filter { lines[$0].hasSuffix("  relaunch") } + [lines.count]
+        var call: [Int: Int] = [:]
+        var next = 0
+        for (i, line) in lines.enumerated() {
+            let words = line.split(separator: " ")
+            guard words.count > 3, words[1] == "api" else { continue }
+            let method = String(words[2]), path = String(words[3])
+            let found = tape.calls.indices.dropFirst(next).first { j in
+                tape.calls[j].offline != true && tape.calls[j].method == method && tape.calls[j].path == path
+            }
+            guard let j = found else {
+                throw GoldenTapeError("\(walk.id): golden line \(i + 1) asks for \(method) \(path), which the tape does not hold after call \(next)")
+            }
+            call[i] = j
+            next = j + 1
+        }
+        self.lines = lines
+        launches = zip(bounds, bounds.dropFirst()).map { $0..<$1 }
+        self.call = call
+    }
+
+    /// The tape's calls that the `api` lines in `range` name.
+    func calls<R: RangeExpression>(_ range: R) -> Set<Int> where R.Bound == Int {
+        Set(lines.indices[range.relative(to: lines.indices).clamped(to: lines.indices)].compactMap { call[$0] })
+    }
+
+    /// The first line in `range` that `match` is true of.
+    func first<R: RangeExpression>(in range: R, where match: (String) -> Bool) -> Int? where R.Bound == Int {
+        lines.indices[range.relative(to: lines.indices).clamped(to: lines.indices)].first { match(lines[$0]) }
+    }
+
+    /// The first line after line `after` (from the top when none) that `match` is true of; throws when there is none.
+    func index(after: Int? = nil, where match: (String) -> Bool) throws -> Int {
+        let from = after.map { $0 + 1 } ?? 0
+        guard let i = first(in: from..., where: match) else { throw GoldenTapeError("no such line after line \(from)") }
+        return i
+    }
+
+    /// A `screen` line.
+    static func isScreen(_ line: String) -> Bool { line.split(separator: " ", maxSplits: 2).dropFirst().first == "screen" }
+}
+
+struct GoldenTapeError: Error, CustomStringConvertible {
+    let description: String
+    init(_ d: String) { description = d }
+}
+
+/// A script's run in a transcript: from the line `from` (its time and all) up to the main screen it goes back to, or
+/// through its own park; to the end when neither comes.
+func scriptRun(_ lines: [String], from: String) -> [String] {
+    guard let a = lines.firstIndex(of: from) else { return [] }
+    var out = [from]
+    for line in lines[(a + 1)...] {
+        if line.hasSuffix("  screen home") { break }
+        out.append(line)
+        if line.hasSuffix("  park") { break }
+    }
+    return out
 }
