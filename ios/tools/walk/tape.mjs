@@ -114,7 +114,8 @@ export function createNet({ base, invite, log, clock, faults = [] }) {
       let type = 'application/json';
       if (fault && fault.offline) {
         calls.push({ method, path, body: shown, status: 0, response: null, offline: true });
-        throw new TypeError('Failed to fetch');
+        // Marked, so the walk knows a boot that throws it met the walk's own fault (walk.mjs).
+        throw Object.assign(new TypeError('Failed to fetch'), { walkOffline: true });
       }
       if (fault && fault.status) {
         status = fault.status;

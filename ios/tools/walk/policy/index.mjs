@@ -161,7 +161,8 @@ export function steps(p, a, ctx) {
       const s = a.text;
       return [{ at: p.at + 1500, act: () => {
         if (s === null) return fail('text null: no skip button is ported yet');
-        p.field.value = String(s);
+        // `<invite>` is the server's code, as the tape writes it (the gate).
+        p.field.value = s === '<invite>' && ctx.invite ? ctx.invite : String(s);
         shim.dispatch(p.field, 'input', {});
         log(`text "${s}"`);
         click(p.button, 'text');
