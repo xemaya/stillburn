@@ -1,8 +1,8 @@
 // The chrome (D; architecture.md 3.12, deviations menu-everywhere and disclosure): the corner word that opens Privacy
 // & help (`.corner`: mono 9.5, .2em, uppercase, pearl-dim, padding 12 x 14, at least 44 tall; StageBody puts it T + 6
 // down and 8 in from the box's right edge), and the line that says no person is on the other side, drawn from
-// `stage.disclosureAt` until the next answer. Its wording is pending (Q13): A adds it to NativeWords, and until then
-// `Disclosure.words` is empty and the line is not drawn.
+// `stage.disclosureAt` until the next answer. Its wording is NativeWords' (`NATIVE.disclosure`), pending approval
+// (Q13, COPY-PENDING until the product owner signs it off; `test.sh --ship` holds a store build until then).
 
 import SwiftUI
 import StillburnRules
@@ -32,8 +32,8 @@ struct CornerView: View {
 
 /// The no-person line (deviation disclosure, map-requirements 2.3).
 enum Disclosure {
-    /// The line's words: NativeWords' entry once the product owner approves it (Q13). Empty until then.
-    static let words: String = ""
+    /// The line's words: NativeWords' entry (Q13). Kept as a name so an empty entry still draws nothing.
+    static let words: String = NATIVE.disclosure
 
     /// Shown from `disclosureAt` until a prompt opened after it is answered (the stage clears it on the next answer).
     static func shown(_ stage: Stage, t: StageMS) -> Bool {

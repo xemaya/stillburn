@@ -21,24 +21,24 @@ struct HelpView: View {
     var body: some View {
         if case .helpLines(_, let lines, let emergency) = item.content {
             VStack(alignment: .leading, spacing: 18) {
-                RoleText(text: HelpWords.title, role: .sheetTitle, align: .leading)
+                RoleText(text: CRISIS.title, role: .sheetTitle, align: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
-                RoleText(text: place.sheet != nil ? HelpWords.sheetBody : HelpWords.body, role: .helpPara, align: .leading)
+                RoleText(text: place.sheet != nil ? KEEPING.helpBody : CRISIS.body, role: .helpPara, align: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(lines.indices, id: \.self) { i in
                     line(lines[i].what, lines[i].service, Self.target(lines[i].href))
                 }
                 if let first = emergency.first {
-                    RoleText(text: HelpWords.danger, role: .helpPara, align: .leading)
+                    RoleText(text: CRISIS.danger, role: .helpPara, align: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    line("Call " + emergency.joined(separator: " or "), HelpWords.emergencyName, .call(first))
+                    line("Call " + emergency.joined(separator: " or "), CRISIS.emergencyName, .call(first))
                 } else {
-                    RoleText(text: HelpWords.dangerElsewhere, role: .helpPara, align: .leading)
+                    RoleText(text: CRISIS.dangerElsewhere, role: .helpPara, align: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Button { actions.open(.crisisPage) } label: {
-                    RoleText(text: HelpWords.everywhere, role: .helpMore, color: Palette.pearlDim, align: .leading)
+                    RoleText(text: CRISIS.everywhere, role: .helpMore, color: Palette.pearlDim, align: .leading)
                         .fixedSize()
                         .overlay(alignment: .bottom) { Rectangle().fill(Palette.pearlDim).frame(height: 1).offset(y: 4) }
                         .padding(.vertical, 12)
@@ -76,16 +76,4 @@ struct HelpView: View {
         if href.hasPrefix("sms:") { return .text(String(href.dropFirst(4))) }
         return .helpDirectory
     }
-}
-
-/// copy.js CRISIS and KEEPING.helpBody, as helpLines draws them: copied from web/js/copy.js on 2026-12-10, as S0's
-/// placeholders are; A's generated CRISIS and KEEPING replace them.
-enum HelpWords {
-    static let title = "You don't have to carry this alone tonight."
-    static let body = "What you wrote sounds heavier than a lamp can hold. Please reach someone now. They are there all night."
-    static let sheetBody = "If tonight is heavier than a lamp can hold, reach someone now. They are there all night."
-    static let emergencyName = "Emergency"
-    static let danger = "If you are in danger right now:"
-    static let dangerElsewhere = "If you are in danger right now, call your local emergency number."
-    static let everywhere = "Lines in other countries"
 }

@@ -67,22 +67,3 @@ enum Live {
         return folder
     }
 }
-
-/// The outbox's records in outbox.json beside phone.json, written whole and atomically, protected while the phone
-/// is locked. An interim stand-in until stream C's `FileOutboxStore(directory:)` (StillburnFlow/Store/Outbox.swift)
-/// lands: then delete this class, and `Services.live` uses C's under the same name and initialiser (LEAD REQUEST 4).
-final class FileOutboxStore: OutboxStore {
-    private let url: URL
-
-    init(directory: URL) { url = directory.appendingPathComponent("outbox.json") }
-
-    func load() -> [OutboxRecord] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([OutboxRecord].self, from: data)) ?? []
-    }
-
-    func save(_ records: [OutboxRecord]) {
-        guard let data = try? JSONEncoder().encode(records) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-    }
-}

@@ -72,7 +72,7 @@ struct ReadingView: View {
         case .when(let meta, let lines):
             sub(meta, lines)
         case .between(let lines):
-            sub(ReadingWords.betweenMeta, lines)
+            sub(BETWEEN.meta, lines)
         case .special(let text):
             RoleText(text: text, role: .special, color: Palette.pearlDim)
         case .bijaMark(let text):
@@ -193,10 +193,4 @@ struct SmallSeal: View {
         }
         .frame(width: size, height: size)
     }
-}
-
-/// Words the reading draws that its parts do not carry: the meta over the current between two stars. Copied from
-/// web/js/copy.js BETWEEN.meta on 2026-12-10; A's generated BETWEEN replaces it.
-enum ReadingWords {
-    static let betweenMeta = "Between your stars"
 }
