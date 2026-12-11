@@ -10,17 +10,8 @@ import StillburnWire
 
 extension Flow {
     // js: consent.js#aiAllowed 15600a40
-    /// consent.js aiAllowed is Flow.aiAllowed (native: notice-version). This is the same test with the answer she has
-    /// just given in place of the account's, for beforeTelling: answerNotice puts it on `me` too, as api.js does, but
-    /// with no account cached there is nothing to put it on, and her answer still counts.
-    func aiAllowed(given c: ConsentDTO) -> Bool {
-        guard let me, me.ai.on, c.granted, me.ai.version == AI_NOTICE.version else { return false }
-        #if DEBUG
-        return true
-        #else
-        return !(me.ai.provider ?? "").isEmpty
-        #endif
-    }
+    // consent.js aiAllowed is Flow.aiAllowed (native: notice-version). answerNotice keeps her answer on `me`, as api.js
+    // does, so it reads the answer she has just given.
 
     // js: consent.js#noticeDue f1398544
     // consent.js noticeDue is Flow.noticeDue (native: notice-version).
@@ -28,10 +19,7 @@ extension Flow {
     // js: consent.js#beforeTelling 59b92269
     /// Before she first tells a matter: the notice if it is due. Resolves with whether her words may go.
     public func beforeTelling() async throws -> Bool {
-        if noticeDue {
-            let el = try await screen(.scroll, .notice)
-            if let given = try await askNotice(el.main, account: me, quick: false).consent { return aiAllowed(given: given) }
-        }
+        if noticeDue { try await notice(try await screen(.scroll, .notice).main) }
         return aiAllowed
     }
 
@@ -48,12 +36,8 @@ extension Flow {
     /// there. Resolves true if she agreed to both, false if she keeps her words here. If the answer can't be kept, her
     /// words stay here this time, and she is asked again next time. The two agreements (consent.js `tick`) are drawn by
     /// the view in the rest of the notice: Agree gives both, "Keep my words here" neither.
-    @discardableResult public func notice(_ r: Region, me account: MeResponse? = nil, quick: Bool = false) async throws -> Bool {
-        try await askNotice(r, account: account ?? me, quick: quick).yes
-    }
-
-    /// notice(), with the consent the server kept, nil if it could not be kept.
-    func askNotice(_ r: Region, account: MeResponse?, quick: Bool) async throws -> (yes: Bool, consent: ConsentDTO?) {
+    @discardableResult public func notice(_ r: Region, me given: MeResponse? = nil, quick: Bool = false) async throws -> Bool {
+        let account = given ?? me
         let p = account?.ai.provider.flatMap { $0.isEmpty ? nil : $0 } ?? AI_NOTICE.unset
         add(r, .meta(AI_NOTICE.meta, red: false))
         let title: Line? = quick ? nil : say(r, AI_NOTICE.title, style: .small)
@@ -74,8 +58,8 @@ extension Flow {
         guard case .notice(let ai, let health) = reply else { throw StageError.unexpected(reply) }
         let yes = ai && health
         let version = account.map { $0.ai.version.isEmpty ? AI_NOTICE.version : $0.ai.version } ?? AI_NOTICE.version
-        guard let kept = try await answerNotice(version: version, yes: yes) else { return (false, nil) }
-        return (yes, kept.consent)
+        guard try await answerNotice(version: version, yes: yes) != nil else { return false }
+        return yes
     }
 
     /// api.js consent(): her answer to the server, and the cached account with it (`if (me) me.consent = r.consent`,
