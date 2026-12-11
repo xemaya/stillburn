@@ -102,6 +102,27 @@ func aWalkRunsTheFrontAsItsGoldenSays(_ id: String) async throws {
     #expect(result.phone.chart?.birth == DayKey(y: 2008, m: 2, d: 29) && result.phone.invited == true)
 }
 
+/// Every walk of B's that runs here: to its end, or to where the front ends.
+nonisolated let everyWalk: [String] = runnableWalks.union(frontOfWalks.keys).sorted()
+
+/// What the checkpoint saw go wrong while the walk ran.
+final class Seen { var problems: [String] = [] }
+
+/// architecture.md 5.5 items 2 and 3: every invariant, and every event's props, over the whole run; StepAlwaysAnswerable
+/// just before each answer.
+@Test(arguments: everyWalk)
+func aWalkKeepsEveryInvariant(_ id: String) async throws {
+    let walk = try Walk.load(id)
+    let runner = WalkWorld.runner(for: walk)
+    let seen = Seen()
+    runner.checkpoint = { p, stage, moment in
+        if moment == .answering, let why = Invariants.answerable(p, on: stage) { seen.problems.append(why) }
+    }
+    let r = await runner.run()
+    let problems = Invariants.check(r, walk: walk) + seen.problems
+    #expect(problems.isEmpty, "\(id):\n\(problems.joined(separator: "\n"))")
+}
+
 @Test func everyWalkFileReads() throws {
     let walks = try Walk.all()
     #expect(walks.map(\.id).contains("F16"))
