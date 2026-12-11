@@ -6,16 +6,15 @@
     900  tap
     900  relaunch
     900  fx dust true
-    900  api POST /api/session {"invite":"WALK-GATE"} -> 200
-    900  screen centred
-    900  + p.voice.small "Something went quiet. Come back in a moment."
-    900  phase background
-    900  phase active
-    900  relaunch
-    900  fx dust true
-    900  api GET /api/me -> 200
-    900  screen centred
-    900  + div.meta "Thursday · 9:30 PM · New moon"
-   1600  on #1
-   2800  + p.voice "The day is over. It isn't over with you."
-   4660  hint "Tap to go on" @7060
+  15900  screen centred
+  15900  + p.voice.small "Something went quiet. Come back in a moment."
+  15900  phase background
+  15900  phase active
+  15900  relaunch
+  15900  fx dust true
+  15900  api GET /api/me -> 200
+  15900  screen centred
+  15900  + div.meta "Thursday · 9:30 PM · New moon"
+  16600  on #1
+  17800  + p.voice "The day is over. It isn't over with you."
+  19660  hint "Tap to go on" @22060

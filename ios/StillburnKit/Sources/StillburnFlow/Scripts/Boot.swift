@@ -73,6 +73,23 @@ extension Flow {
         return .done
     }
 
+    // js: main.js#accountOrNone 4f15f100
+    /// Her account, or nil when the server says there is none (a 401). A server restarting or a connection dropping is
+    /// not the same as no account: it is asked again after 1, 2, 4 and 8 s (real time, as the web's setTimeout) before
+    /// giving up, so she is not sent back to the invitation. The last failure ends on boot's error screen.
+    func accountOrNone() async throws -> MeResponse? {
+        for raw: Double in [1000, 2000, 4000, 8000] {
+            do {
+                return try await readMe()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                try await wait(stage.clock.pace.stage(raw: raw))
+            }
+        }
+        return try await readMe()
+    }
+
     // js: main.js#boot 2b88b3c5
     // native: err-retry
     /// The only entry point and the only resume (design-script 3.8). Anything it throws but a cancel ends on the error
@@ -95,8 +112,8 @@ extension Flow {
         // screen); any other launch raises it on its first screen.
         if s.phone.get().lamp == nil { disclose() }
 
-        // `api.me().catch(() => null)`: no account, or no server, and the door asks for the code.
-        if (try? await readMe()) == nil {
+        // No account (the server's 401), and the door asks for the code.
+        if try await accountOrNone() == nil {
             try await gate(flags.invite)
             try await readMe()
         }

@@ -225,7 +225,7 @@ extension Flow {
         try await clicked(again.button(0))
     }
 
-    // js: asking.js#planAhead 91fcf75f
+    // js: asking.js#planAhead 51f9a34d
     /// Before the sky turns, the guardian lays out what it will bring, one tool to a line. Doc 12 §6.3. Each row's
     /// picture is named for the view: the lot, the stars, the guardian's stamped seal, the lamp.
     public func planAhead(plan: Plan, guardian: GuardianKey, sealed: DayKey) async throws {

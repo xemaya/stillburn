@@ -13,7 +13,8 @@ import StillburnTestSupport
 /// The walks the scripts run as their goldens say, every launch, front and back: KillTests works through these.
 nonisolated let runnableWalks: Set<String> = Set(
     ["F01", "F02", "F03", "F04", "F04b", "F05", "F06", "F07", "F07b", "F08", "F09", "F13a", "F13b", "F14", "F14b", "F15",
-     "F16", "F20", "F24", "F24b", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10", "N12", "N13", "N15", "N16"]
+     "F16", "F20", "F24", "F24b", "F24c", "F24d", "F25", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10", "N12",
+     "N13", "N15", "N16"]
         + "abcdefghijklmnop".map { "F01\($0)" } + "abcdef".map { "F17\($0)" })
 
 /// A walk that runs to its end but writes its golden only through the last line ending in `through`: why the rest
@@ -191,10 +192,10 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
      {"dates": "1994-03-02"}, {"text": "a few words"}, {"text": null}, {"notice": {"ai": true, "health": false}},
      {"wipe": {}}, {"eyes": {}}, {"ring": {"degPerMs": 0.8}}, {"ring": 0.5}, {"trace": {}}, {"swipe": {}},
      {"gather": {}}, {"keep": true}, {"keep": {}}, {"buy": "purchased"}, {"sheet": {"open": "keeping"}},
-     {"sheet": "keeping"}, {"phase": "background"}, {"tick": "04:01"}]
+     {"sheet": "keeping"}, {"phase": "background"}, {"tick": "04:01"}, {"dust": {}}]
     """
     let answers = try JSONDecoder().decode([WalkAnswer].self, from: Data(json.utf8))
-    #expect(answers.count == 27)
+    #expect(answers.count == 28)
     #expect(answers[0] == .tap)
     #expect(answers[1] == .choose("love"))
     #expect(answers[4] == .hold(nil))
@@ -206,6 +207,7 @@ func aWalkKeepsEveryInvariant(_ id: String) async throws {
     #expect(answers[21] == .keep(true))
     #expect(answers[23] == .sheet(.keeping) && answers[24] == .sheet(.keeping))
     #expect(answers.filter(\.isControl).map(\.kind) == ["sheet", "sheet", "phase", "tick"])
+    #expect(answers[27] == .dust)
     let again = try JSONDecoder().decode([WalkAnswer].self, from: JSONEncoder().encode(answers))
     #expect(again == answers)
 }

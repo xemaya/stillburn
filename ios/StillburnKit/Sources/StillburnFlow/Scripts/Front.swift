@@ -6,8 +6,9 @@ import StillburnRules
 import StillburnWire
 
 extension Flow {
-    /// api.js me(): the account, kept as the cache that account.get() reads (`flow.me`). Nil on an HTTP error, which the
-    /// cache keeps too, as the web; a network failure throws and leaves the cache as it was.
+    /// api.js me(): the account, kept as the cache that account.get() reads (`flow.me`). Nil when the server says there
+    /// is no account (a 401), which the cache keeps too, as the web; any other failure throws and leaves the cache as it
+    /// was.
     @discardableResult func readMe() async throws -> MeResponse? {
         let m = try await s.api.me()
         me = m
