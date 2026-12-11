@@ -1,7 +1,7 @@
-// The public entry for the app target (D; architecture.md 3.12). S0 wrote a minimal root: the stage, the scene phase,
-// the bridge from the system's accessibility settings into `\.access` (R8) and the item views' actions
-// (`\.stageActions`, S0 review D2). D adds the chrome, the privacy cover (from `model.covered`), the debug panel and
-// font registration.
+// The public entry for the app target (D; architecture.md 3.12): the stage at the screen's size and safe areas
+// (Metrics), the bridge from the system's accessibility settings into `\.access` (R8), the item views' actions
+// (`\.stageActions`, S0 review D2), the scene phase and the minute timer while active, the no-person line (chrome),
+// the privacy cover and, in DEBUG, the panel. Fonts are registered before the first frame.
 
 import SwiftUI
 import StillburnFlow
@@ -13,13 +13,40 @@ public struct StillburnRoot: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.legibilityWeight) private var weight
 
-    public init(model: AppModel) { self.model = model }
+    public init(model: AppModel) {
+        self.model = model
+        Faces.register()
+    }
 
     public var body: some View {
-        StageView(stage: model.host.stage)
-            .environment(\.access, Access(reduceMotion: reduceMotion, increaseContrast: contrast == .increased,
-                                          boldText: weight == .bold))
-            .environment(\.stageActions, model.actions)
-            .onChange(of: phase) { _, p in model.onScenePhase(p) }
+        // The safe area is read here, where it is respected (a reader under `.ignoresSafeArea()` is told 0); the stage
+        // itself spans the whole screen. The keyboard is not part of it: fields lift themselves (StageBody).
+        GeometryReader { g in
+            let inset = g.safeAreaInsets
+            let m = Metrics(width: g.size.width + inset.leading + inset.trailing, height: g.size.height + inset.top + inset.bottom,
+                            top: inset.top, bottom: inset.bottom)
+            ZStack(alignment: .topLeading) {
+                StageView(stage: model.host.stage)
+                TimelineView(.animation) { _ in
+                    DisclosureLine(stage: model.host.stage, t: model.host.stage.clock.now)
+                }
+                .allowsHitTesting(false)
+                if model.covered { PrivacyCover() }
+                #if DEBUG
+                DebugCorner(model: model)
+                #endif
+            }
+            .frame(width: m.width, height: m.height, alignment: .topLeading)
+            .environment(\.metrics, m)
+            .ignoresSafeArea()
+        }
+        .ignoresSafeArea(.keyboard)
+        .background(Palette.night.ignoresSafeArea())
+        .environment(\.access, Access(reduceMotion: reduceMotion, increaseContrast: contrast == .increased, boldText: weight == .bold))
+        .environment(\.stageActions, model.actions)
+        .preferredColorScheme(.dark)
+        .onChange(of: phase) { _, p in model.onScenePhase(p) }
+        .task(id: phase) { if phase == .active { await model.ticking() } }
+        .onChange(of: reduceMotion) { _, on in model.reduceMotion(on) }
     }
 }

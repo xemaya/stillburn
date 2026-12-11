@@ -71,3 +71,77 @@ public enum Palette {
               blue: Double(hex & 0xFF) / 255, opacity: alpha)
     }
 }
+
+// D: the names the controls use, and the pearl ladder (map-look 1.1, 3.x). Every pearl alpha on screen is one of the
+// ladder's steps; rules-look.mjs holds the literal alphas in Kit code to it.
+extension Palette {
+    /// The pearl opacities the web uses, and no others (map-look 1.1).
+    public static let pearlLadder: [Double] = [1, 0.8, 0.7, 0.66, 0.6, 0.55, 0.5, 0.40, 0.35, 0.32, 0.30, 0.28, 0.22, 0.20, 0.16,
+                                               0.13, 0.06, 0.035, 0.03]
+
+    /// Pearl at one of the ladder's steps (`pearlLadder`); any other alpha is drawn at the nearest step.
+    public static func pearl(_ alpha: Double) -> Color {
+        let step = pearlLadder.min { abs($0 - alpha) < abs($1 - alpha) } ?? alpha
+        return rgb(0xEAE6DD, step)
+    }
+
+    /// Faint text (pearl .40), or .66 under Increase Contrast (Q31: nothing a reader needs is drawn faint then).
+    public static func faint(_ access: Access) -> Color { access.increaseContrast ? pearlDim : pearlFaint }
+
+    /// The hairline (pearl .16), or .32 under Increase Contrast, so borders and underlines stay visible.
+    public static func hairline(_ access: Access) -> Color { access.increaseContrast ? buttonBorder : hair }
+
+    /// `.btn`'s border: 1 pt, pearl .32.
+    public static let buttonBorder = rgb(0xEAE6DD, 0.32)
+    /// `.btn:active`'s fill.
+    public static let pressFill = rgb(0xEAE6DD, 0.06)
+    /// The door's frame (.28) and the light rising in it (.035 at its foot).
+    public static let doorFrame = rgb(0xEAE6DD, 0.28)
+    public static let doorFoot = rgb(0xEAE6DD, 0.035)
+    /// The chosen card: border rgba(245,231,205,.7), glow .10.
+    public static let cardChosen = rgb(0xF5E7CD, 0.7)
+    public static let cardGlow = rgb(0xF5E7CD, 0.10)
+    /// The notice's ticks: border .22, on .5 with a .03 fill, the box's ring .6.
+    public static let tickBorder = rgb(0xEAE6DD, 0.22)
+    public static let tickOn = rgb(0xEAE6DD, 0.5)
+    public static let tickFill = rgb(0xEAE6DD, 0.03)
+    public static let tickRing = rgb(0xEAE6DD, 0.6)
+    /// The date selects' underline and the help lines' borders (.3).
+    public static let line30 = rgb(0xEAE6DD, 0.30)
+    /// The links' underline (.35).
+    public static let linkLine = rgb(0xEAE6DD, 0.35)
+    /// The paper line on the clearing: border paper .3, fill paper .045.
+    public static let paperBorder = rgb(0xF3EFE6, 0.3)
+    public static let paperFill = rgb(0xF3EFE6, 0.045)
+    /// The privacy cover's ground: the night, opaque.
+    public static let cover = rgb(0x0B0C0E)
+}
+
+// D: the palette outside SwiftUI and between two names. What is drawn into a bitmap (the kept mark's picture) takes
+// its colours through `cg`, and a colour on its way from one name to another (an ember cooling to ash) through `mix`,
+// so every colour literal stays in this file (rules-look.mjs).
+extension Palette {
+    private static let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    /// A palette colour as a Core Graphics colour in sRGB, at its own alpha or at `opacity`.
+    public static func cg(_ color: Color, opacity: Double? = nil) -> CGColor {
+        let resolved = color.resolve(in: EnvironmentValues()).cgColor
+        let c = resolved.converted(to: srgb, intent: .defaultIntent, options: nil) ?? resolved
+        guard let opacity else { return c }
+        return c.copy(alpha: opacity) ?? c
+    }
+
+    /// The colour `k` (0...1) of the way from `a` to `b`, mixed in sRGB as the web's CSS and canvas mix (Color.mix is
+    /// iOS 18). The alpha is mixed too, unless `opacity` is given.
+    public static func mix(_ a: Color, _ b: Color, _ k: Double, opacity: Double? = nil) -> Color {
+        let x = components(a), y = components(b), k = min(1, max(0, k))
+        func at(_ i: Int) -> Double { x[i] + (y[i] - x[i]) * k }
+        return Color(.sRGB, red: at(0), green: at(1), blue: at(2), opacity: opacity ?? at(3))
+    }
+
+    /// Red, green, blue and alpha in sRGB, 0...1.
+    public static func components(_ color: Color) -> [Double] {
+        let c = (cg(color).components ?? []).map(Double.init)
+        return c.count >= 4 ? Array(c.prefix(4)) : [0, 0, 0, 1]
+    }
+}
