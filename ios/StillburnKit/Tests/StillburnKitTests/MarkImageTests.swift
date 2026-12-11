@@ -1,7 +1,9 @@
-// MarkImage (E; architecture.md 3.12, map-look 3.18): the picture she keeps, 1080 x 1620, for the glyph the web
-// composes for birth 1994-03-02, sealed 2026-12-10 (tools/vectors/mark.json, so the syllable is never typed by hand).
-// The golden is E's own render, for the lead to review: ios/.snapshots/e/mark.png. It is a hash of the decoded pixels,
-// so a different PNG encoder does not move it; a different drawing does.
+// MarkImage (E; architecture.md 3.12, map-look 3.18): the picture she keeps, 1080 x 1620, for birth 1994-03-02,
+// sealed 2026-12-10, plan "for tomorrow". The glyph is A's: Compose.markOf over Compose.reading, with the inputs
+// tools/vectors/make-vectors.mjs gives the web, and it must equal the web's own (tools/vectors/mark.json), so the
+// syllable is never typed by hand. The star's name is A's Rules.mansionName. The golden is E's own render, reviewed by
+// the lead: ios/.snapshots/e/mark.png. It is a hash of the decoded pixels, so a different PNG encoder does not move
+// it; a different drawing does.
 
 import Testing
 import Foundation
@@ -23,11 +25,15 @@ private struct MarkVector: Decodable {
     }
 
     let glyph: Glyph
+    let guardian: String
     let mansionName: String
+    let bijaFromCopy: String
 }
 
 enum MarkFixture {
-    /// The web's glyph and its star's name.
+    enum Missing: Error { case date, shadow, mark }
+
+    /// The web's glyph and its star's name, as make-vectors.mjs had the web's own code make them.
     static func load() throws -> (glyph: MarkGlyph, name: String) {
         let v = try Vectors.load("mark.json", as: MarkVector.self)
         let p = v.glyph.day.split(separator: "-").compactMap { Int($0) }
@@ -35,6 +41,24 @@ enum MarkFixture {
         let g = MarkGlyph(bija: v.glyph.bija, lines: v.glyph.lines, moving: v.glyph.moving, natal: v.glyph.natal,
                           label: v.glyph.label, day: day, stamp: v.glyph.stamp)
         return (g, v.mansionName)
+    }
+
+    /// The same mark made by A's port, from the inputs make-vectors.mjs gives the web: her chart, the skeleton for the
+    /// love door's "won't choose" shadow, the phone's own slots with the lamp she took, and a plan for tomorrow.
+    static func composed() throws -> (glyph: MarkGlyph, chart: Chart) {
+        guard let birth = DayKey(y: 1994, m: 3, d: 2), let sealed = DayKey(y: 2026, m: 12, d: 10) else { throw Missing.date }
+        let c = Rules.chartOf(birth: birth)
+        let chart = Chart(birth: birth, natal: c.natal, guardian: c.guardian)
+        let line = "They keep me waiting at the door and I cannot tell what we are."
+        let sk = try Rules.skeleton(SkeletonInput(door: .love, shadowKey: .wontchoose, line: line, natal: chart.natal, sealed: sealed))
+        guard let shadow = Rules.shadowOf(.love, .wontchoose) else { throw Missing.shadow }
+        let pick = Rules.chooseRemedy(candidates: shadow.remedies, object: .lamp, pick: nil, still: sk.still)
+        let r = ReadingSlots(block: sk.block, focus: nil, line: nil, source: "local", remedy: pick.remedy, foretold: pick.foretold)
+        let plan = Plan(route: .knot, act: nil, occasion: true, occasionInDays: 1)
+        let reading = Compose.reading(ComposeInput(sk: sk, r: r, chart: chart, object: .lamp, sealed: sealed, line: line, plan: plan,
+                                                   between: nil))
+        guard let glyph = Compose.markOf(plan: plan, reading: reading, chart: chart, sealed: sealed) else { throw Missing.mark }
+        return (glyph, chart)
     }
 
     /// The glyph's syllable, from the web's vectors: never typed by hand.
@@ -80,9 +104,20 @@ struct PixelGrid {
 /// E's own render, reviewed by the lead (stream E report).
 private let golden = "8edfcdb0237239fcb8d4be7eaf9815d2faec7af5231e3209871e71dad43f8cf4"
 
+@Test func aComposesTheMarkTheWebComposes() throws {
+    let web = try MarkFixture.load()
+    let v = try Vectors.load("mark.json", as: MarkVector.self)
+    let (glyph, chart) = try MarkFixture.composed()
+    #expect(glyph == web.glyph)
+    #expect(Rules.mansionName(glyph.natal) == web.name)
+    #expect(chart.guardian.rawValue == v.guardian)
+    #expect(GUARDIANS[chart.guardian].bija == v.bijaFromCopy)
+}
+
 @Test func theMarkIsTheWebsSizeAndMatchesItsGolden() throws {
-    let (glyph, name) = try MarkFixture.load()
-    let png = try #require(MarkImage.png(glyph, starName: name))
+    // A's glyph, and A's name for its star (no name handed in).
+    let glyph = try MarkFixture.composed().glyph
+    let png = try #require(MarkImage.png(glyph))
     try FrameFiles.write(png, "mark.png")
     let px = try #require(PixelGrid(png: png))
     #expect(px.width == 1080)
@@ -95,6 +130,7 @@ private let golden = "8edfcdb0237239fcb8d4be7eaf9815d2faec7af5231e3209871e71dad4
     let a = try #require(MarkImage.png(glyph, starName: name))
     let b = try #require(MarkImage.png(glyph, starName: name))
     #expect(a == b)
+    #expect(MarkImage.png(glyph) == a, "Rules.mansionName gives the web's name")
     let other = try #require(MarkImage.png(glyph, starName: "The Basket"))
     #expect(PixelGrid(png: other)?.sha256 != PixelGrid(png: a)?.sha256)
 }

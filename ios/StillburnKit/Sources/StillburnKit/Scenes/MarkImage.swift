@@ -1,9 +1,10 @@
 // The mark as a picture to keep (E; architecture.md 3.12, map-look 3.18; mark.js markImage): PNG 1080 x 1620, the
 // night ground with a warm glow, the mark at x2.7 (top 150), the stamp above it and "STILLBURN" at the foot.
 //
-// The star's name is Rules.mansionName(natal) uppercased (mark.js:134), A's, so `starName` can be handed in until A
-// lands (MarkImageTests take the glyph and the name from the web's own vectors). The golden is E's own reviewed
-// render: Core Graphics cannot match the browser's canvas byte for byte.
+// The star's name is Rules.mansionName(natal) uppercased (mark.js:134), A's; `starName` overrides it (MarkImageTests
+// draw another star's name to see that it shows). The golden is E's own reviewed render, of the glyph A's
+// Compose.markOf makes for birth 1994-03-02, sealed 2026-12-10: Core Graphics cannot match the browser's canvas byte
+// for byte.
 
 import Foundation
 import CoreGraphics
