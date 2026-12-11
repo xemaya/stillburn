@@ -5,6 +5,8 @@ import Observation
 
 nonisolated public enum ScreenKind: String, Sendable {
     case centred, top, scroll, night, plate, help, err
+    /// home.js `screen('home')` (51d7779): the main screen.
+    case home
 
     /// The classes the web's `screen(...)` call gives the section, besides `screen` (for transcripts).
     /// `help` is the web's `screen('top', 'help')`; `plate` its `plate-screen`; `err` the boot error's plain `screen()`.
@@ -15,6 +17,7 @@ nonisolated public enum ScreenKind: String, Sendable {
         case .scroll: return ["scroll"]
         case .night: return ["night"]
         case .plate: return ["plate-screen"]
+        case .home: return ["home"]
         case .help: return ["top", "help"]
         }
     }

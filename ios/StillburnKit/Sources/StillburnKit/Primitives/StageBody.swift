@@ -122,6 +122,8 @@ struct Family: Equatable {
         case .help: return Family(top: m.top + m.vh(9), bottom: below, gap: 18, centred: false, left: true, scrolls: false)
         case .night: return Family(top: m.top + m.vh(5), bottom: below, gap: 16, centred: false, left: false, scrolls: false)
         case .plate: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: false, left: false, scrolls: false)
+        // home.js: laid out as the plate screen until the leader sets the main screen's look (ios-catch-up).
+        case .home: return Family(top: m.top + m.vh(4), bottom: below, gap: 18, centred: false, left: false, scrolls: false)
         case .scroll:
             let gap: Double = s.tags.contains(.reading) ? 16 : s.tags.contains(.notice) ? 18 : 26
             return Family(top: m.top + m.vh(7), bottom: below, gap: gap, centred: false, left: s.tags.contains(.notice), scrolls: true)

@@ -193,7 +193,8 @@ final class ParticleField {
                 let due = post.at + style.stagger * Double(k)
                 if due <= now + 1e-9 && k == 0 { motes += line } else { waiting.append((due, line)) }
             }
-        case .scattered, .knot, .spin, .zoom, .dust:
+        // The light, the petals and the sheen are the leader's layers (ios-catch-up); they draw no motes here.
+        case .scattered, .knot, .spin, .zoom, .dust, .appear, .flowers, .flowersAvoid, .flowersStop, .sheen:
             return
         }
     }

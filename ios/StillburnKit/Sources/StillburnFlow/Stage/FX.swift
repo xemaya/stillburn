@@ -25,6 +25,17 @@ nonisolated public enum FXRequest: Equatable, Sendable {
     case spin(item: Int, fromDeg: Double, toDeg: Double, ms: StageMS)
     case zoom(item: Int, to: Point2?, scale: Double, ms: StageMS)
     case dust(Bool)
+    /// fx.js appearLight (51d7779, web/js/lights/*): the guardian's light seeps out of the card's engraving. The flow
+    /// waits for it, at most 9 s (opening.js: `Promise.race([light, 9 s])`).
+    case appear(item: Int, guardian: GuardianKey)
+    /// fx.js flowers({ n, avoid }): petals start to fall, parting around these items; they fall until `.flowersStop`.
+    case flowers(avoid: [Int], count: Int)
+    /// rain.avoid(el): one more item the petals part around (the guardian's name, its words).
+    case flowersAvoid(item: Int)
+    /// rain.stop(): no new petals; the ones falling finish.
+    case flowersStop
+    /// fx.js sheen(rect, { art }): a light passes over the card once its dust is cleared (1500 ms).
+    case sheen(item: Int)
 
     /// How long the effect draws, in stage ms; nil while it lasts until replaced (dust) or until the act ends
     /// (scattered). Embers live up to 2.2 s (map-look 4.5).
@@ -34,7 +45,20 @@ nonisolated public enum FXRequest: Equatable, Sendable {
         case .embers: return 2200
         case .dissolve(_, let words, _, _, let style): return style.ms + style.stagger * Double(max(0, words.count - 1))
         case .knot(_, let ms), .spin(_, _, _, let ms), .zoom(_, _, _, let ms): return ms
-        case .scattered, .dust: return nil
+        case .appear(_, let g): return Self.appearMs(g)
+        case .sheen: return 1500
+        case .scattered, .dust, .flowers, .flowersAvoid, .flowersStop: return nil
+        }
+    }
+
+    /// web/js/lights/*.js `ms`: how long each guardian's light takes.
+    public static func appearMs(_ g: GuardianKey) -> StageMS {
+        switch g {
+        case .acala, .akasagarbha: return 7000
+        case .amitabha: return 7400
+        case .mahasthamaprapta, .samantabhadra, .vairocana: return 7200
+        case .manjushri: return 6400
+        case .sahasrabhuja: return 7600
         }
     }
 
@@ -42,9 +66,9 @@ nonisolated public enum FXRequest: Equatable, Sendable {
     public var item: Int? {
         switch self {
         case .flare(let i, _, _, _), .embers(let i, _), .dissolve(let i, _, _, _, _), .scattered(let i), .knot(let i, _),
-             .spin(let i, _, _, _), .zoom(let i, _, _, _):
+             .spin(let i, _, _, _), .zoom(let i, _, _, _), .appear(let i, _), .flowersAvoid(let i), .sheen(let i):
             return i
-        case .dust:
+        case .dust, .flowers, .flowersStop:
             return nil
         }
     }
@@ -76,6 +100,10 @@ nonisolated public enum FlareUse: String, Sendable, CaseIterable {
     case gold
     /// asking.js:346 their star.
     case theirStar
+    /// home.js a tap on thick dust (r 16, 600 ms).
+    case dust
+    /// home.js a tap on a few specks (r 12, 500 ms).
+    case dustDrift
 
     /// Radius in points (the web's `r`).
     public var r: Double {
@@ -88,13 +116,15 @@ nonisolated public enum FlareUse: String, Sendable, CaseIterable {
         case .stampVow, .lamp: return 60
         case .gift: return 44
         case .mark: return 46
+        case .dust: return 16
+        case .dustDrift: return 12
         }
     }
 
     /// The colour as the web writes it.
     public var color: String {
         switch self {
-        case .star, .theirStar, .birth, .lamp, .callBack: return "#FFF4DE"
+        case .star, .theirStar, .birth, .lamp, .callBack, .dust, .dustDrift: return "#FFF4DE"
         case .eye: return "#FF8E7E"
         case .stampSeal, .stampMatter, .stampVow: return "#C8372D"
         case .gift, .mark: return "#F6C9A8"
@@ -106,6 +136,8 @@ nonisolated public enum FlareUse: String, Sendable, CaseIterable {
         switch self {
         case .eye, .stampMatter: return 800
         case .stampSeal, .stampVow: return 900
+        case .dust: return 600
+        case .dustDrift: return 500
         default: return 1100
         }
     }
@@ -172,7 +204,8 @@ nonisolated public struct FXPost: Equatable, Sendable {
 
 public final class FXQueue {
     /// The effects still running, oldest first. Finished ones are dropped at each post and take; of the lasting ones
-    /// (dust, scattered) only the latest of each kind is kept (S0 review E10).
+    /// (dust, scattered) only the latest of each kind is kept (S0 review E10). New flowers replace the old rain with
+    /// its avoids and its stop.
     public private(set) var posted: [FXPost] = []
     /// The serial of the last post.
     public private(set) var last = 0
@@ -210,6 +243,7 @@ public final class FXQueue {
             guard let r else { return false }
             switch (p.fx, r) {
             case (.dust, .dust), (.scattered, .scattered): return true
+            case (.flowers, .flowers), (.flowersAvoid, .flowers), (.flowersStop, .flowers), (.flowersStop, .flowersStop): return true
             default: return false
             }
         }
@@ -232,6 +266,11 @@ public final class FXQueue {
         case .spin(let i, let from, let to, let ms): return "spin \(ref(i)) \(n(from)) \(n(to)) \(n(ms))"
         case .zoom(let i, let to, let scale, let ms): return "zoom \(ref(i)) \(to.map(point) ?? "-") \(n(scale)) \(n(ms))"
         case .dust(let on): return "dust \(on)"
+        case .appear(let i, let g): return "appear \(ref(i)) \(g.rawValue)"
+        case .flowers(let avoid, let count): return "flowers n=\(count)" + (avoid.isEmpty ? "" : " avoid=" + avoid.map(ref).joined(separator: ","))
+        case .flowersAvoid(let i): return "flowers-avoid \(ref(i))"
+        case .flowersStop: return "flowers-stop"
+        case .sheen(let i): return "sheen \(ref(i))"
         }
     }
 }

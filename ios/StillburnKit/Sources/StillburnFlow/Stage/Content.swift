@@ -12,7 +12,12 @@ import StillburnRules
 
 /// The `say` classes: `p.voice`, `p.voice.small`, ...; `matter` is asking.js:166's `say(el, r.line, { cls: 'matter' })`,
 /// a `p.matter` (S0 review B6).
-nonisolated public enum Voice: String, Sendable { case voice, small, dim, big, quiet, matter }
+nonisolated public enum Voice: String, Sendable {
+    case voice, small, dim, big, quiet, matter
+    /// home.js's tonight's line, `say(words, lineFor(...), { cls: 'voice small line' })`: drawn as the main screen's line,
+    /// written `p.voice.small` (the oracle keeps only small, dim, big and quiet).
+    case line
+}
 
 nonisolated public enum Content: Equatable, Sendable {
     /// p.voice[.small|.dim] > span.s
@@ -88,13 +93,24 @@ nonisolated public enum Content: Equatable, Sendable {
     /// opening.js:312 the guardian's name and its Devanagari: div.fade > h1.title + div.deva (S0 review B6).
     case guardianName(name: String, deva: String)
 
+    // The main screen (home.js, 51d7779). Shells for the views (ios-catch-up): the leader draws them.
+    /// home.js `div.plate.home-card`: her guardian's card, with the dust on its edges (0: none; dust.js levels 1...5).
+    /// The dust is cleared on the item itself, as the haze was on the plate.
+    case homeCard(HomeCard)
+    /// home.js `div.card-name`: the guardian's name under the card.
+    case cardName(String)
+    /// home.js the lamp row: `button.lamp-row.due` when due (tapping it tends), else `div.lamp-row`.
+    case homeLamp(HomeLamp)
+    /// home.js `button.ask.fade`: the quiet way in when no lamp burns.
+    case ask(String)
+
     /// The web's tag.classes and text, e.g. `p.voice.small "..."`, for transcripts.
     public var signature: String {
         func q(_ s: String) -> String { "\"" + s + "\"" }
         func list(_ xs: [String]) -> String { "[" + xs.joined(separator: " | ") + "]" }
         switch self {
         case .voice(let v, let s):
-            let tag = v == .voice ? "p.voice" : v == .matter ? "p.matter" : "p.voice." + v.rawValue
+            let tag = v == .voice ? "p.voice" : v == .matter ? "p.matter" : v == .line ? "p.voice.small" : "p.voice." + v.rawValue
             return tag + " " + q(s.joined(separator: " "))
         case .meta(let t, let red): return "div.meta" + (red ? ".red" : "") + " " + q(t)
         case .heading(let t): return "h2 " + q(t)
@@ -153,6 +169,13 @@ nonisolated public enum Content: Equatable, Sendable {
         case .para(let t): return "p " + q(t)
         case .status(let t): return "p.forget-status " + q(t)
         case .guardianName(let name, let deva): return "div.fade " + list(["h1.title " + q(name), "div.deva " + q(deva)])
+        case .homeCard(let c): return "div.plate " + c.guardian.rawValue
+        case .cardName(let t): return "div.card-name " + q(t)
+        case .homeLamp(let l):
+            let orb = "span.lamp-orb [div.orb." + l.orb.rawValue + "]"
+            let text = "span.lamp-text " + list(["span.meta " + q(l.label)] + (l.forLine.map { ["span.lamp-for " + q($0)] } ?? []))
+            return (l.due ? "button.lamp-row.due " : "div.lamp-row ") + list([orb, text])
+        case .ask(let t): return "button.ask " + q(t)
         }
     }
 
@@ -161,8 +184,9 @@ nonisolated public enum Content: Equatable, Sendable {
         switch self {
         case .voice(_, let s): return s
         case .meta(let t, _), .heading(let t), .note(let t, _), .hint(let t), .corner(let t), .title(let t), .anchor(let t),
-             .matter(let t), .bigDate(let t), .para(let t), .status(let t), .helpMore(let t):
+             .matter(let t), .bigDate(let t), .para(let t), .status(let t), .helpMore(let t), .cardName(let t), .ask(let t):
             return [t]
+        case .homeLamp(let l): return [l.label] + (l.forLine.map { [$0] } ?? [])
         case .giftWords(let lines, _): return lines
         case .giftBox(let f, let note, let g): return [f.label, f.placeholder, note] + g.buttons.map(\.label)
         case .caption(let a, let b, _): return [a, b]
@@ -188,7 +212,7 @@ nonisolated public enum Content: Equatable, Sendable {
         case .helpLine(let l): return [l.what, l.service]
         case .guardianName(let name, let deva): return [name, deva]
         case .links(let l): return l.map(\.label)
-        case .nights, .hexagram, .plate, .knot, .lights, .rule, .spacer: return []
+        case .nights, .hexagram, .plate, .knot, .lights, .rule, .spacer, .homeCard: return []
         }
     }
 
@@ -214,7 +238,8 @@ nonisolated public enum Content: Equatable, Sendable {
         case .objects(let o): return at(o) { $0.name }
         case .packs(let p): return at(p) { $0.title }
         case .links(let l): return at(l) { $0.label }
-        case .corner(let t): return i == 0 ? t : nil
+        case .corner(let t), .ask(let t): return i == 0 ? t : nil
+        case .homeLamp(let l): return i == 0 && l.due ? l.label : nil
         default: return nil
         }
     }
@@ -354,7 +379,40 @@ nonisolated public struct PlateSpec: Equatable, Sendable {
     public var guardian: GuardianKey
     public var eyes: [Point2]
     public var haze: Bool
-    public init(guardian: GuardianKey, eyes: [Point2], haze: Bool) { self.guardian = guardian; self.eyes = eyes; self.haze = haze }
+    /// opening.js 51d7779: the card is `div.plate.unseen` until its light seeps out, `.appearing` while it does,
+    /// `.awake` once it is there. Plates elsewhere are awake. (The haze and the eyes are the 10ea427 opening's.)
+    public var shown: PlateShown
+    public init(guardian: GuardianKey, eyes: [Point2], haze: Bool, shown: PlateShown = .awake) {
+        self.guardian = guardian; self.eyes = eyes; self.haze = haze; self.shown = shown
+    }
+}
+
+/// The plate's classes in opening.js inviteGuardian: unseen, then appearing (900 ms into the light), then awake.
+nonisolated public enum PlateShown: String, Sendable { case unseen, appearing, awake }
+
+/// home.js's card: her guardian, and how thick the dust lies on it tonight.
+nonisolated public struct HomeCard: Equatable, Sendable {
+    public var guardian: GuardianKey
+    /// dust.js dustLevel: 0 none, 1 a few specks (they drift off on their own), 2 and up she clears with her finger.
+    public var dust: Int
+    public init(guardian: GuardianKey, dust: Int) { self.guardian = guardian; self.dust = dust }
+}
+
+/// home.js's lamp row: where the lamp stands tonight, never what it is for.
+nonisolated public struct HomeLamp: Equatable, Sendable {
+    /// Nights lit so far (1...7).
+    public var night: Int
+    /// A night has passed since it was last tended: the row is a button that tends it.
+    public var due: Bool
+    /// `span.meta`: HOME.returnVow, HOME.seventh, HOME.tend, or LAMP.meta(night).
+    public var label: String
+    /// `span.lamp-for` (HOME.lit) when not due.
+    public var forLine: String?
+    /// The small orb: `.out` when due (and not returning the vow), else `.flicker`.
+    public var orb: OrbState
+    public init(night: Int, due: Bool, label: String, forLine: String?, orb: OrbState) {
+        self.night = night; self.due = due; self.label = label; self.forLine = forLine; self.orb = orb
+    }
 }
 
 /// reading.js showReading's parts, one item each. `poem` (p.poem) and `bijaMark` (div.bija-mark) are their own items,

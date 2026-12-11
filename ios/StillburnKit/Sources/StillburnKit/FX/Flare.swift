@@ -21,7 +21,7 @@ enum Flare {
     /// A flare's colour (FlareUse.color, `#RRGGBB` as the web writes it), by its Palette name.
     static func color(_ use: FlareUse) -> Color {
         switch use {
-        case .star, .theirStar, .birth, .lamp, .callBack: return Palette.flare
+        case .star, .theirStar, .birth, .lamp, .callBack, .dust, .dustDrift: return Palette.flare
         case .eye: return Palette.flareEye
         case .stampSeal, .stampMatter, .stampVow: return Palette.cinnabar
         case .gift, .mark: return Palette.flareGift

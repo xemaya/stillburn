@@ -79,6 +79,8 @@ struct ItemView: View {
         case .mark: MarkCanvas(stage: stage, item: item, t: t)                // E: Scenes/MarkCanvas.swift
         case .giftWords: GiftWords(stage: stage, item: item, t: t)            // E: Scenes/GiftWords.swift (privacySensitive)
         case .spacer(let h): Color.clear.frame(height: h)
+        // The main screen (home.js, 51d7779): shells until the leader draws them (ios-catch-up).
+        case .homeCard, .cardName, .homeLamp, .ask: Placeholder(stage: stage, item: item, t: t)
         }
     }
 }

@@ -47,7 +47,7 @@ struct Placeholder: View {
         case .seal(let s): return s.small ? CGSize(width: 64, height: 64) : CGSize(width: 134, height: 134)
         case .hexagram(let h): return h.large ? CGSize(width: 86, height: 87) : CGSize(width: 46, height: 49)
         case .ring: return CGSize(width: m.ring, height: m.ring + 4)   // the inline svg's baseline adds 4 below
-        case .plate:
+        case .plate, .homeCard:
             let w = item.flags[.small] != nil ? m.plateSmall : m.plate
             return CGSize(width: w, height: (w / Metrics.plateAspect * 10).rounded() / 10)
         case .paper(let p):
