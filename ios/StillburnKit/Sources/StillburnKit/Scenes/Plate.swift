@@ -269,8 +269,9 @@ enum PlateLook {
 
     static func cgImage(_ g: GuardianKey) -> CGImage? {
         if let c = plates[g] { return c }
-        guard let url = Bundle.module.url(forResource: g.rawValue, withExtension: "jpg", subdirectory: "Plates")
-                ?? Bundle.module.url(forResource: g.rawValue, withExtension: "jpg"),
+        // The web's cards (web/img/plates): the engraving on a transparent ground, so the night shows between its lines.
+        guard let url = Bundle.module.url(forResource: g.rawValue, withExtension: "png", subdirectory: "Plates")
+                ?? Bundle.module.url(forResource: g.rawValue, withExtension: "png"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         plates[g] = img
