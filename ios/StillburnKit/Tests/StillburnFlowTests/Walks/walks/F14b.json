@@ -1,0 +1,43 @@
+{
+  "id": "F14b",
+  "about": "The lamp the server will not light (paywall-402, C10). No lamp is left on the server, but the account can't be read at the doors or at lampFor, so this phone's first lamp is let through as free. The server answers the lamp 402: the next lamp is offered, she says Not now, and no lamp is kept. She rests in the sanctuary, brings something, and is back at the doors, which now say a new matter takes a new lamp.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": ["en-US"],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": {
+    "chart": {"birth": "1994-03-02", "natal": 15, "guardian": "amitabha"},
+    "warm": {"bucket": "even", "ms": 4200, "object": "lamp", "first": "lamp", "switched": false},
+    "invited": true
+  },
+  "server": {"ai": false, "model": null, "freeLamps": 0, "session": "invite", "purchases": true},
+  "faults": [
+    {"call": "me", "delayMs": 0},
+    {"call": "me", "delayMs": 0},
+    {"call": "me", "offline": true},
+    {"call": "me", "offline": true}
+  ],
+  "oracle": "ios",
+  "sentinels": {"told": "SENTINEL-TOLD"},
+  "launches": [
+    {
+      "answers": [
+        {"choose": "love"},
+        {"choose": "left"},
+        {"tap": {}},
+        {"text": "SENTINEL-TOLD the matter in her words"},
+        {"choose": "#0"},
+        {"tap": {}},
+        {"ring": 1.2},
+        {"tap": {}},
+        {"clicked": {}},
+        {"swipe": {}},
+        {"tap": {}},
+        {"choose": "later"},
+        {"clicked": {}}
+      ],
+      "until": "prompt:14"
+    }
+  ]
+}
