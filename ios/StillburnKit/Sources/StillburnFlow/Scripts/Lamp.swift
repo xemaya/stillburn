@@ -329,19 +329,22 @@ extension Flow {
     }
 
     // native: outbox
-    /// The web's `if (lamp.id) api.close(...).catch(() => {})`, never awaited. A lamp without a server id yet, or a call
-    /// that fails, goes to the outbox, which sends it after the lamp's lightLamp.
+    /// The web's `if (lamp.id) api.close(...).catch(() => {})`, never awaited. Natively the close is written into the
+    /// outbox first, as never tried, and a forced flush sends it at once: killed while it is in flight, the app keeps it
+    /// there for the next launch's flush, so a lamp she let go is not adopted back with its close lost (the review of
+    /// 2026-12-10). The outbox drops it only on a definitive answer. A lamp without a server id yet: the close waits
+    /// there behind its lightLamp.
     func sendClose(_ lamp: StoredLamp, _ outcome: CloseOutcome, day: DayKey) {
-        let api = s.api, outbox = s.outbox, at = s.day.now()
-        guard let id = lamp.id else {
-            outbox.enqueue(.close(CloseRequest(id: "", outcome: outcome, day: day), lamp: lamp.local, at: at))
-            return
-        }
-        background("close") {
-            do { _ = try await api.close(CloseRequest(id: id, outcome: outcome, day: day)) } catch {
-                outbox.enqueue(.close(CloseRequest(id: id, outcome: outcome, day: day), lamp: lamp.local, at: at))
-            }
-        }
+        let outbox = s.outbox
+        let close = CloseRequest(id: serverID(of: lamp) ?? "", outcome: outcome, day: day)
+        outbox.enqueue(.close(close, lamp: lamp.local, at: s.day.now()), tried: false)
+        background("close") { await outbox.flush(force: true, wait: true) }
+    }
+
+    /// The lamp's server id now: the phone's while it holds this lamp, since the outbox or Reconcile may have filled it
+    /// in after the night read the lamp (the review of 2026-12-10), else the one it was read with.
+    func serverID(of lamp: StoredLamp) -> String? {
+        s.phone.get().lamp.flatMap { $0.local == lamp.local ? $0.id : nil } ?? lamp.id
     }
 
     // js: lamp.js#archive cfc54f4b

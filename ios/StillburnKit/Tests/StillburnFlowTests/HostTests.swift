@@ -406,6 +406,47 @@ func said(_ stage: Stage) -> [String] {
     await rig.end()
 }
 
+/// The review of 2026-12-10 (C12): a close is written into the outbox before it goes out. The app is killed while the
+/// call is on its way (it has not reached the server a minute on, and nothing is cancelled, so no catch runs):
+/// the record is still in the outbox's file, the next launch's forced flush sends it before anything reads /api/me,
+/// and nothing is left lit to adopt. The killed call's late answer changes nothing.
+@Test func aCloseKilledInFlightIsSentByTheNextLaunch() async throws {
+    let h = Harness()
+    let day = WalkDayClock(start: Date(timeIntervalSince1970: 1_765_420_200), zone: TimeZone(identifier: "UTC")!, clock: h.clock)
+    let tokens = MemoryTokenStore(), log = RequestLog(), phone = MemoryPhoneStore(), store = MemoryOutboxStore()
+    let server = FakeServer(FakeServerConfig(ai: false, seed: "seventh"), day: day, clock: h.clock, tokens: tokens,
+                            faults: [WalkFault(call: "close", delayMs: 60_000, offline: true)], log: log, oracle: .standIn)
+    func launch() -> Outbox {
+        let outbox = Outbox(store: store, api: server, day: day)
+        outbox.attach(phone: phone)
+        outbox.launched()
+        return outbox
+    }
+    let services = Services(api: server, tokens: tokens, phone: phone, outbox: launch(), day: day, purchases: NoPurchases(),
+                            haptics: SilentHaptics(), links: RecordingLinks(), storefront: FixedStorefront("USA"),
+                            languages: ["en-US"], session: .invite)
+    let flow = Flow(stage: h.stage, services: services, flags: FlowFlags())
+    // "Not yet" on the seventh night; a night later the lamp is let go.
+    let lit = try #require(try await server.me()?.litLamp)
+    let lamp = StoredLamp(id: lit.id, night: 7, lastDay: lit.lastDay, lastAt: 0, vow: "no", reading: Reconcile.reading(lit))
+    phone.set { $0.lamp = lamp }
+    flow.letGo(lamp)
+    #expect(store.load().map(\.kind) == [.close], "queued before it is sent")
+    #expect(phone.get().lamp == nil && phone.get().past == [PastLamp(day: lit.sealedDay, outcome: .tied)])
+    // Its call goes out and has not arrived when the app is killed.
+    for _ in 0..<100 { await Task.yield() }
+    #expect(server.status(ofLamp: lit.id) == .lit)
+    #expect(store.load().map(\.kind) == [.close], "still queued while in flight")
+    // The next launch: its outbox, on the same file, flushes first (FlowHost.launch).
+    #expect(await launch().flush(force: true) == [.close: 1])
+    #expect(server.status(ofLamp: lit.id) == .tied && store.load().isEmpty)
+    let me = try #require(try await server.me())
+    #expect(Reconcile.plan(phone: phone.get(), me: me, today: Civil.night(of: day.now(), in: day.zone)).isEmpty)
+    // The killed launch's call fails at last (here, where nothing was killed): its record is gone, nothing changes.
+    await h.settle()
+    #expect(server.status(ofLamp: lit.id) == .tied && store.load().isEmpty)
+}
+
 /// The review of 2026-12-10: the vow returned, the lamp archived, and its close lost with the app while in flight, so
 /// nothing waits in the outbox. On the return /api/me still shows the lamp lit at its seventh night: it is not adopted
 /// back, and its close is sent again behind /api/me. The next return finds nothing to do.
