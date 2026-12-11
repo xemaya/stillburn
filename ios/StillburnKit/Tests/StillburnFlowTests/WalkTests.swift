@@ -13,7 +13,7 @@ import StillburnTestSupport
 /// The walks the scripts run as their goldens say, every launch, front and back: KillTests works through these.
 nonisolated let runnableWalks: Set<String> = Set(
     ["F01", "F02", "F03", "F04", "F04b", "F05", "F06", "F07", "F07b", "F08", "F09", "F13a", "F13b", "F14", "F14b", "F15",
-     "F16", "F20", "F24", "F24b", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10", "N12", "N13", "N15"]
+     "F16", "F20", "F24", "F24b", "N01", "N02", "N03", "N04", "N05", "N07", "N09", "N10", "N12", "N13", "N15", "N16"]
         + "abcdefghijklmnop".map { "F01\($0)" } + "abcdef".map { "F17\($0)" })
 
 /// A walk that runs to its end but writes its golden only through the last line ending in `through`: why the rest

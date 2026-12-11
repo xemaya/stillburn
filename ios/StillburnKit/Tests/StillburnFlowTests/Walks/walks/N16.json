@@ -1,0 +1,40 @@
+{
+  "id": "N16",
+  "about": "The mark again from the lamp at rest (R11). The model hears an occasion two days off, so the first lamp comes with a mark, For Saturday, traced once. At rest she opens it again from the lamp, keeps the picture (the share sheet answered kept) and goes back to the lamp; relaunched the same night, the lamp rests and she opens it once more, then goes back.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": ["en-US"],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": "fresh",
+  "server": { "ai": true, "model": "fake", "freeLamps": 1, "session": "invite", "purchases": true, "provider": "Example Model Co",
+              "script": { "restate": { "occasion": true, "occasion_in_days": 2 } } },
+  "oracle": "web",
+  "launches": [
+    { "answers": [
+        { "tap": {} },
+        { "breath": { "ms": 4200 } }, { "tap": {} },
+        { "take": { "object": "lamp" } }, { "tap": {} },
+        { "tap": {} },
+        { "dates": "1994-03-02" },
+        { "wipe": {} }, { "eyes": {} }, { "tap": {} }, { "hold": {} },
+        { "choose": "love" }, { "choose": "left" }, { "tap": {} },
+        { "notice": { "ai": true, "health": true } },
+        { "text": "SENTINEL-TOLD the matter in her words" },
+        { "choose": "#0" },
+        { "tap": {} },
+        { "ring": 1.2 }, { "tap": {} },
+        { "clicked": {} },
+        { "swipe": {} }, { "tap": {} },
+        { "trace": {} }, { "choose": "next" },
+        { "tap": {} },
+        { "sheet": { "open": "mark" } }, { "choose": "save" }, { "keep": true }, { "choose": "back" }
+      ],
+      "until": "park" },
+    { "answers": [
+        { "sheet": { "open": "mark" } }, { "choose": "back" }
+      ],
+      "until": "park" }
+  ],
+  "sentinels": { "told": "SENTINEL-TOLD", "gift": "SENTINEL-GIFT", "theirBirth": "1990-07-04" }
+}
