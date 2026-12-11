@@ -36,13 +36,13 @@ import StillburnTestSupport
     }
 
     @Test func anItemFadesOnItsOwnClock() async {
-        // ItemLook reads only stage time: the caption's fade-in at 550 stage ms is the same whatever the wall clock did.
+        // ItemLook reads only stage time: the guardian's name fades in over 1.1 s of stage time, whatever the wall clock did.
         let clock = VirtualClock(pace: .reduced)
         let stage = Stage(clock: clock, record: false)
         var shown: Item?
         let task = stage.spawn {
             let s = try await stage.screen(.top)
-            let it = stage.add(Region(screen: s.id, slot: .main), .caption("Your star"))
+            let it = stage.add(Region(screen: s.id, slot: .main), .guardianName(name: "Akasagarbha", deva: ""))
             stage.set(it, .on)
             shown = it
         }
@@ -50,7 +50,7 @@ import StillburnTestSupport
             if clock.ledger.quiet, !clock.advance() { break }
             await Task.yield()
         }
-        guard let it = shown, let on = it.flags[.on] else { Issue.record("no caption"); return }
+        guard let it = shown, let on = it.flags[.on] else { Issue.record("no name"); return }
         let look = { (t: StageMS) in ItemLook.of(it, place: Place(kind: .top), t: t).opacity }
         #expect(look(on) == 0)
         #expect(abs(look(on + 550) - Ease.css(0.5)) < 1e-9)
