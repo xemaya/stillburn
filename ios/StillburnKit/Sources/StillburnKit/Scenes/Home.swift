@@ -7,9 +7,11 @@
 //
 // Dust (dust.js): specks on the frame, the corners, the base and the ground in front, never on the face or body; at
 // level 3 a thin film at the edges too. They are drawn from HomeCard.dust as soon as the card is there. While the
-// card's `.dust` ask is open, a tap anywhere but a control knocks a share off (the loosest, highest first), and level
-// 1 drifts off by itself after 5 s; each fall is reported as the share fallen, and the ask is answered once all have
-// fallen out of sight. A tap's small flare is posted on the card where she touched.
+// card's `.dust` ask is open (thick dust, level 2 and up), a tap anywhere but a control knocks a share off (the loosest,
+// highest first); each fall is reported as the share fallen, the flow posts that tap's flare (drawn where she touched),
+// and the ask is answered once all have fallen out of sight. A few specks (level 1) are asked for by nothing: a tap
+// knocks them with a small flare of its own, and 5.7 s after the card is up (home.js's 700 ms, then dust.js's drift
+// 5000) they fall by themselves.
 
 import SwiftUI
 import ImageIO
@@ -68,7 +70,7 @@ struct HomeCardView: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { DustTaps.frames[item.id] = $0 }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: card.guardian.rawValue))
-            .accessibilityAction(named: Text(verbatim: "Clear")) { DustTaps.knock(stage, card: item.id, at: nil) }
+            .accessibilityAction(named: Text(verbatim: "Clear")) { DustTaps.knock(stage, card: item.id, at: nil, all: true) }
             .onAppear {
                 dust.reduce = access.reduceMotion
                 dust.lay(level: card.dust, seed: item.id)
@@ -76,10 +78,10 @@ struct HomeCardView: View {
             }
             .onDisappear { DustTaps.fields[item.id] = nil; DustTaps.frames[item.id] = nil }
             .onChange(of: card.dust) { _, lv in dust.lay(level: lv, seed: item.id) }
-            // A few specks drift off by themselves 5 s after their ask opens (dust.js drift 5000).
-            .task(id: DustTaps.prompt(stage, card: item.id)?.id) {
-                guard mode == .live, let p = DustTaps.prompt(stage, card: item.id), case .dust(_, let level) = p.ask, level <= 1 else { return }
-                try? await Task.sleep(for: .milliseconds(5000))   // raw time, as dust.js's setTimeout
+            // A few specks drift off by themselves: home.js waits 700 ms, then dust.js's drift 5000 (real time).
+            .task(id: card.dust) {
+                guard mode == .live, card.dust == 1 else { return }
+                try? await Task.sleep(for: .milliseconds(5700))
                 DustTaps.knock(stage, card: item.id, at: nil, all: true)
             }
         )
@@ -122,6 +124,8 @@ private struct Sheen: View {
 @MainActor enum DustTaps {
     static var fields: [Int: CardDust] = [:]
     static var frames: [Int: CGRect] = [:]
+    /// Where she last touched each card's thick dust, in card units: the flow's flare for that tap is drawn there.
+    static var lastTouch: [Int: Point2] = [:]
 
     static func prompt(_ stage: Stage, card: Int) -> Prompt? {
         guard let item = stage.item(card), let p = stage.prompt(for: item), case .dust = p.ask,
@@ -137,20 +141,25 @@ private struct Sheen: View {
         }
     }
 
-    /// dust.js knock: a share falls, the tap's flare where she touched, the share fallen reported; once all is down
-    /// and out of sight (its fade, 1.4 s; .4 s with Reduce Motion), the ask is answered.
+    /// dust.js knock: a share falls. Thick dust only while its ask is open: the share fallen is reported (the flow posts
+    /// the tap's flare), and once all is down and out of sight (its fade, 1.4 s; .4 s with Reduce Motion) the ask is
+    /// answered. A few specks: the tap's own small flare (r 12, 500 ms), nothing reported.
     static func knock(_ stage: Stage, card: Int, at: Point2?, all: Bool = false) {
-        guard let p = prompt(stage, card: card), case .dust(_, let level) = p.ask, let field = fields[card],
-              field.knock(all: all) else { return }
-        if let at { stage.fx.post(.flare(item: card, use: level <= 1 ? .dustDrift : .dust, at: at)) }
-        stage.press(p.id, .progress(field.fallen))
-        guard field.resting == 0 else { return }
-        let id = p.id
-        let fade = field.reduce ? 450 : 1450
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(fade))
-            guard stage.prompts.contains(where: { $0.id == id }) else { return }
-            stage.answer(id, .done)
+        guard let field = fields[card] else { return }
+        if field.level >= 2 {
+            guard let p = prompt(stage, card: card), field.knock(all: all) else { return }
+            if let at { lastTouch[card] = at } else { lastTouch[card] = nil }
+            stage.press(p.id, .progress(field.fallen))
+            guard field.resting == 0 else { return }
+            let id = p.id
+            let fade = field.reduce ? 450 : 1450
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(fade))
+                guard stage.prompts.contains(where: { $0.id == id }) else { return }
+                stage.answer(id, .done)
+            }
+        } else if field.level == 1, field.knock(all: all), let at {
+            stage.fx.post(.flare(item: card, use: .dustDrift, at: at))
         }
     }
 }

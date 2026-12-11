@@ -163,7 +163,8 @@ final class ParticleField {
             let p: CGPoint
             if let star, let item = stage.item(id), case .ring = item.content {
                 p = RingLook.point(of: star, in: frame, rotation: RingLook.rotation(stage: stage, item: item, t: post.at))
-            } else if let at {
+            } else if let at = at ?? (live && use == .dust ? DustTaps.lastTouch[id] : nil) {
+                // A tap on the dust: the flow's flare carries no point, so live it goes where she touched.
                 p = CGPoint(x: frame.minX + at.x * frame.width, y: frame.minY + at.y * frame.height)
             } else {
                 p = CGPoint(x: frame.midX, y: frame.midY)
