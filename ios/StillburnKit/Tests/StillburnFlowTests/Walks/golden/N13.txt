@@ -317,6 +317,9 @@
  163343  event home dust=3 lamp=due
  163343  api POST /api/event {"name":"home","props":{"dust":3,"lamp":"due"}} -> 200
  164043  hint "Tap lightly" @165842.6666666667
+ 164943  fx flare #3 dust
+ 165543  fx flare #3 dust
+ 166143  fx flare #3 dust
  166743  dust
  166743  remove #6
  166743  event dust level=3

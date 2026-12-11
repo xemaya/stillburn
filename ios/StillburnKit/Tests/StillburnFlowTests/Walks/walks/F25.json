@@ -1,0 +1,71 @@
+{
+  "id": "F25",
+  "about": "Not tonight, at every step before her words are given (asking.js notNow): from the main screen she asks, and turns back at the doors; asks again, and turns back at the shadows; asks a third time, and turns back with her words unsaid. Each time the main screen comes back, and the event notnow says where.",
+  "start": "2026-12-10T21:30:00",
+  "zone": "America/New_York",
+  "languages": [
+    "en-US"
+  ],
+  "storefront": "USA",
+  "pace": "normal",
+  "phone": {
+    "chart": {
+      "birth": "1994-03-02",
+      "natal": 15,
+      "guardian": "amitabha"
+    },
+    "warm": {
+      "bucket": "even",
+      "ms": 4200,
+      "object": "lamp",
+      "first": "lamp",
+      "switched": false
+    },
+    "invited": true
+  },
+  "server": {
+    "ai": false,
+    "model": null,
+    "freeLamps": 1,
+    "session": "invite",
+    "purchases": true
+  },
+  "oracle": "web",
+  "launches": [
+    {
+      "answers": [
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "#4"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "#4"
+        },
+        {
+          "clicked": {}
+        },
+        {
+          "choose": "love"
+        },
+        {
+          "choose": "left"
+        },
+        {
+          "tap": {}
+        },
+        {
+          "text": null
+        }
+      ],
+      "until": "prompt:11"
+    }
+  ]
+}

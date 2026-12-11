@@ -354,11 +354,11 @@ W.home = (ask, row) => {
 // home.js the dust's hint: its line now, with the time it shows (ui.js hint writes the same).
 W.hintAt = (el, text, ms) => shim.hintLine(el, text, fmt(clock.now + ms));
 /**
- * dust.js dustOn. Thick dust (no drift) is a `dust` prompt: the policy's taps clear it, and its field is done when the
- * prompt is answered. A few specks (drift) fall by themselves `drift` ms later, with no prompt. left() is 1 until it
- * has fallen, 0 after; stop() ends it unanswered.
+ * dust.js dustOn. Thick dust (no drift) is a `dust` prompt: the policy taps the card's centre (each tap is dust.js's
+ * onTap there, the script's flare), and the field is done when the prompt is answered. A few specks (drift) fall by
+ * themselves `drift` ms later, with no prompt. left() is 1 until it has fallen, 0 after; stop() ends it unanswered.
  */
-W.dustOn = (card, _surface, level, { drift = 0 } = {}) => {
+W.dustOn = (card, _surface, level, { drift = 0, onTap = null } = {}) => {
   let resolveDone;
   const done = new Promise((r) => { resolveDone = r; });
   let fallen = false;
@@ -375,6 +375,11 @@ W.dustOn = (card, _surface, level, { drift = 0 } = {}) => {
     resolveDone();
   };
   if (p) {
+    p.tap = () => {
+      if (fallen || stopped || !onTap) return;
+      const r = card.getBoundingClientRect();
+      onTap({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    };
     p.finish = fall;
     post(p);
   } else {
