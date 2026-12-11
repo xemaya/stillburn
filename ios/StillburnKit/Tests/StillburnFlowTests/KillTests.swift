@@ -61,10 +61,10 @@ func resumeAnswer(for phone: PhoneState, prompts kinds: [String]) -> Int? {
     if phone.lamp != nil { return nil }
     // Empty, or warm without a chart: arrival (again).
     guard phone.chart != nil else { return 0 }
-    // A chart, not yet invited: inviting the guardian, from the haze.
-    guard phone.invited == true else { return kinds.firstIndex(of: "wipe") }
-    // Invited, no lamp: askAndRead, at the doors (the first prompt after the seal's hold, or the first of all for a
-    // walk that starts from an invited phone).
+    // A chart, not yet invited: inviting the guardian again, from its appearing (the first prompt after the birth's).
+    guard phone.invited == true else { return kinds.firstIndex(of: "dates").map { $0 + 1 } }
+    // Invited, no lamp: the main screen (the first prompt after the seal's hold, or the first of all for a walk that
+    // starts from an invited phone).
     return kinds.firstIndex(of: "hold").map { $0 + 1 } ?? 0
 }
 
