@@ -88,3 +88,16 @@ import Testing
     misses.expectNone(atLeast: 3_817)
     #expect(names.count == 33)
 }
+
+/// The names other streams read from Words by name (D's chrome, help sheet and Info.plist key). The web's own entries
+/// are checked word for word by `staticWords`; this pins the names, and that the native drafts stay drafts in one place.
+@Test func namesOtherStreamsRead() {
+    let web = [CRISIS.title, CRISIS.body, CRISIS.emergencyName, CRISIS.danger, CRISIS.dangerElsewhere, CRISIS.everywhere,
+               KEEPING.helpBody, BETWEEN.meta]
+    #expect(web.allSatisfy { !$0.isEmpty })
+    for p in ["CRISIS.title", "CRISIS.body", "CRISIS.emergencyName", "CRISIS.danger", "CRISIS.dangerElsewhere", "CRISIS.everywhere",
+              "KEEPING.helpBody", "BETWEEN.meta"] {
+        #expect(staticWordPaths.contains(p), "\(p) is a copy.js entry")
+    }
+    #expect(!NATIVE.disclosure.isEmpty && !NATIVE.photosAddUsage.isEmpty)
+}

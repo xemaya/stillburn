@@ -1,32 +1,40 @@
 // The night of an instant in a zone, the local clock, the door guessed from the hour, the arrival line and its meta
-// (civil.json, eleven zones), and the moon (moon.json).
+// (civil.json, eleven zones, one test each), and the moon (moon.json).
 
 import Foundation
 import Testing
 @testable import StillburnRules
 
-@Test func civilElevenZones() throws {
+/// The eleven zones of civil.json (architecture.md 4.2): DST both ways, the half and quarter hours, the date line.
+let civilZones = ["America/Los_Angeles", "America/New_York", "America/St_Johns", "Asia/Kolkata", "Australia/Lord_Howe",
+                  "Australia/Sydney", "Europe/Dublin", "Europe/London", "Pacific/Auckland", "Pacific/Chatham", "UTC"]
+
+@Test func civilZonesAndRows() throws {
+    let zones = try fixture("civil")["zones"].object
+    #expect(zones.keys.sorted() == civilZones)
+    #expect(zones.values.reduce(0) { $0 + $1.array.count } == 5_767)
+}
+
+/// One zone of civil.json. The zone is passed in; the process zone is never changed.
+@Test(arguments: civilZones) func civilNight(zone name: String) throws {
     let f = try fixture("civil")
     let arrival = f["arrival"].array.map { $0.string! }
-    let zones = f["zones"].object
-    #expect(zones.count == 11)
-    var misses = Misses("civil nights, clocks, doors and arrival lines")
-    for (name, rows) in zones.sorted(by: { $0.key < $1.key }) {
-        let zone = try #require(TimeZone(identifier: name))
-        for r in rows.array {
-            let at = instant(r[0].string!)
-            let night = Civil.night(of: at, in: zone)
-            let clock = Civil.clock(of: at, in: zone)
-            let line = arrivalLine(hour: clock.hour, weekday: clock.weekday, holiday: Rules.holidayOf(night), fullMoon: Rules.isFullMoon(at))
-            let meta = arrivalMeta(hour: clock.hour, minute: clock.minute, weekday: clock.weekday, phase: Rules.moonPhase(at))
-            let index = arrival.firstIndex { $0.unicodeScalars.elementsEqual(line.unicodeScalars) } ?? -1
-            let got: JSON = .array([r[0], .string(Rules.dayKey(night)), .number(Double(clock.hour)), .number(Double(clock.minute)),
-                                    .number(Double(clock.weekday)), .string(Rules.guessDoor(at, in: zone).rawValue), .number(Double(index)),
-                                    .string(meta)])
-            misses.same(got, r, "\(name) \(r[0])")
-        }
+    let rows = f["zones"][name].array
+    var misses = Misses("civil nights, clocks, doors and arrival lines in \(name)")
+    let zone = try #require(TimeZone(identifier: name))
+    for r in rows {
+        let at = instant(r[0].string!)
+        let night = Civil.night(of: at, in: zone)
+        let clock = Civil.clock(of: at, in: zone)
+        let line = arrivalLine(hour: clock.hour, weekday: clock.weekday, holiday: Rules.holidayOf(night), fullMoon: Rules.isFullMoon(at))
+        let meta = arrivalMeta(hour: clock.hour, minute: clock.minute, weekday: clock.weekday, phase: Rules.moonPhase(at))
+        let index = arrival.firstIndex { $0.unicodeScalars.elementsEqual(line.unicodeScalars) } ?? -1
+        let got: JSON = .array([r[0], .string(Rules.dayKey(night)), .number(Double(clock.hour)), .number(Double(clock.minute)),
+                                .number(Double(clock.weekday)), .string(Rules.guessDoor(at, in: zone).rawValue), .number(Double(index)),
+                                .string(meta)])
+        misses.same(got, r, "\(name) \(r[0])")
     }
-    misses.expectNone(atLeast: 5_767)
+    misses.expectNone(atLeast: 287)
 }
 
 @Test func civilBoundary() throws {

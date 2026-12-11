@@ -18,6 +18,7 @@ private func days() throws -> (JSON, DayKey, Int) {
     let mansion = Array(try #require(c["mansion"].string).unicodeScalars)
     let weekday = Array(try #require(c["weekday"].string).unicodeScalars)
     #expect(mansion.count == count && count == 73_414)
+    #expect(Rules.addDays(from, count - 1) == c["to"].day && Rules.dayKey(from) == "1900-01-01")
     var misses = Misses("mansionOf and weekdayOf")
     for i in 0..<count {
         let d = Rules.addDays(from, i)

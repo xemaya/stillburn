@@ -8,6 +8,7 @@ import Testing
 @Test func flagsCrisis() throws {
     let f = try fixture("safety")
     #expect(f["droppedHan"].int == 2)
+    #expect(f["rows"].array.count + 2 == 2_461, "the server's lists, the eval texts and the variants, the two with Han counted")
     var misses = Misses("flagsCrisis")
     for r in f["rows"].array { misses.check(Safety.flagsCrisis(r[0].string!) == r[1].bool!, "\(r)") }
     misses.expectNone(atLeast: 2_459)
@@ -23,6 +24,7 @@ import Testing
 @Test func declineOf() throws {
     let f = try fixture("bounds")
     #expect(f["droppedHan"].int == 2)
+    #expect(f["rows"].array.count + 2 == 1_028, "the server's lists, the eval texts and the variants, the two with Han counted")
     #expect(Bounds.RULES.map(\.0.rawValue) == f["declines"].array.compactMap(\.string))
     var misses = Misses("declineOf")
     for r in f["rows"].array { misses.same(Bounds.declineOf(r[0].string!)?.rawValue, r[1], "\(r[0])") }
@@ -33,6 +35,7 @@ import Testing
     let f = try fixture("where")
     let langs = f["langs"].array.map { $0.array.map { $0.string! } }
     #expect(langs.count == 13)
+    #expect(f["byZone"].object.count + f["silent"].object.count == 503, "every zone Apple knows")
     var misses = Misses("countryOf")
     for (zone, want) in f["byZone"].object {
         for l in langs { misses.same(Where.countryOf(zone: zone, languages: l).rawValue, want, "\(zone) \(l)") }
@@ -40,7 +43,7 @@ import Testing
     for (zone, wants) in f["silent"].object {
         for (i, l) in langs.enumerated() { misses.same(Where.countryOf(zone: zone, languages: l).rawValue, wants[i], "\(zone) \(l)") }
     }
-    misses.expectNone(atLeast: 469 * 13)
+    misses.expectNone(atLeast: 503 * 13)
 }
 
 @Test func helpLinesAsTheWebWritesThem() throws {
