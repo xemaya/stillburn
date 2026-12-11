@@ -57,6 +57,33 @@ import StillburnTestSupport
         #expect(look(on + Tempo.fadeOn) == 1)
     }
 
+    @Test func anItemTheWebMadeWithFadeWaitsForOn() async {
+        // D lead request 1: a button, a note or a meta fades only where the web made it with `.fade` (04-take's "Take
+        // it"); the script says so with `fades:`, as the content alone cannot.
+        let clock = VirtualClock()
+        let stage = Stage(clock: clock, record: false)
+        var plain: Item?, faded: Item?
+        let task = stage.spawn {
+            let s = try await stage.screen(.centred)
+            plain = stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Not yet")])))
+            let it = stage.add(s.main, .buttons(ButtonGroup(buttons: [ButtonSpec(label: "Take it")])), fades: true)
+            faded = it
+            try await stage.wait(400)
+            stage.set(it, .on)
+        }
+        for _ in 0..<10_000 where task.result == nil {
+            if clock.ledger.quiet, !clock.advance() { break }
+            await Task.yield()
+        }
+        guard let plain, let faded, let on = faded.flags[.on] else { Issue.record("no buttons"); return }
+        let look = { (it: Item, t: StageMS) in ItemLook.of(it, place: Place(), t: t).opacity }
+        #expect(!ItemLook.fades(faded.content))
+        #expect(look(plain, 0) == 1)
+        #expect(look(faded, on - 1) == 0)
+        #expect(abs(look(faded, on + 550) - Ease.css(0.5)) < 1e-9)
+        #expect(look(faded, on + Tempo.fadeOn) == 1)
+    }
+
     @Test func theHintBreathesFromTheMomentItIsOn() {
         // `.hint.on`: breathe 3.4 s between full and .35; with motion off, a plain rise over 1 s.
         #expect(HintView.opacity(showAt: 1000, t: 999, still: false) == 0)

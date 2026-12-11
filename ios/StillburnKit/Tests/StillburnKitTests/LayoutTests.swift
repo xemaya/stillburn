@@ -121,10 +121,115 @@ private final class LayoutStage {
     }
 
     @Test func eachFieldTakesTheFaceOfItsKind() {
-        // asking.js's telling box (multiline), the invitation code (short), a gift's line (one line).
-        #expect(FieldsView.face(FieldSpec(label: "", placeholder: "", maxLength: 600, multiline: true)) == .tell)
-        #expect(FieldsView.face(FieldSpec(label: "", placeholder: "", maxLength: 12, multiline: false)) == .code)
-        #expect(FieldsView.face(FieldSpec(label: "", placeholder: "", maxLength: 80, multiline: false)) == .gift)
+        // design-script's kinds: asking.js's telling box and the line said her own way (both `textarea.tell`), the
+        // invitation code, a gift's line. The kind decides, not the length or the lines.
+        let field = { (kind: FieldSpec.Kind, multiline: Bool) in
+            FieldsView.face(FieldSpec(label: "", placeholder: "", maxLength: 600, multiline: multiline, kind: kind))
+        }
+        #expect(field(.tell, true) == .tell)
+        #expect(field(.yourWay, true) == .tell)
+        #expect(field(.code, false) == .code)
+        #expect(field(.gift, false) == .gift)
+        #expect(field(.gift, true) == .gift)
+        #expect(FieldsView.face(FieldSpec(label: "", placeholder: "", maxLength: 12, multiline: false)) == .gift)
+    }
+
+    @Test func aSheetHeadingIsSetOffAndItsMetaIsNot() async {
+        // keeping.js: the sheet's h2s are headings (`.sheet h2`, 18 above, first or not); its meta is a plain meta.
+        let d = LayoutStage()
+        let stage = d.stage
+        var sheet: Screen?, meta = 0, heading = 0
+        await d.run {
+            let s = stage.openSheet(.keeping)
+            meta = stage.add(s.main, .meta("Privacy & help", red: false)).id
+            heading = stage.add(s.main, .heading("Your words and the model")).id
+            sheet = s
+        }
+        guard let s = sheet else { Issue.record("no sheet"); return }
+        let item = { (id: Int) in s.items.first { $0.id == id }! }
+        #expect(Bay.margins(.item(item(heading)), after: .item(item(meta)), screen: s, sheet: .keeping) == 18)
+        #expect(Bay.margins(.item(item(heading)), after: nil, screen: s, sheet: .keeping) == 18)
+        #expect(Bay.margins(.item(item(meta)), after: nil, screen: s, sheet: .keeping) == 0)
+    }
+
+    /// A notice screen as consent.js builds it: the body, then the rest.
+    private func notice(_ d: LayoutStage, ticksOnly: Bool = false) async -> (body: Item, rest: Item)? {
+        let stage = d.stage
+        var out: (Item, Item)?
+        await d.run {
+            let s = try await stage.screen(.scroll, .notice)
+            let body = stage.add(s.main, .notice(NoticeSpec(provider: "", version: "", paragraphs: ["What happens to her words."],
+                                                            ticks: [])), fades: true)
+            let rest = stage.add(s.main, .noticeRest(ticks: ["I agree to my words being sent.", "I understand what I write may say something about my health."],
+                                                     links: ticksOnly ? [] : ["Privacy notice", "Health data", "Terms"],
+                                                     buttons: ticksOnly ? [] : ["Agree", "Keep my words here"],
+                                                     foot: ticksOnly ? "" : "If you keep them here, nothing you write leaves this phone."),
+                                 fades: true)
+            out = (body, rest)
+        }
+        return out
+    }
+
+    @Test func theNoticeRestGivesTheAgreementsOnceBothAreOn() async {
+        // consent.js: Agree opens only when both ticks are on and sends both; "Keep my words here" sends neither. The
+        // prompt may be asked of the rest or of the body: the ticks are the rest's either way.
+        let d = LayoutStage()
+        let stage = d.stage
+        guard let (body, rest) = await notice(d) else { Issue.record("no notice"); return }
+        #expect(Submit.ticks(body, stage)?.item == rest.id)
+        #expect(Submit.ticks(rest, stage)?.count == 2)
+        await d.run {
+            _ = stage.spawn { _ = try await stage.ask(.notice(item: body.id)) }
+            try await stage.wait(10)
+        }
+        let drafts = Drafts()
+        guard let submit = Submit.bound(rest, stage, drafts: drafts) else { Issue.record("no open notice"); return }
+        #expect(submit.value(t: 0) == nil)
+        drafts.ticks[rest.id] = [1]
+        #expect(submit.value(t: 0) == nil)
+        drafts.ticks[rest.id] = [0, 1]
+        #expect(submit.value(t: 0) == .notice(ai: true, health: true))
+        #expect(submit.nothing == .notice(ai: false, health: false))
+    }
+
+    @Test func theNoticeRestLaysItsPartsOutAsTheWebDoes() async {
+        // `.notice-rest`: 10 apart; the row 6 further down, Agree over the quiet one 4 apart (48 + 4 + 48). ref
+        // 14-notice: the second tick ends at 670.4, the links run 680.4 to 718.4, the row 734.4 to 834.4, the foot at
+        // 844.4. A part the rest does not have takes no room (the controls sheet's ticks alone).
+        #expect(Faces.register())
+        for ticksOnly in [false, true] {
+            let d = LayoutStage()
+            guard let (_, rest) = await notice(d, ticksOnly: ticksOnly) else { Issue.record("no notice"); return }
+            final class Parts { var all: [String: CGRect] = [:]; var size = CGSize.zero }
+            let parts = Parts()
+            let view = ItemView(stage: d.stage, item: rest, t: 5000)
+                .environment(\.metrics, .pro)
+                .environment(\.drafts, Drafts())
+                .environment(\.renderMode, .snapshot)
+                .frame(width: 350)
+                .overlayPreferenceValue(PartBoundsKey.self) { anchors in
+                    GeometryReader { g in
+                        let _ = { parts.all = anchors.mapValues { g[$0] }; parts.size = g.size }()
+                        Color.clear
+                    }
+                }
+            let r = ImageRenderer(content: view)
+            r.proposedSize = ProposedViewSize(width: 350, height: nil)
+            #expect(r.cgImage != nil)
+            let p = { (name: String) in parts.all["\(rest.id).\(name)"] ?? .null }
+            #expect(p("tick0").minY == 0)
+            #expect(abs(p("tick1").minY - (p("tick0").maxY + 10)) < 0.5)
+            if ticksOnly {
+                #expect(Set(parts.all.keys) == ["\(rest.id).tick0", "\(rest.id).tick1"])
+                #expect(abs(parts.size.height - p("tick1").maxY) <= 0.5)
+            } else {
+                #expect(abs(p("links").minY - (p("tick1").maxY + 10)) < 0.5)
+                #expect(abs(p("row").minY - (p("links").maxY + 16)) < 0.5)
+                #expect(abs(p("row").height - 100) < 0.5)
+                #expect(abs(p("foot").minY - (p("row").maxY + 10)) < 0.5)
+                #expect(abs(parts.size.height - p("foot").maxY) <= 0.5)   // laid out on the half point
+            }
+        }
     }
 
     @Test func wordsAreCountedAsTheWebCountsThem() {
