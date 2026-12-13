@@ -82,6 +82,8 @@ export async function home() {
     el.append(lampRow);
     // The mark given with this lamp, to see again or keep, until the lamp closes.
     const mark = markOfLamp(saved.lamp, saved.chart);
+    // The rows under the card take more than the plain screen's: the card gives up the difference (app.css).
+    card.style.setProperty('--more', `${mark ? 70 : 10}px`);
     if (mark) {
       const again = h('button.btn.quiet.mark-again', { type: 'button' }, MARK.again(mark.label));
       again.addEventListener('click', () => showMark(mark));

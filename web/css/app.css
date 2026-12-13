@@ -200,7 +200,10 @@ input.code {
 /* The date sits one line down, clear of Privacy & help in the top corner. */
 .home > .meta:first-of-type { margin-top: 26px; }
 /* As large as the screen allows: the card is what she came to see. The rest keeps about 356px of height. */
-.home-card { width: min(86vw, 370px, calc((100svh - 356px) * 896 / 1200)); }
+/* The second limit keeps the screen inside the safe area: the plain screen's rows take 315px besides the card;
+   --more is what the lamp row and the mark's button need beyond that (home.js). */
+.home-card { width: min(86vw, 370px, calc((100svh - 356px) * 896 / 1200),
+  calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 315px - var(--more, 0px)) * 896 / 1200)); }
 .home-card img.glow { opacity: .24; animation: rest 7s ease-in-out infinite; }
 @keyframes rest { 50% { opacity: .38; } }
 .card-name { font-family: var(--serif); font-size: 19px; color: var(--pearl-dim); letter-spacing: .02em; margin-top: 2px; }
