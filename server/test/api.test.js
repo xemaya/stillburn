@@ -316,6 +316,13 @@ test('events keep only enumerated props', async () => {
   assert.deepEqual(JSON.parse(row.props), { object: 'key', switched: true });
 });
 
+test('the haze and the eyes are no longer events: the guardian appears by its own light', async () => {
+  for (const name of ['wipe', 'eyes']) {
+    const res = await call('/api/event', { body: { name }, cookie });
+    assert.equal(res.status, 400);
+  }
+});
+
 test('static files cannot escape the web folder', async () => {
   const res = await fetch(`${base}/%2e%2e/server/src/app.js`);
   assert.equal(res.status, 404);
