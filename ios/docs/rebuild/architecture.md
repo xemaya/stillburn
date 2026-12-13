@@ -1806,7 +1806,7 @@ Web golden unless marked **ios**.
   - limits;
   - the error mapping;
   - finish answers.
-- **`swift run StillburnWalk <id> --live <info.json | dir>`** (with a dir, each walk takes the info file of the server its `server` config asks for; `--all-live --live <dir>` runs the set, `--live-servers <file> [ids...]` lists the servers, and `STILLBURN_LIVE_WALKS="<ids>"` tries other walks live through test.sh): runs a web walk with the real HTTP client. The transcript is compared with the golden, leaving out `api` bodies that the model changes. The ones that run live: F02, F07, F14 (with a minted transaction), N02 (within the ±2-day windows) and P01. Nights beyond ±2 days need server change S13. A walk of the set runs live once it writes its golden offline in its `WalkWorld`; until then it is skipped and said (2026-12-10: B's oracle merged ahead of B's scripts). The app is launched with the live server's invitation.
+- **`swift run StillburnWalk <id> --live <info.json | dir>`** (with a dir, each walk takes the info file of the server its `server` config asks for; `--all-live --live <dir>` runs the set, `--live-servers <file> [ids...]` lists the servers, and `STILLBURN_LIVE_WALKS="<ids>"` tries other walks live through test.sh): runs a web walk with the real HTTP client. The transcript is compared with the golden, leaving out `api` bodies that the model changes. The ones that run live: F02, F07, F14 (with a minted transaction), N02 (within the ±2-day windows of its start, the server's clock starting there: 8.4 `--at`) and P01. Nights beyond ±2 days need server change S13. A walk of the set runs live once it writes its golden offline in its `WalkWorld`; until then it is skipped and said (2026-12-10: B's oracle merged ahead of B's scripts). The app is launched with the live server's invitation.
 
 ---
 
@@ -2075,7 +2075,7 @@ fi
 ### 8.4 `ios/tools/serve-local.mjs` (C; graft G2)
 
 ```
-node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--free-lamps <n>] [--port 0] [--gift] [--wait <file>]
+node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--free-lamps <n>] [--port 0] [--at <instant>] [--gift] [--wait <file>]
 ```
 
 - It imports `createApp` and `openStore` from `server/src`, `fakeLlm` from `server/test/helpers/server.js`, and the stand-in App Store (`testStore`) from `server/test/helpers/apple.js`. Configuration is given in-process; `server/` is never edited.
@@ -2085,8 +2085,9 @@ node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [-
 - The test bundle id is `app.test.stillburn`.
 - `--gift` turns on the preview gift.
 - `--model off` serves no model (the prewritten lines); `--free-lamps <n>` is what every account starts with, as a walk's `server.freeLamps` says (FakeServer counts it the same way).
-- It writes `info.json`: `{ base: "<LOCAL_URL>", invite, mint: "<LOCAL_URL>/mint", model, freeLamps }`. These are local values only, never committed.
-- test.sh starts one per server configuration the live walks ask for (`StillburnWalk --live-servers <file> [ids...]` writes them, a line each: a name and its arguments; the standard one first, which the Live tests use), each with its own info file in `ios/.live/`.
+- `--at <instant>` (UTC, `2026-12-11T02:30:00Z`) starts the server's clock at a walk's start; it runs on in real time from there, and timers are untouched. The phone keeps the walk's time, and `POST /api/lamp` takes a `sealedDay` only within two days of the server's day, so on the real clock F02 and N02 failed once today was three days past their start (2026-12-13). The stand-in App Store keeps the same time, so its certificates and signed dates agree with the server.
+- It writes `info.json`: `{ base: "<LOCAL_URL>", invite, mint: "<LOCAL_URL>/mint", model, freeLamps, at }`. These are local values only, never committed.
+- test.sh starts one per server configuration the live walks ask for (`StillburnWalk --live-servers <file> [ids...]` writes them, a line each: a name and its arguments; the standard one first, on the real clock, which the Live tests use; each walk's carries its start as `--at`), each with its own info file in `ios/.live/`.
 - It runs a mint port: `POST /mint {productId, appAccountToken}` returns a signed transaction from the stand-in CA, for live purchase tests.
 - `--wait` polls `info.json` and `/api/health` until the server is up, for at most 20 s.
 

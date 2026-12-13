@@ -2,7 +2,7 @@
 // The real Stillburn server on 127.0.0.1, for the native app's live tests (ios/docs/rebuild/architecture.md 8.4).
 //
 //   node ios/tools/serve-local.mjs --repo <repo> --info <file> [--model fake|off] [--free-lamps 1] [--port 0]
-//                                  [--gift] [--log]
+//                                  [--at <yyyy-MM-ddTHH:mm:ssZ>] [--gift] [--log]
 //   node ios/tools/serve-local.mjs --wait <file>
 //
 // It imports the server's own modules and changes none: createApp, openStore, configFrom, createIap and createLlm
@@ -19,13 +19,16 @@
 //   through the store's wallet, its `free` and `balance` moved by the difference (never below 0): with 0, the first
 //   lamp is refused (402) until one is bought (F14). A refund still takes back what the store's own count calls unlit;
 //   no live walk refunds;
+// - --at <instant>: the server's clock starts at that UTC instant, a walk's start, and runs on from there, so its day
+//   and its two-day windows (a lamp's sealedDay) are the walk's whatever today is. Only what Date says moves; timers
+//   keep real time. Without it, the server's clock is the real one;
 // - --gift: the preview gift (PREVIEW_FREE_LAMPS);
 // - --log: the server's line for each request (errors are always shown).
 // A second port on 127.0.0.1 signs test transactions with the stand-in App Store:
 //   POST /mint {productId, appAccountToken, transactionId?, bend?} -> {signedTransaction, transactionId}
 // `bend` makes a transaction the server must refuse: bundle, environment, product, quantity, root (another stand-in
 // store's chain) or signature (its signature broken). Once both ports answer it writes the info file,
-// {base, invite, mint, model, freeLamps}: where it is and what it serves, local values only, never committed, removed
+// {base, invite, mint, model, freeLamps, at}: where it is and what it serves, local values only, never committed, removed
 // on exit. test.sh --live runs one per server configuration the live walks ask for, each with its own info file.
 // --wait polls the info file and /api/health for at most 20 s, and exits 0 once the server answers.
 
@@ -45,11 +48,11 @@ if (opts.wait) await wait(opts.wait);
 else await serve(opts);
 
 function parse(argv) {
-  const out = { model: 'fake', port: '0', freeLamps: null, gift: false, log: false };
+  const out = { model: 'fake', port: '0', freeLamps: null, at: null, gift: false, log: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--gift' || a === '--log') out[a.slice(2)] = true;
-    else if (['--repo', '--info', '--model', '--port', '--wait', '--free-lamps'].includes(a)) {
+    else if (['--repo', '--info', '--model', '--port', '--wait', '--free-lamps', '--at'].includes(a)) {
       if (argv[i + 1] === undefined) fail(`${a} needs a value`);
       out[a === '--free-lamps' ? 'freeLamps' : a.slice(2)] = argv[++i];
     } else fail(`unknown argument ${a}`);
@@ -82,13 +85,37 @@ async function wait(file) {
   fail(`the server did not answer within 20 s (${last})`, 1);
 }
 
+// ---------------------------------------------------------------- the clock
+
+/**
+ * The server's clock from `at` on (--at): Date, made or asked with no argument, says `at` plus the real time since
+ * now. Set before the server's modules load, so the server, its store and the stand-in App Store (its certificates and
+ * signed dates) all keep the same time.
+ */
+function startClockAt(at) {
+  const Real = Date;
+  const offset = Real.parse(at) - Real.now();
+  globalThis.Date = class extends Real {
+    constructor(...args) {
+      if (args.length === 0) super(Real.now() + offset);
+      else super(...args);
+    }
+
+    static now() { return Real.now() + offset; }
+  };
+}
+
 // ---------------------------------------------------------------- the server
 
-async function serve({ repo, info, model, port, freeLamps: free, gift, log: verbose }) {
+async function serve({ repo, info, model, port, freeLamps: free, at, gift, log: verbose }) {
   if (!info) fail('--info <file> is required');
   if (model !== 'fake' && model !== 'off') fail(`--model is fake or off, not ${model}`);
   if (!/^\d{1,5}$/.test(port)) fail(`--port is a number, not ${port}`);
   if (free !== null && !/^\d{1,2}$/.test(free)) fail(`--free-lamps is a count of lamps, not ${free}`);
+  if (at !== null && !(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(at) && Number.isFinite(Date.parse(at)))) {
+    fail(`--at is a UTC instant like 2026-12-11T02:30:00Z, not ${at}`);
+  }
+  if (at !== null) startClockAt(at);
   // The server's day is the civil date in its own zone: UTC here, whatever this Mac's zone is.
   process.env.TZ = 'UTC';
   const root = resolve(repo || join(dirname(fileURLToPath(import.meta.url)), '..', '..'));
@@ -145,10 +172,11 @@ async function serve({ repo, info, model, port, freeLamps: free, gift, log: verb
   const base = await listen(app, cfg.port);
   const mintBase = await listen(mint, 0);
   const invite = store.createInvite({ code: newInviteCode(), label: 'live', maxUses: SEATS });
-  const served = { base, invite: invite.code, mint: `${mintBase}/mint`, model, freeLamps };
+  const served = { base, invite: invite.code, mint: `${mintBase}/mint`, model, freeLamps, at };
   writeFileSync(`${info}.tmp`, `${JSON.stringify(served, null, 2)}\n`);
   renameSync(`${info}.tmp`, info);
-  say(`up, model ${model}, ${freeLamps} free lamp${freeLamps === 1 ? '' : 's'}${gift ? ', gift on' : ''}; `
+  say(`up, model ${model}, ${freeLamps} free lamp${freeLamps === 1 ? '' : 's'}${gift ? ', gift on' : ''}`
+    + `${at ? `, clock from ${at}` : ''}; `
     + 'the info file has the addresses and the invitation');
 }
 

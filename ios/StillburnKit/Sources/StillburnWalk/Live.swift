@@ -59,7 +59,7 @@ enum LiveWalks {
                 continue
             }
             let config: LiveServerConfig
-            switch LiveServerConfig.of(walk.server) {
+            switch LiveServerConfig.of(walk) {
             case .success(let c): config = c
             case .failure(let why):
                 say("StillburnWalk: \(id) skipped live: serve-local serves no server with \(why)")
@@ -90,7 +90,8 @@ enum LiveWalks {
     }
 
     /// `--live-servers <file> [ids...]`: the servers the live set (or the walks named) asks for, written to <file> a
-    /// line each, its name and then serve-local's arguments for it (`fake-1 --model fake --free-lamps 1`). The standard
+    /// line each, its name and then serve-local's arguments for it
+    /// (`fake-1-20261211T023000Z --model fake --free-lamps 1 --at 2026-12-11T02:30:00Z`). The standard
     /// one comes first whether or not a walk asks for it: the Live tests run on it (test.sh). A walk without a file
     /// yet, or one serve-local cannot serve, asks for none.
     static func servers(_ args: [String], at k: Int) -> Int32 {
@@ -102,7 +103,7 @@ enum LiveWalks {
         var configs = [LiveServerConfig.standard]
         var askedBy: [LiveServerConfig: [String]] = [:]
         for id in named.isEmpty ? all : named {
-            guard let walk = try? Walk.load(id), case .success(let c) = LiveServerConfig.of(walk.server) else { continue }
+            guard let walk = try? Walk.load(id), case .success(let c) = LiveServerConfig.of(walk) else { continue }
             if !configs.contains(c) { configs.append(c) }
             askedBy[c, default: []].append(id)
         }
@@ -168,22 +169,45 @@ enum LiveWalks {
     }
 }
 
-/// What a walk's `server` asks of serve-local.mjs: the model, the stand-in or none (on when `ai` is, FakeServer's rule),
-/// and what every account starts with (`freeLamps`). Walks that ask for the same share a server. The rest of the
-/// walk's server must be what every serve-local serves: purchases checked, the stand-in provider, today's notice, no
-/// seeded state, and an App Store that offers both packs and can pay (MintedPurchases).
+/// What a walk asks of serve-local.mjs: the model, the stand-in or none (on when `ai` is, FakeServer's rule), what
+/// every account starts with (`freeLamps`), and the walk's start, where the server's clock starts (`at`). The phone
+/// keeps the walk's time, so a server on today's would refuse its days once today is more than two days past them
+/// (a lamp's sealedDay). Walks that ask for the same share a server. The rest of the walk's server must be what every
+/// serve-local serves: purchases checked, the stand-in provider, today's notice, no seeded state, and an App Store that
+/// offers both packs and can pay (MintedPurchases).
 struct LiveServerConfig: Hashable {
     let model: String
     let freeLamps: Int
+    /// The UTC instant the server's clock starts at (`2026-12-11T02:30:00Z`); nil: the real clock.
+    var at: String? = nil
 
-    /// serve-local.mjs's defaults: the stand-in model, and the server's own one free lamp.
+    /// serve-local.mjs's defaults: the stand-in model, the server's own one free lamp, and the real clock. The Live
+    /// tests run on it.
     static let standard = LiveServerConfig(model: "fake", freeLamps: 1)
 
-    /// Its name, and its info file's in test.sh's folder: `<model>-<free lamps>`, as `fake-1`.
-    var name: String { "\(model)-\(freeLamps)" }
+    /// Its name, and its info file's in test.sh's folder: `<model>-<free lamps>`, then the start without separators
+    /// when it has one, as `fake-1` or `fake-1-20261211T023000Z`.
+    var name: String {
+        let base = "\(model)-\(freeLamps)"
+        guard let at else { return base }
+        return base + "-" + at.filter { $0 != "-" && $0 != ":" }
+    }
 
     /// serve-local.mjs's arguments for it.
-    var arguments: [String] { ["--model", model, "--free-lamps", String(freeLamps)] }
+    var arguments: [String] { ["--model", model, "--free-lamps", String(freeLamps)] + (at.map { ["--at", $0] } ?? []) }
+
+    /// A walk's server, on the walk's clock.
+    static func of(_ walk: Walk) -> Result<LiveServerConfig, Unservable> {
+        guard let start = try? walk.startDate else { return .failure(Unservable("the start \(walk.start)")) }
+        let f = ISO8601DateFormatter()
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.formatOptions = [.withInternetDateTime]
+        return of(walk.server).map { c in
+            var c = c
+            c.at = f.string(from: start)
+            return c
+        }
+    }
 
     static func of(_ s: FakeServerConfig) -> Result<LiveServerConfig, Unservable> {
         if !s.purchases { return .failure(Unservable("purchases off")) }
@@ -225,7 +249,7 @@ enum LivePlace {
     }
 }
 
-/// serve-local.mjs's info.json: `{base, invite, mint, model, freeLamps}`, local values only.
+/// serve-local.mjs's info.json: `{base, invite, mint, model, freeLamps, at}`, local values only.
 struct LiveInfo: Decodable {
     let base: URL
     let invite: String
@@ -233,6 +257,8 @@ struct LiveInfo: Decodable {
     /// What it serves (written since serve-local.mjs took --free-lamps; nil in an older info file).
     let model: String?
     let freeLamps: Int?
+    /// Where its clock started (written since serve-local.mjs took --at; nil: the real clock, or an older info file).
+    let at: String?
 
     static func read(_ url: URL) throws -> LiveInfo {
         let info = try JSONDecoder().decode(LiveInfo.self, from: Data(contentsOf: url))
@@ -243,9 +269,9 @@ struct LiveInfo: Decodable {
     /// The info file, if the server it names serves `c`, as far as the file says.
     static func read(_ url: URL, serving c: LiveServerConfig) throws -> LiveInfo {
         let info = try read(url)
-        if let m = info.model, let n = info.freeLamps, LiveServerConfig(model: m, freeLamps: n) != c {
+        if let m = info.model, let n = info.freeLamps, LiveServerConfig(model: m, freeLamps: n, at: info.at) != c {
             throw Wrong("the walk asks for serve-local \(c.arguments.joined(separator: " ")); \(url.lastPathComponent) serves "
-                        + LiveServerConfig(model: m, freeLamps: n).arguments.joined(separator: " "))
+                        + LiveServerConfig(model: m, freeLamps: n, at: info.at).arguments.joined(separator: " "))
         }
         return info
     }
