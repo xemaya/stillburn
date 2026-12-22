@@ -1,6 +1,8 @@
 #!/bin/sh
 # Stillburn iOS checks on a Mac with only the Command Line Tools (no Xcode licence needed, except for --ios-build).
-#   ios/test.sh [--walks] [--snapshots] [--live] [--release-check] [--ship] [--ios-typecheck] [--ios-build] [--] [swift test args]
+#   ios/test.sh [--walks] [--snapshots | --keep-snapshots] [--live] [--release-check] [--ship] [--ios-typecheck] [--ios-build] [--] [swift test args]
+# --snapshots: the pictures (about 37 GB in .snapshots/latest) are deleted once their checks pass, and kept when one
+# fails. --keep-snapshots: the same run, the pictures kept to look at; delete .snapshots/latest afterwards.
 # --release-check: the Release build of StillburnDesk has no DEBUG-only code. --ship: no COPY-PENDING copy is left (G9),
 # which fails until the product owner has approved every native line; run it before a store build, not in daily gates.
 # POSIX sh on purpose: TESTFLAGS must word-split, which zsh would not do.
@@ -13,11 +15,12 @@ export SDKROOT="$CLT/SDKs/MacOSX26.5.sdk"
 F="$CLT/Library/Developer/Frameworks"
 TESTFLAGS="-Xswiftc -F -Xswiftc $F -Xswiftc -plugin-path -Xswiftc $CLT/usr/lib/swift/host/plugins/testing -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $CLT/Library/Developer/usr/lib"
 
-walks=0 snaps=0 live=0 release=0 ship=0 ios=0 iosbuild=0
+walks=0 snaps=0 keep=0 live=0 release=0 ship=0 ios=0 iosbuild=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --walks) walks=1 ;;
     --snapshots) snaps=1 ;;
+    --keep-snapshots) snaps=1 keep=1 ;;
     --live) live=1 ;;
     --release-check) release=1 ;;
     --ship) ship=1 ;;
@@ -73,6 +76,13 @@ fi
 
 if [ "$snaps" = 1 ]; then
   swift run StillburnSnapshots --walks all --catalog --sizes pro,se --out "$here/.snapshots/latest" --pairs "$here/.snapshots/ref"
+  # Reached only when every check passed (set -e). Never .snapshots/ref: those renders are inputs, and not in git.
+  if [ "$keep" = 1 ]; then
+    echo "test.sh: snapshots kept in $here/.snapshots/latest (about 37 GB; delete it when done)"
+  else
+    rm -rf "$here/.snapshots/latest"
+    echo "test.sh: snapshots passed and were deleted (--keep-snapshots keeps them)"
+  fi
 fi
 
 if [ "$live" = 1 ]; then

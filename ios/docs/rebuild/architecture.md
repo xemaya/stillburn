@@ -1865,7 +1865,7 @@ The default scale is 2, to pair with the web refs, which are rendered at 2x.
 | `bold` | Bold Text: `\.access.boldText` and `\.legibilityWeight = .bold` (settable) |
 | `xl` | `\.dynamicTypeSize = .accessibility1` (settable), only once Q30 says the type scales; until then not run (R8) |
 
-**Output.** The default `<out>` is `ios/.snapshots/latest`, which is gitignored.
+**Output.** The default `<out>` is `ios/.snapshots/latest`, which is gitignored. A full run writes about 37 GB, so `test.sh --snapshots` deletes the folder once every check passes; a failed run, `test.sh --keep-snapshots` and a run by hand leave it (2026-12-20).
 
 ```
 <out>/<size>/<walk>/<nn>-<ask>[-<variant>].png      frames
@@ -1983,7 +1983,7 @@ If the SDK or toolchain changed, run `swift package clean` first. The linker war
 
 ### 8.3 `ios/test.sh` (replaces the old one; S0)
 
-2026-12-10: the lead added `--ios-build` (the app library compiled for iOS with Xcode's toolchain; §10 status). The script in the repository is the authority.
+2026-12-10: the lead added `--ios-build` (the app library compiled for iOS with Xcode's toolchain; §10 status). The script in the repository is the authority. 2026-12-20: `--snapshots` deletes `ios/.snapshots/latest` when it passes, and `--keep-snapshots` keeps it.
 
 ```sh
 #!/bin/sh

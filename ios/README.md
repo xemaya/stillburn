@@ -28,6 +28,8 @@ ios/test.sh                       # sync --check, lint, swift build, swift test
 ios/test.sh --release-check       # also the Release build of StillburnDesk: no DEBUG-only code in it
 ios/test.sh --ship                # no COPY-PENDING copy left (lint --release); fails until all native copy is approved
 ios/test.sh --walks               # also regenerates the web goldens and tapes and diffs them (slow)
+ios/test.sh --snapshots           # also renders every walk and the catalogue and checks them; the pictures (about 37 GB) are deleted when it passes
+ios/test.sh --keep-snapshots      # the same, the pictures kept in ios/.snapshots/latest to look at; delete them afterwards
 ios/test.sh --ios-typecheck       # also type-checks Platform/iOS for the iOS 17 API surface
 ios/test.sh -- --filter StillburnFlowTests
 ```
